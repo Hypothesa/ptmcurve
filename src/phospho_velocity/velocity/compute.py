@@ -4,6 +4,7 @@ Velocity computation for phosphosite time courses.
 Provides GP-derivative and finite-difference velocity estimators operating on
 tidy long-format DataFrames of phosphosite time-course data.
 """
+
 import logging
 from typing import Dict, List, Optional
 
@@ -30,23 +31,27 @@ class VelocityEstimator:
     """
 
     def __init__(
-            self,
-            method: str = "gp_derivative",
-            grid_times: Optional[np.ndarray] = None,
+        self,
+        method: str = "gp_derivative",
+        grid_times: Optional[np.ndarray] = None,
     ) -> None:
         if method not in {"gp_derivative", "finite_difference"}:
-            raise ValueError(f"method must be 'gp_derivative' or 'finite_difference', got {method!r}")
+            raise ValueError(
+                f"method must be 'gp_derivative' or 'finite_difference', got {method!r}"
+            )
         self.method = method
         self.grid_times = (
-            np.asarray(grid_times, dtype=float) if grid_times is not None else _DEFAULT_GRID
+            np.asarray(grid_times, dtype=float)
+            if grid_times is not None
+            else _DEFAULT_GRID
         )
 
     # ------------------------------------------------------------------
     def estimate_site_velocity(
-            self,
-            times: np.ndarray,
-            values: np.ndarray,
-            uncertainties: Optional[np.ndarray] = None,
+        self,
+        times: np.ndarray,
+        values: np.ndarray,
+        uncertainties: Optional[np.ndarray] = None,
     ) -> Dict[str, np.ndarray]:
         """Estimate velocity for a single (site, cell_line) pair.
 
@@ -117,13 +122,13 @@ class VelocityEstimator:
 
     # ------------------------------------------------------------------
     def estimate_all_sites(
-            self,
-            df: pd.DataFrame,
-            value_col: str = "log2_intensity_norm",
-            time_col: str = "time_min",
-            site_col: str = "site_id",
-            cell_line_col: str = "cell_line",
-            uncertainty_col: Optional[str] = "sigma",  # Add this parameter
+        self,
+        df: pd.DataFrame,
+        value_col: str = "log2_intensity_norm",
+        time_col: str = "time_min",
+        site_col: str = "site_id",
+        cell_line_col: str = "cell_line",
+        uncertainty_col: Optional[str] = "sigma",  # Add this parameter
     ) -> pd.DataFrame:
         """Estimate velocity for all (site_id, cell_line) groups.
 
@@ -177,17 +182,17 @@ class VelocityEstimator:
 
 # ------------------------------------------------------------------
 def run_bayesian_velocity(
-        df: pd.DataFrame,
-        value_col: str = "log2_intensity_norm",
-        time_col: str = "time_min",
-        site_col: str = "site_id",
-        cell_line_col: str = "cell_line",
-        n_samples: int = 1000,
-        n_tune: int = 1000,
-        n_grid: int = 60,
-        batch_size: int = 20,
-        method: str = "hierarchical_bayesian",
-        extend_to: Optional[float] = None,
+    df: pd.DataFrame,
+    value_col: str = "log2_intensity_norm",
+    time_col: str = "time_min",
+    site_col: str = "site_id",
+    cell_line_col: str = "cell_line",
+    n_samples: int = 1000,
+    n_tune: int = 1000,
+    n_grid: int = 60,
+    batch_size: int = 20,
+    method: str = "hierarchical_bayesian",
+    extend_to: Optional[float] = None,
 ) -> pd.DataFrame:
     """Run Bayesian GP velocity for all (site, cell_line) groups.
 
@@ -219,7 +224,9 @@ def run_bayesian_velocity(
     t_min = df[time_col].dropna().min()
     t_max = extend_to if extend_to is not None else df[time_col].dropna().max()
     if np.isnan(t_min) or np.isnan(t_max) or t_min == t_max:
-        raise ValueError(f"Cannot build time grid from column '{time_col}': min={t_min}, max={t_max}")
+        raise ValueError(
+            f"Cannot build time grid from column '{time_col}': min={t_min}, max={t_max}"
+        )
 
     grid_times = np.linspace(t_min, t_max, n_grid)
     records: List[dict] = []
@@ -229,7 +236,8 @@ def run_bayesian_velocity(
     # =================================================================
     if method == "bayesian":
         logger.info(
-            f"Starting Independent Bayesian inference on {len(df.groupby([site_col, cell_line_col]))} groups...")
+            f"Starting Independent Bayesian inference on {len(df.groupby([site_col, cell_line_col]))} groups..."
+        )
         model = BayesianPhosphositeModel(n_samples=n_samples, n_tune=n_tune)
 
         for (site_id, cell_line), grp in df.groupby([site_col, cell_line_col]):
@@ -270,14 +278,18 @@ def run_bayesian_velocity(
 
         # Create a unique group ID to handle grouping safely
         df = df.copy()
-        df['_group_id'] = df[site_col].astype(str) + "|||" + df[cell_line_col].astype(str)
-        unique_groups = df['_group_id'].unique()
+        df["_group_id"] = (
+            df[site_col].astype(str) + "|||" + df[cell_line_col].astype(str)
+        )
+        unique_groups = df["_group_id"].unique()
 
-        logger.info(f"Starting Hierarchical Bayesian inference on {len(unique_groups)} total groups...")
+        logger.info(
+            f"Starting Hierarchical Bayesian inference on {len(unique_groups)} total groups..."
+        )
 
         for i in range(0, len(unique_groups), batch_size):
-            batch_groups = unique_groups[i:i + batch_size]
-            df_batch = df[df['_group_id'].isin(batch_groups)]
+            batch_groups = unique_groups[i : i + batch_size]
+            df_batch = df[df["_group_id"].isin(batch_groups)]
 
             logger.info(
                 f"Processing batch {i // batch_size + 1} of {(len(unique_groups) + batch_size - 1) // batch_size}..."
@@ -287,13 +299,20 @@ def run_bayesian_velocity(
             batch_results = model.fit_and_predict_batch(
                 df_batch=df_batch,
                 grid_times=grid_times,
-                group_col='_group_id',
+                group_col="_group_id",
                 time_col=time_col,
                 value_col=value_col,
-                uncert_col="sigma"
+                uncert_col="sigma",
             )
 
-            for group_id, (v_mean, v_sd, v_q5, v_q95, traj_mean, traj_std) in batch_results.items():
+            for group_id, (
+                v_mean,
+                v_sd,
+                v_q5,
+                v_q95,
+                traj_mean,
+                traj_std,
+            ) in batch_results.items():
                 site_id, cell_line = group_id.split("|||")
 
                 for j, t in enumerate(grid_times):
@@ -307,11 +326,13 @@ def run_bayesian_velocity(
                             "velocity_q5": v_q5[j],
                             "velocity_q95": v_q95[j],
                             "trajectory_mean": traj_mean[j],
-                            "trajectory_std": traj_std[j]
+                            "trajectory_std": traj_std[j],
                         }
                     )
 
     else:
-        raise ValueError(f"Unknown Bayesian method: {method}. Use 'bayesian' or 'hierarchical_bayesian'.")
+        raise ValueError(
+            f"Unknown Bayesian method: {method}. Use 'bayesian' or 'hierarchical_bayesian'."
+        )
 
     return pd.DataFrame(records)

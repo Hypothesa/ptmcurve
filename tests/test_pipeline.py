@@ -15,19 +15,21 @@ def _make_synthetic_long_data():
     for cl in ["ES2", "KOC7C"]:
         for rep in [1, 2, 3]:
             for site in ["PROT1_S100", "PROT2_T200"]:
-                rows.append({
-                    "site_id": site,
-                    "cell_line": cl,
-                    "replicate": rep,
-                    "intensity": float(rng.integers(1000, 5000)),
-                    "Localization prob": 0.95,
-                    "Leading proteins": site.split("_")[0],
-                    "Amino acid": site.split("_")[1][0],
-                    "Positions within proteins": site.split("_")[1][1:],
-                    "Sequence window": "AAAAAAAAAAAAAAAA",
-                    "Potential contaminant": np.nan,
-                    "Reverse": np.nan,
-                })
+                rows.append(
+                    {
+                        "site_id": site,
+                        "cell_line": cl,
+                        "replicate": rep,
+                        "intensity": float(rng.integers(1000, 5000)),
+                        "Localization prob": 0.95,
+                        "Leading proteins": site.split("_")[0],
+                        "Amino acid": site.split("_")[1][0],
+                        "Positions within proteins": site.split("_")[1][1:],
+                        "Sequence window": "AAAAAAAAAAAAAAAA",
+                        "Potential contaminant": np.nan,
+                        "Reverse": np.nan,
+                    }
+                )
     return pd.DataFrame(rows)
 
 

@@ -1,4 +1,5 @@
 """Tests for phospho_velocity.preprocessing.normalize."""
+
 import pytest
 import numpy as np
 import pandas as pd
@@ -17,12 +18,14 @@ def _make_df():
     rows = []
     for cl in ["ES2", "KOC7C"]:
         for rep in [1, 2, 3]:
-            rows.append({
-                "site_id": "PROT1_S100",
-                "cell_line": cl,
-                "replicate": rep,
-                "intensity": float((rep + 1) * 1000),
-            })
+            rows.append(
+                {
+                    "site_id": "PROT1_S100",
+                    "cell_line": cl,
+                    "replicate": rep,
+                    "intensity": float((rep + 1) * 1000),
+                }
+            )
     return pd.DataFrame(rows)
 
 
@@ -36,8 +39,14 @@ def test_assign_time_default():
 
 def test_assign_time_custom():
     df = _make_df()
-    custom_map = {("ES2", 1): 5.0, ("ES2", 2): 10.0, ("ES2", 3): 20.0,
-                  ("KOC7C", 1): 5.0, ("KOC7C", 2): 10.0, ("KOC7C", 3): 20.0}
+    custom_map = {
+        ("ES2", 1): 5.0,
+        ("ES2", 2): 10.0,
+        ("ES2", 3): 20.0,
+        ("KOC7C", 1): 5.0,
+        ("KOC7C", 2): 10.0,
+        ("KOC7C", 3): 20.0,
+    }
     out = assign_time(df, custom_map)
     assert out["time_min"].dropna().max() == 20.0
 

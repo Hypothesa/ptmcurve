@@ -4,6 +4,7 @@ High-level pipeline orchestrator for phospho-velocity.
 Coordinates data loading, preprocessing, GP fitting, velocity estimation, and
 optional network-prior regularization.
 """
+
 import logging
 import os
 from typing import Dict, Optional
@@ -26,8 +27,8 @@ logger = logging.getLogger(__name__)
 
 
 def run_pipeline(
-        config: Optional[PipelineConfig] = None,
-        long_data: Optional[pd.DataFrame] = None,
+    config: Optional[PipelineConfig] = None,
+    long_data: Optional[pd.DataFrame] = None,
 ) -> Dict[str, pd.DataFrame]:
     """Orchestrate the full phospho-velocity pipeline.
 
@@ -54,6 +55,7 @@ def run_pipeline(
     """
     if config is None:
         from .config import PipelineConfig
+
         config = PipelineConfig()
 
     # ------------------------------------------------------------------ 1. IO
@@ -66,7 +68,11 @@ def run_pipeline(
     # Filter to requested cell lines
     if config.cell_lines:
         long_data = long_data[long_data["cell_line"].isin(config.cell_lines)]
-        logger.info("Filtered to cell lines: %s; %d rows remain", config.cell_lines, len(long_data))
+        logger.info(
+            "Filtered to cell lines: %s; %d rows remain",
+            config.cell_lines,
+            len(long_data),
+        )
 
     # ------------------------------------------------------------------ 2. Preprocessing
     # Build time map
@@ -82,7 +88,9 @@ def run_pipeline(
                     pass
 
     df = assign_time(long_data, time_map)
-    df = log2_transform(df, intensity_col="intensity", pseudocount=config.preprocessing.pseudocount)
+    df = log2_transform(
+        df, intensity_col="intensity", pseudocount=config.preprocessing.pseudocount
+    )
     df = median_normalize(df, value_col="log2_intensity")
 
     # Localization prob filter
@@ -91,7 +99,7 @@ def run_pipeline(
         df = df[
             df["Localization prob"].isna()
             | (df["Localization prob"] >= config.preprocessing.min_localization_prob)
-            ]
+        ]
         logger.info(
             "Localization prob filter (>= %.2f): %d → %d rows",
             config.preprocessing.min_localization_prob,
@@ -118,6 +126,7 @@ def run_pipeline(
     network = None
     if config.network_file and os.path.isfile(config.network_file):
         from .network.kinase_substrate import KinaseSubstrateNetwork
+
         network = KinaseSubstrateNetwork().load_from_file(config.network_file)
         logger.info("Loaded kinase–substrate network from %s", config.network_file)
 

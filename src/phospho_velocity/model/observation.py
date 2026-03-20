@@ -5,6 +5,7 @@ Based on the uncertainty propagation described in Robin et al. (2019):
 the localization probability of a phosphosite determines how much uncertainty
 is attributed to that measurement.
 """
+
 import logging
 from typing import Union
 
@@ -21,10 +22,10 @@ class ObservationModel:
     """
 
     def log_likelihood(
-            self,
-            observed: Union[float, np.ndarray],
-            predicted: Union[float, np.ndarray],
-            sigma: Union[float, np.ndarray],
+        self,
+        observed: Union[float, np.ndarray],
+        predicted: Union[float, np.ndarray],
+        sigma: Union[float, np.ndarray],
     ) -> Union[float, np.ndarray]:
         """Gaussian log-likelihood.
 
@@ -45,14 +46,14 @@ class ObservationModel:
         obs = np.asarray(observed, dtype=float)
         pred = np.asarray(predicted, dtype=float)
         sig = np.asarray(sigma, dtype=float)
-        ll = -0.5 * np.log(2.0 * np.pi * sig ** 2) - 0.5 * ((obs - pred) / sig) ** 2
+        ll = -0.5 * np.log(2.0 * np.pi * sig**2) - 0.5 * ((obs - pred) / sig) ** 2
         return ll
 
 
 def peptide_log_ratio_uncertainty(
-        localization_prob: Union[float, np.ndarray],
-        min_sigma: float = 0.1,
-        max_sigma: float = 2.0,
+    localization_prob: Union[float, np.ndarray],
+    min_sigma: float = 0.1,
+    max_sigma: float = 2.0,
 ) -> Union[float, np.ndarray]:
     """Map localization probability to observation uncertainty.
 

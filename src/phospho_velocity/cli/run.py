@@ -3,6 +3,7 @@ Command-line interface for phospho-velocity.
 
 Provides subcommands: parse, preprocess, fit, run.
 """
+
 import argparse
 import logging
 import os
@@ -60,7 +61,7 @@ def _cmd_preprocess(args: argparse.Namespace) -> None:
         df["intensity"].isna()
         & df["log2_intensity_norm"].notna()
         & ~df.get("is_imputed", False)
-        ]
+    ]
 
     print("FINAL BAD ROWS BEFORE WRITE:", len(bad))
     if len(bad):
@@ -80,10 +81,9 @@ def _cmd_fit(args: argparse.Namespace) -> None:
     df = pd.read_csv(args.input)
     df = df.sort_values(["site_id", "cell_line", "time_min"])
 
-    valid_counts = (
-        df.groupby(["site_id", "cell_line"])["log2_intensity_norm"]
-        .transform(lambda x: x.notna().sum())
-    )
+    valid_counts = df.groupby(["site_id", "cell_line"])[
+        "log2_intensity_norm"
+    ].transform(lambda x: x.notna().sum())
 
     df = df[valid_counts >= 3]
 
@@ -136,6 +136,7 @@ def _cmd_run(args: argparse.Namespace) -> None:
             df.to_csv(out_path, index=False)
         else:
             import pandas as pd
+
             pd.DataFrame([df]).to_csv(out_path, index=False)
         logger.info("Saved %s → %s", key, out_path)
 
@@ -184,7 +185,9 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["gp_derivative", "finite_difference", "hierarchical_bayesian"],
     )
     p_fit.add_argument("--value-col", default="log2_intensity_norm", dest="value_col")
-    p_fit.add_argument("--extend-to", type=float, help="Extend time grid to this value (e.g. 90.0)")
+    p_fit.add_argument(
+        "--extend-to", type=float, help="Extend time grid to this value (e.g. 90.0)"
+    )
     p_fit.set_defaults(func=_cmd_fit)
 
     # run sub-command (full pipeline)
@@ -202,7 +205,9 @@ def build_parser() -> argparse.ArgumentParser:
         default="keep",
         choices=["keep", "zero", "interpolate"],
     )
-    p_run.add_argument("--extend-to", type=float, help="Extend time grid to this value (e.g. 90.0)")
+    p_run.add_argument(
+        "--extend-to", type=float, help="Extend time grid to this value (e.g. 90.0)"
+    )
     p_run.set_defaults(func=_cmd_run)
 
     return parser

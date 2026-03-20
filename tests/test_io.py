@@ -1,4 +1,5 @@
 """Tests for phospho_velocity.io.maxquant."""
+
 import io
 import pytest
 import pandas as pd
@@ -15,20 +16,24 @@ from phospho_velocity.io.maxquant import (
 # make_site_id
 # ---------------------------------------------------------------------------
 def test_make_site_id_basic():
-    row = pd.Series({
-        "Leading proteins": "ENSP00000001146",
-        "Amino acid": "S",
-        "Positions within proteins": "460",
-    })
+    row = pd.Series(
+        {
+            "Leading proteins": "ENSP00000001146",
+            "Amino acid": "S",
+            "Positions within proteins": "460",
+        }
+    )
     assert make_site_id(row) == "ENSP00000001146_S460"
 
 
 def test_make_site_id_multiple_proteins():
-    row = pd.Series({
-        "Leading proteins": "PROT1;PROT2",
-        "Amino acid": "T",
-        "Positions within proteins": "123;456",
-    })
+    row = pd.Series(
+        {
+            "Leading proteins": "PROT1;PROT2",
+            "Amino acid": "T",
+            "Positions within proteins": "123;456",
+        }
+    )
     sid = make_site_id(row)
     # Should use first protein only
     assert sid.startswith("PROT1_T")

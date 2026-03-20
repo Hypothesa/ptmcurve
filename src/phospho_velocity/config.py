@@ -4,6 +4,7 @@ Configuration system for phospho-velocity pipeline.
 Uses Python dataclasses to keep dependencies minimal (no pydantic required).
 Supports loading from and saving to YAML files.
 """
+
 import logging
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
@@ -68,7 +69,9 @@ def load_config(path: str) -> PipelineConfig:
     try:
         import yaml
     except ImportError as e:
-        raise ImportError("PyYAML is required for config loading: pip install pyyaml") from e
+        raise ImportError(
+            "PyYAML is required for config loading: pip install pyyaml"
+        ) from e
 
     with open(path, "r") as fh:
         data = yaml.safe_load(fh) or {}
@@ -95,7 +98,9 @@ def save_config(config: PipelineConfig, path: str) -> None:
     try:
         import yaml
     except ImportError as e:
-        raise ImportError("PyYAML is required for config saving: pip install pyyaml") from e
+        raise ImportError(
+            "PyYAML is required for config saving: pip install pyyaml"
+        ) from e
 
     import dataclasses
 

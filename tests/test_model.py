@@ -1,8 +1,12 @@
 """Tests for phospho_velocity.model.gp and observation."""
+
 import numpy as np
 
 from phospho_velocity.model.gp import PhosphositeGP
-from phospho_velocity.model.observation import ObservationModel, peptide_log_ratio_uncertainty
+from phospho_velocity.model.observation import (
+    ObservationModel,
+    peptide_log_ratio_uncertainty,
+)
 
 
 # ---------------------------------------------------------------------------

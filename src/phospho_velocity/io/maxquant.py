@@ -5,6 +5,7 @@ Parses the wide-format MaxQuant phosphoproteomics output into a tidy long-format
 DataFrame suitable for downstream GP-based time-course reconstruction and velocity
 modeling.
 """
+
 import re
 import logging
 from typing import List, Tuple
@@ -59,10 +60,7 @@ def find_intensity_columns(cols: List[str]) -> List[str]:
 
     # Defensive filtering: exclude known bad patterns
     bad_tokens = [" L ", " H ", "normalized", "___"]
-    matched = [
-        c for c in matched
-        if not any(tok in c for tok in bad_tokens)
-    ]
+    matched = [c for c in matched if not any(tok in c for tok in bad_tokens)]
 
     logger.info("Using %d clean intensity columns", len(matched))
 
@@ -96,8 +94,8 @@ def parse_sample_meta(colname: str) -> Tuple[str, int]:
 
 
 def parse_phosphosites(
-        filepath: str,
-        sep: str = "\t",
+    filepath: str,
+    sep: str = "\t",
 ) -> pd.DataFrame:
     """Parse MaxQuant Phospho(STY)Sites.txt into tidy long-format DataFrame.
 
@@ -174,9 +172,8 @@ def parse_phosphosites(
     long["intensity"] = pd.to_numeric(long["intensity"], errors="coerce")
 
     # Drop rows where everything is NaN for a site
-    valid_counts = (
-        long.groupby(["site_id", "cell_line"])["intensity"]
-        .transform(lambda x: x.notna().sum())
+    valid_counts = long.groupby(["site_id", "cell_line"])["intensity"].transform(
+        lambda x: x.notna().sum()
     )
 
     long = long[valid_counts >= 1]

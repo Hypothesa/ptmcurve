@@ -5,6 +5,7 @@ Implements a fully Bayesian Gaussian Process model for phosphosite trajectories,
 yielding posterior distributions over the latent trajectory and its derivative
 (velocity).
 """
+
 import logging
 from typing import Optional, Tuple, Dict
 
@@ -34,11 +35,11 @@ class BayesianPhosphositeModel:
     """
 
     def __init__(
-            self,
-            n_samples: int = 500,
-            n_tune: int = 500,
-            target_accept: float = 0.9,
-            random_seed: int = 42,
+        self,
+        n_samples: int = 500,
+        n_tune: int = 500,
+        target_accept: float = 0.9,
+        random_seed: int = 42,
     ) -> None:
         self.n_samples = n_samples
         self.n_tune = n_tune
@@ -49,10 +50,10 @@ class BayesianPhosphositeModel:
 
     # ------------------------------------------------------------------
     def fit(
-            self,
-            times: np.ndarray,
-            values: np.ndarray,
-            uncertainties: Optional[np.ndarray] = None,
+        self,
+        times: np.ndarray,
+        values: np.ndarray,
+        uncertainties: Optional[np.ndarray] = None,
     ):
         """Fit the Bayesian GP model via NUTS.
 
@@ -94,7 +95,7 @@ class BayesianPhosphositeModel:
             signal_var = pm.HalfNormal("signal_var", sigma=2)
             noise = pm.HalfNormal("noise", sigma=1)
 
-            cov = signal_var ** 2 * pm.gp.cov.ExpQuad(1, ls=length_scale)
+            cov = signal_var**2 * pm.gp.cov.ExpQuad(1, ls=length_scale)
             gp = pm.gp.Latent(cov_func=cov)
 
             f = gp.prior("f", X=t_obs)
@@ -109,7 +110,7 @@ class BayesianPhosphositeModel:
                 random_seed=self.random_seed,
                 progressbar=False,
                 nuts_sampler="numpyro",
-                cores=8
+                cores=8,
             )
 
             # logger.info("Running fast Variational Inference (ADVI)...")
@@ -124,9 +125,9 @@ class BayesianPhosphositeModel:
 
     # ------------------------------------------------------------------
     def posterior_predictive(
-            self,
-            idata,
-            grid_times: np.ndarray,
+        self,
+        idata,
+        grid_times: np.ndarray,
     ) -> Tuple[np.ndarray, np.ndarray]:
         """Compute mean and std of posterior predictive at grid_times.
 
@@ -166,10 +167,10 @@ class BayesianPhosphositeModel:
 
     # ------------------------------------------------------------------
     def posterior_velocity(
-            self,
-            idata,
-            grid_times: np.ndarray,
-            eps: float = 0.5,
+        self,
+        idata,
+        grid_times: np.ndarray,
+        eps: float = 0.5,
     ) -> Tuple[np.ndarray, np.ndarray]:
         """Velocity posterior via finite differences on posterior samples.
 
@@ -191,7 +192,7 @@ class BayesianPhosphositeModel:
         # Approximate uncertainty from the predictive std
         _, std_fwd = self.posterior_predictive(idata, grid_times + eps)
         _, std_bwd = self.posterior_predictive(idata, grid_times - eps)
-        vel_std = np.sqrt(std_fwd ** 2 + std_bwd ** 2) / (2.0 * eps)
+        vel_std = np.sqrt(std_fwd**2 + std_bwd**2) / (2.0 * eps)
         return vel_mean, vel_std
 
 
@@ -203,13 +204,13 @@ class HierarchicalBayesianPhosphositeModel:
         self.n_tune = n_tune
 
     def fit_and_predict_batch(
-            self,
-            df_batch: pd.DataFrame,
-            grid_times: np.ndarray,
-            group_col: str = "_group_id",
-            time_col: str = "time_min",
-            value_col: str = "log2_intensity_norm",
-            uncert_col: str = "sigma"
+        self,
+        df_batch: pd.DataFrame,
+        grid_times: np.ndarray,
+        group_col: str = "_group_id",
+        time_col: str = "time_min",
+        value_col: str = "log2_intensity_norm",
+        uncert_col: str = "sigma",
     ) -> Dict[str, Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]]:
         """
         Fits the hierarchical model and computes posterior velocity directly.
@@ -236,13 +237,15 @@ class HierarchicalBayesianPhosphositeModel:
 
             # --- SITE-SPECIFIC PARAMETERS ---
             ls_offset = pm.Normal("ls_offset", mu=0.0, sigma=1.0, shape=n_groups)
-            ls_site = pm.Deterministic("ls_site", pm.math.exp(ls_mu + ls_offset * ls_sigma))
+            ls_site = pm.Deterministic(
+                "ls_site", pm.math.exp(ls_mu + ls_offset * ls_sigma)
+            )
             eta = pm.HalfNormal("eta", sigma=2.0, shape=n_groups)
 
             # --- BUILD GPS ---
             gps = []
             for i in range(n_groups):
-                idx_mask = (group_indices == i)
+                idx_mask = group_indices == i
                 t_i = times[idx_mask][:, None]
                 v_i = values[idx_mask]
                 noise_i = obs_noise[idx_mask]
@@ -260,7 +263,7 @@ class HierarchicalBayesianPhosphositeModel:
                 target_accept=0.9,
                 progressbar=False,
                 nuts_sampler="numpyro",
-                cores=8
+                cores=8,
             )
 
             # logger.info("Running fast Variational Inference (ADVI)...")
@@ -286,8 +289,12 @@ class HierarchicalBayesianPhosphositeModel:
                 )
 
                 # Extract the matrices (flattening chains and draws)
-                fwd_samples = post_pred.posterior_predictive[f"fwd_{i}"].values.reshape(-1, len(grid_times))
-                bwd_samples = post_pred.posterior_predictive[f"bwd_{i}"].values.reshape(-1, len(grid_times))
+                fwd_samples = post_pred.posterior_predictive[f"fwd_{i}"].values.reshape(
+                    -1, len(grid_times)
+                )
+                bwd_samples = post_pred.posterior_predictive[f"bwd_{i}"].values.reshape(
+                    -1, len(grid_times)
+                )
 
                 # Finite difference across all posterior samples simultaneously
                 vel_samples = (fwd_samples - bwd_samples) / (2.0 * eps)
@@ -303,11 +310,15 @@ class HierarchicalBayesianPhosphositeModel:
 
                 # Sample it in sample_posterior_predictive
                 post_pred = pm.sample_posterior_predictive(
-                    idata, var_names=[f"fwd_{i}", f"bwd_{i}", f"mu_{i}"], progressbar=False
+                    idata,
+                    var_names=[f"fwd_{i}", f"bwd_{i}", f"mu_{i}"],
+                    progressbar=False,
                 )
 
                 # Extract and calculate stats
-                latent_samples = post_pred.posterior_predictive[f"mu_{i}"].values.reshape(-1, len(grid_times))
+                latent_samples = post_pred.posterior_predictive[
+                    f"mu_{i}"
+                ].values.reshape(-1, len(grid_times))
                 traj_mean = np.mean(latent_samples, axis=0)
                 traj_std = np.std(latent_samples, axis=0)
 
