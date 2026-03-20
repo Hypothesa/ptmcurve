@@ -1,0 +1,30 @@
+name: Code Quality
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install linters
+        run: pip install ruff mypy
+
+      - name: Run Ruff (Linter & Formatter)
+        run: |
+          ruff check src/ tests/
+          ruff format --check src/ tests/
+
+      - name: Run MyPy (Type Checker)
+        # Ignores missing imports for third-party libraries without stubs
+        run: mypy src/ --ignore-missing-imports
