@@ -46,11 +46,16 @@ def _cmd_preprocess(args: argparse.Namespace) -> None:
     df = pd.read_csv(args.input)
     df = assign_time(df, DEFAULT_TIME_MAP)
     df = log2_transform(df)
-    df = median_normalize(df)
+    df = median_normalize(df, group_cols=["cell_line"])
     df = compute_log_fold_change(df, value_col="log2_intensity_norm")
     df = handle_missingness(df, value_col="log2_intensity_norm", strategy=args.missingness)
     os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
     df.to_csv(args.output, index=False)
+    bad = df[df["intensity"].isna() & df["log2_intensity_norm"].notna()]
+    print("FINAL BAD ROWS BEFORE WRITE:", len(bad))
+    if len(bad):
+        print(bad.head(20).to_string())
+        raise RuntimeError("Bad rows still present before CSV write")
     logger.info("Saved %d rows to %s", len(df), args.output)
 
 

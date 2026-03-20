@@ -72,58 +72,84 @@ def log2_transform(
     intensity_col: str = "intensity",
     pseudocount: float = 1.0,
 ) -> pd.DataFrame:
-    """Add ``log2_intensity`` column as log2(intensity + pseudocount).
-
-    Parameters
-    ----------
-    df : pd.DataFrame
-        DataFrame with an intensity column.
-    intensity_col : str
-        Name of the intensity column.
-    pseudocount : float
-        Small constant added before log2 to handle zeros / NaN.
-
-    Returns
-    -------
-    pd.DataFrame
-        Copy of *df* with ``log2_intensity`` column added.
-    """
     out = df.copy()
-    out["log2_intensity"] = np.log2(out[intensity_col] + pseudocount)
+    intensity = pd.to_numeric(out[intensity_col], errors="coerce")
+    out["log2_intensity"] = np.where(
+        intensity.notna(),
+        np.log2(intensity + pseudocount),
+        np.nan,
+    )
     return out
-
 
 def median_normalize(
     df: pd.DataFrame,
     value_col: str = "log2_intensity",
+    group_cols: Optional[list[str]] = None,
 ) -> pd.DataFrame:
-    """Per-sample (cell_line × replicate) median normalization.
-
-    Subtracts the per-sample median from each measurement and adds the global
-    median back so that the scale is preserved.
-
-    Parameters
-    ----------
-    df : pd.DataFrame
-        DataFrame with *value_col*, ``cell_line``, and ``replicate`` columns.
-    value_col : str
-        Column to normalize.
-
-    Returns
-    -------
-    pd.DataFrame
-        Copy of *df* with ``{value_col}_norm`` column added.
-    """
     out = df.copy()
-    global_median = out[value_col].median(skipna=True)
-    sample_medians = (
-        out.groupby(["cell_line", "replicate"])[value_col]
-        .transform("median")
-    )
-    norm_col = f"{value_col}_norm"
-    out[norm_col] = out[value_col] - sample_medians + global_median
-    return out
 
+    if group_cols is None:
+        group_cols = ["cell_line"]
+
+    x = pd.to_numeric(out[value_col], errors="coerce")
+    global_median = float(x.median(skipna=True))
+
+    group_medians = (
+        out.assign(_x=x)
+           .groupby(group_cols, dropna=False)["_x"]
+           .transform("median")
+           .astype(float)
+    )
+
+    print("DEBUG value_col:", value_col)
+    print("DEBUG dtype before numeric:", out[value_col].dtype)
+
+    tmp = out[[value_col]].copy()
+    print("DEBUG raw sample values:")
+    print(tmp.head(10).to_dict(orient="records"))
+
+    x = pd.to_numeric(out[value_col], errors="coerce")
+
+    print("DEBUG dtype after numeric:", x.dtype)
+    print("DEBUG x head:", x.head(10).tolist())
+    print("DEBUG x.isna sum:", int(x.isna().sum()))
+
+    group_medians = (
+        out.assign(_x=x)
+        .groupby(group_cols, dropna=False)["_x"]
+        .transform("median")
+        .astype(float)
+    )
+
+    print("DEBUG group_medians head:", group_medians.head(10).tolist())
+
+    norm_col = f"{value_col}_norm"
+    out[norm_col] = np.where(
+        x.notna(),
+        x - group_medians + float(x.median(skipna=True)),
+        np.nan,
+    )
+
+    bad = out[x.isna() & out[norm_col].notna()]
+    print("DEBUG bad rows after normalize:", len(bad))
+    if len(bad):
+        print(bad[[value_col, norm_col, "intensity", "cell_line", "replicate", "time_min"]].head(20).to_string())
+        raise RuntimeError("Normalization leak detected")
+
+    norm_col = f"{value_col}_norm"
+    out[norm_col] = np.where(
+        x.notna(),
+        x - group_medians + global_median,
+        np.nan,
+    )
+
+    bad = out[x.isna() & out[norm_col].notna()]
+    if len(bad):
+        raise RuntimeError(
+            f"{len(bad)} rows have {norm_col} despite missing {value_col}"
+        )
+
+    return out
 
 def compute_log_fold_change(
     df: pd.DataFrame,
@@ -148,17 +174,22 @@ def compute_log_fold_change(
         Copy of *df* with ``log2FC`` column added.
     """
     out = df.copy()
+
     baseline = (
         out[out["time_min"] == baseline_time]
         .groupby(["site_id", "cell_line"])[value_col]
         .mean()
         .rename("baseline_val")
     )
+
     out = out.join(baseline, on=["site_id", "cell_line"])
-    out["log2FC"] = out[value_col] - out["baseline_val"]
+    out["log2FC"] = np.where(
+        out[value_col].notna() & out["baseline_val"].notna(),
+        out[value_col] - out["baseline_val"],
+        np.nan,
+    )
     out = out.drop(columns=["baseline_val"])
     return out
-
 
 def handle_missingness(
     df: pd.DataFrame,

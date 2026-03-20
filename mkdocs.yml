@@ -7,3 +7,29 @@ nav:
   - Usage: usage.md
   - API Reference: api.md
   - Limitations: limitations.md
+
+markdown_extensions:
+  - admonition
+  - codehilite:
+      guess_lang: false
+      use_pygments: true
+  -  toc:
+      permalink: true
+      toc_depth: 2
+  - pymdownx.superfences
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.details
+  - pymdownx.tabbed
+  - pymdownx.tasklist
+  - pymdownx.keys
+  - pymdownx.betterem:
+      smart_enable: all
+  - pymdownx.caret
+  - pymdownx.mark
+  - pymdownx.tilde
+  - pymdownx.smartsymbols
+  - pymdownx.arithmatex:
+      generic: true
+      inline_syntax: ['$', '$$']
