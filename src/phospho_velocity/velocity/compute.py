@@ -169,6 +169,7 @@ def run_bayesian_velocity(
     cell_line_col: str = "cell_line",
     n_samples: int = 200,
     n_tune: int = 200,
+    n_grid: int = 60,
 ) -> pd.DataFrame:
     """Run Bayesian GP velocity for all (site, cell_line) groups.
 
@@ -181,6 +182,8 @@ def run_bayesian_velocity(
     cell_line_col : str
     n_samples : int
     n_tune : int
+    n_grid : int
+        Number of points in the evaluation time grid (default 60).
 
     Returns
     -------
@@ -191,7 +194,7 @@ def run_bayesian_velocity(
     from ..inference.gp_inference import BayesianPhosphositeModel
 
     grid_times = np.linspace(
-        df[time_col].min(), df[time_col].max(), 60
+        df[time_col].min(), df[time_col].max(), n_grid
     )
     model = BayesianPhosphositeModel(n_samples=n_samples, n_tune=n_tune)
 

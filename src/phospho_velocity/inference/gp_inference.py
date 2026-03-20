@@ -42,6 +42,7 @@ class BayesianPhosphositeModel:
         self.target_accept = target_accept
         self.random_seed = random_seed
         self._idata = None
+        self._obs_times: Optional[np.ndarray] = None
 
     # ------------------------------------------------------------------
     def fit(
@@ -114,6 +115,7 @@ class BayesianPhosphositeModel:
             )
 
         self._idata = idata
+        self._obs_times = t_obs.flatten()  # store observed times for interpolation
         return idata
 
     # ------------------------------------------------------------------
@@ -138,17 +140,24 @@ class BayesianPhosphositeModel:
             nan = np.full(len(grid_times), np.nan)
             return nan, nan
 
-        # Extract posterior f samples (chain × draw × obs)
+        # Extract posterior f samples (chain × draw × n_obs)
         f_samples = idata.posterior["f"].values  # (chains, draws, n_obs)
         f_flat = f_samples.reshape(-1, f_samples.shape[-1])
-        # Simple summary over observed points; for full prediction use GP conditional
-        mean = f_flat.mean(axis=0)
-        std = f_flat.std(axis=0)
 
-        # Interpolate to grid_times (naive nearest-neighbour)
+        # Use the actual observed time points (stored during fit) for interpolation
+        obs_times = getattr(self, "_obs_times", None)
+        if obs_times is None or len(obs_times) != f_flat.shape[-1]:
+            # Fallback: cannot map correctly
+            nan = np.full(len(grid_times), np.nan)
+            return nan, nan
+
         grid_times = np.asarray(grid_times, dtype=float)
-        mean_interp = np.interp(grid_times, np.linspace(grid_times.min(), grid_times.max(), len(mean)), mean)
-        std_interp = np.interp(grid_times, np.linspace(grid_times.min(), grid_times.max(), len(std)), std)
+        # Interpolate each posterior sample to grid_times, then summarise
+        interp_samples = np.stack(
+            [np.interp(grid_times, obs_times, row) for row in f_flat], axis=0
+        )
+        mean_interp = interp_samples.mean(axis=0)
+        std_interp = interp_samples.std(axis=0)
         return mean_interp, std_interp
 
     # ------------------------------------------------------------------

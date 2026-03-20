@@ -11,6 +11,7 @@ from phospho_velocity.preprocessing.normalize import DEFAULT_TIME_MAP
 
 def _make_synthetic_long_data():
     """Create a minimal synthetic long-format DataFrame mimicking parsed data."""
+    rng = np.random.default_rng(42)
     rows = []
     for cl in ["ES2", "KOC7C"]:
         for rep in [1, 2, 3]:
@@ -19,7 +20,7 @@ def _make_synthetic_long_data():
                     "site_id": site,
                     "cell_line": cl,
                     "replicate": rep,
-                    "intensity": float(np.random.default_rng(42).integers(1000, 5000)),
+                    "intensity": float(rng.integers(1000, 5000)),
                     "Localization prob": 0.95,
                     "Leading proteins": site.split("_")[0],
                     "Amino acid": site.split("_")[1][0],

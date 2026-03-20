@@ -88,7 +88,11 @@ def _cmd_run(args: argparse.Namespace) -> None:
 
     for key, df in results.items():
         out_path = os.path.join(config.output_dir, f"{key}.csv")
-        df.to_csv(out_path, index=False)
+        if hasattr(df, "to_csv"):
+            df.to_csv(out_path, index=False)
+        else:
+            import pandas as pd
+            pd.DataFrame([df]).to_csv(out_path, index=False)
         logger.info("Saved %s → %s", key, out_path)
 
 

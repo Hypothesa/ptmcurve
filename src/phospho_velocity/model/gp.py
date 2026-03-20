@@ -6,7 +6,7 @@ posterior mean trajectory and numerical velocity (first derivative) via central
 finite differences.
 """
 import logging
-from typing import Tuple
+from typing import Optional, Tuple
 
 import numpy as np
 from sklearn.gaussian_process import GaussianProcessRegressor
@@ -37,7 +37,7 @@ class PhosphositeGP:
         self.length_scale = length_scale
         self.noise_level = noise_level
         self.normalize_y = normalize_y
-        self._gp: GaussianProcessRegressor | None = None
+        self._gp: Optional[GaussianProcessRegressor] = None
         self._is_fitted: bool = False
 
     # ------------------------------------------------------------------
