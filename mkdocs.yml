@@ -1,0 +1,9 @@
+site_name: phospho-velocity
+theme:
+  name: material
+nav:
+  - Home: index.md
+  - Scientific Model: model.md
+  - Usage: usage.md
+  - API Reference: api.md
+  - Limitations: limitations.md

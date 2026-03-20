@@ -1,0 +1,166 @@
+"""
+MaxQuant Phospho(STY)Sites.txt parser.
+
+Parses the wide-format MaxQuant phosphoproteomics output into a tidy long-format
+DataFrame suitable for downstream GP-based time-course reconstruction and velocity
+modeling.
+"""
+import re
+import logging
+from typing import List, Optional, Tuple
+import pandas as pd
+import numpy as np
+
+logger = logging.getLogger(__name__)
+
+# Columns to carry through as metadata
+_META_COLS = [
+    "Leading proteins",
+    "Amino acid",
+    "Positions within proteins",
+    "Sequence window",
+    "Localization prob",
+    "Potential contaminant",
+    "Reverse",
+]
+
+
+def make_site_id(row: pd.Series) -> str:
+    """Build a stable site ID from MaxQuant phosphosite row.
+
+    Parameters
+    ----------
+    row : pd.Series
+        A row from Phospho(STY)Sites.txt.
+
+    Returns
+    -------
+    str
+        Site ID in the form ``<protein>_<aa><positions>`` e.g.
+        ``ENSP00000001146_S460;460;385;269``.
+    """
+    protein = str(row.get("Leading proteins", "unknown")).split(";")[0].strip()
+    aa = str(row.get("Amino acid", "X"))
+    positions = str(row.get("Positions within proteins", "0"))
+    return f"{protein}_{aa}{positions}"
+
+
+def find_intensity_columns(cols: List[str]) -> List[str]:
+    """Find intensity columns matching ``Intensity <CELLLINE>_<REP>`` pattern.
+
+    Parameters
+    ----------
+    cols : list of str
+        Column names from the phosphosite table.
+
+    Returns
+    -------
+    list of str
+        Matched intensity column names.
+    """
+    pattern = re.compile(r"^Intensity\s+\S+_\d+$")
+    matched = [c for c in cols if pattern.match(c)]
+    logger.debug("Found %d intensity columns", len(matched))
+    return matched
+
+
+def parse_sample_meta(colname: str) -> Tuple[str, int]:
+    """Parse ``Intensity ES2_1`` → ``(cell_line='ES2', replicate=1)``.
+
+    Parameters
+    ----------
+    colname : str
+        Column name such as ``Intensity ES2_1``.
+
+    Returns
+    -------
+    tuple of (str, int)
+        ``(cell_line, replicate)``
+
+    Raises
+    ------
+    ValueError
+        If the column name does not match the expected pattern.
+    """
+    m = re.match(r"^Intensity\s+(.+)_(\d+)$", colname)
+    if not m:
+        raise ValueError(f"Cannot parse sample meta from column: {colname!r}")
+    cell_line = m.group(1)
+    replicate = int(m.group(2))
+    return cell_line, replicate
+
+
+def parse_phosphosites(
+    filepath: str,
+    sep: str = "\t",
+) -> pd.DataFrame:
+    """Parse MaxQuant Phospho(STY)Sites.txt into tidy long-format DataFrame.
+
+    Rows corresponding to contaminants (``Potential contaminant == "+"`` ) and
+    reverse decoy hits (``Reverse == "+"`` ) are removed.  Rows with NaN
+    intensity are **kept** to preserve the missingness structure.
+
+    Parameters
+    ----------
+    filepath : str
+        Path to ``Phospho (STY)Sites.txt`` (or equivalent).
+    sep : str
+        Column separator (default ``\\t``).
+
+    Returns
+    -------
+    pd.DataFrame
+        Tidy long-format table with columns:
+        ``site_id``, ``cell_line``, ``replicate``, ``intensity``,
+        plus all metadata columns found in the file.
+    """
+    logger.info("Reading phosphosite file: %s", filepath)
+    df = pd.read_csv(filepath, sep=sep, low_memory=False)
+    logger.info("Loaded %d rows × %d columns", *df.shape)
+
+    # Filter contaminants and reverse hits
+    if "Potential contaminant" in df.columns:
+        mask_cont = df["Potential contaminant"].eq("+")
+        n_cont = mask_cont.sum()
+        df = df[~mask_cont]
+        logger.info("Removed %d contaminant rows", n_cont)
+
+    if "Reverse" in df.columns:
+        mask_rev = df["Reverse"].eq("+")
+        n_rev = mask_rev.sum()
+        df = df[~mask_rev]
+        logger.info("Removed %d reverse rows", n_rev)
+
+    df = df.reset_index(drop=True)
+
+    # Build site IDs
+    df["site_id"] = df.apply(make_site_id, axis=1)
+
+    # Find intensity columns
+    intensity_cols = find_intensity_columns(df.columns.tolist())
+    if not intensity_cols:
+        raise ValueError("No intensity columns found in the phosphosite file.")
+
+    # Determine which meta columns are present
+    present_meta = [c for c in _META_COLS if c in df.columns]
+
+    # Melt to long format — keep NaN values (do NOT dropna)
+    id_vars = ["site_id"] + present_meta
+    long = df[id_vars + intensity_cols].melt(
+        id_vars=id_vars,
+        value_vars=intensity_cols,
+        var_name="sample_col",
+        value_name="intensity",
+    )
+
+    # Parse cell_line and replicate
+    meta = long["sample_col"].apply(
+        lambda c: pd.Series(parse_sample_meta(c), index=["cell_line", "replicate"])
+    )
+    long = pd.concat([long.drop(columns=["sample_col"]), meta], axis=1)
+
+    # Replace 0 intensities with NaN (MaxQuant uses 0 for missing)
+    long["intensity"] = long["intensity"].replace(0, np.nan)
+
+    logger.info("Long-format table: %d rows", len(long))
+    return long.reset_index(drop=True)
