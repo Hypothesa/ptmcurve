@@ -75,7 +75,7 @@ def _cmd_preprocess(args: argparse.Namespace) -> None:
 
 def _cmd_fit(args: argparse.Namespace) -> None:
     import pandas as pd
-    from ..velocity.compute import VelocityEstimator
+    from ..velocity.compute import VelocityEstimator, run_bayesian_velocity
 
     logger.info("Fitting velocities: %s → %s", args.input, args.output)
     df = pd.read_csv(args.input)
@@ -87,8 +87,26 @@ def _cmd_fit(args: argparse.Namespace) -> None:
     )
 
     df = df[valid_counts >= 3]
-    estimator = VelocityEstimator(method=args.method)
-    vel_df = estimator.estimate_all_sites(df, value_col=args.value_col)
+
+    # Check if the requested method belongs to the PyMC engine
+    if args.method in ["bayesian", "hierarchical_bayesian"]:
+        logger.info(f"Using PyMC {args.method} model.")
+        vel_df = run_bayesian_velocity(
+            df=df,
+            value_col=args.value_col,
+            time_col="time_min",
+            site_col="site_id",
+            cell_line_col="cell_line",
+            batch_size=20,
+            method=args.method,
+            extend_to=args.extend_to,
+        )
+    # Otherwise, route it to the scikit-learn engine
+    else:
+        logger.info(f"Using scikit-learn {args.method} model.")
+        estimator = VelocityEstimator(method=args.method)
+        vel_df = estimator.estimate_all_sites(df, value_col=args.value_col)
+
     os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
     vel_df.to_csv(args.output, index=False)
     logger.info("Saved velocity table (%d rows) to %s", len(vel_df), args.output)
@@ -164,9 +182,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_fit.add_argument(
         "--method",
         default="gp_derivative",
-        choices=["gp_derivative", "finite_difference"],
+        choices=["gp_derivative", "finite_difference", "hierarchical_bayesian"],
     )
     p_fit.add_argument("--value-col", default="log2_intensity_norm", dest="value_col")
+    p_fit.add_argument("--extend-to", type=float, help="Extend time grid to this value (e.g. 90.0)")
     p_fit.set_defaults(func=_cmd_fit)
 
     # run sub-command (full pipeline)
@@ -177,13 +196,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument(
         "--method",
         default="gp_derivative",
-        choices=["gp_derivative", "finite_difference"],
+        choices=["gp_derivative", "finite_difference", "hierarchical_bayesian"],
     )
     p_run.add_argument(
         "--missingness",
         default="keep",
         choices=["keep", "zero", "interpolate"],
     )
+    p_run.add_argument("--extend-to", type=float, help="Extend time grid to this value (e.g. 90.0)")
     p_run.set_defaults(func=_cmd_run)
 
     return parser

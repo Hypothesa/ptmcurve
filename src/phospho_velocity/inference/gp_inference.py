@@ -6,9 +6,12 @@ yielding posterior distributions over the latent trajectory and its derivative
 (velocity).
 """
 import logging
-from typing import Optional, Tuple
+from typing import Optional, Tuple, Dict
 
 import numpy as np
+import pandas as pd
+
+import pymc as pm
 
 logger = logging.getLogger(__name__)
 
@@ -112,7 +115,15 @@ class BayesianPhosphositeModel:
                 target_accept=self.target_accept,
                 random_seed=self.random_seed,
                 progressbar=False,
+                nuts_sampler="numpyro",
+                cores=8
             )
+
+            # logger.info("Running fast Variational Inference (ADVI)...")
+            # approx = pm.fit(n=20000, method="advi", progressbar=False)
+            #
+            # # Draw samples from the approximation
+            # idata = approx.sample(1000)
 
         self._idata = idata
         self._obs_times = t_obs.flatten()  # store observed times for interpolation
@@ -189,3 +200,111 @@ class BayesianPhosphositeModel:
         _, std_bwd = self.posterior_predictive(idata, grid_times - eps)
         vel_std = np.sqrt(std_fwd**2 + std_bwd**2) / (2.0 * eps)
         return vel_mean, vel_std
+
+
+class HierarchicalBayesianPhosphositeModel:
+    """Hierarchical GP model for processing batches of phosphosites."""
+
+    def __init__(self, n_samples: int = 200, n_tune: int = 200):
+        self.n_samples = n_samples
+        self.n_tune = n_tune
+
+    def fit_and_predict_batch(
+            self,
+            df_batch: pd.DataFrame,
+            grid_times: np.ndarray,
+            group_col: str = "_group_id",
+            time_col: str = "time_min",
+            value_col: str = "log2_intensity_norm",
+            uncert_col: str = "sigma"
+    ) -> Dict[str, Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]]:
+        """
+        Fits the hierarchical model and computes posterior velocity directly.
+        Returns a dictionary mapping group_id -> (vel_mean, vel_std, vel_q5, vel_q95)
+        """
+        groups = df_batch[group_col].unique()
+        n_groups = len(groups)
+        group_idx_map = {grp: i for i, grp in enumerate(groups)}
+        group_indices = df_batch[group_col].map(group_idx_map).values
+
+        times = df_batch[time_col].values
+        values = df_batch[value_col].values
+
+        # Incorporate observation uncertainties if available
+        if uncert_col in df_batch.columns:
+            obs_noise = df_batch[uncert_col].values
+        else:
+            obs_noise = np.full(len(values), 0.1)
+
+        with pm.Model() as hierarchical_gp_model:
+            # --- GLOBAL HYPERPRIORS ---
+            ls_mu = pm.Normal("ls_mu", mu=np.log(30.0), sigma=0.5)
+            ls_sigma = pm.HalfNormal("ls_sigma", sigma=0.5)
+
+            # --- SITE-SPECIFIC PARAMETERS ---
+            ls_offset = pm.Normal("ls_offset", mu=0.0, sigma=1.0, shape=n_groups)
+            ls_site = pm.Deterministic("ls_site", pm.math.exp(ls_mu + ls_offset * ls_sigma))
+            eta = pm.HalfNormal("eta", sigma=2.0, shape=n_groups)
+
+            # --- BUILD GPS ---
+            gps = []
+            for i in range(n_groups):
+                idx_mask = (group_indices == i)
+                t_i = times[idx_mask][:, None]
+                v_i = values[idx_mask]
+                noise_i = obs_noise[idx_mask]
+
+                cov = (eta[i] ** 2) * pm.gp.cov.Matern52(1, ls=ls_site[i])
+                gp = pm.gp.Marginal(cov_func=cov)
+                gp.marginal_likelihood(f"y_{i}", X=t_i, y=v_i, sigma=noise_i)
+                gps.append(gp)
+
+            # --- MCMC SAMPLING ---
+            logger.info(f"Sampling Hierarchical Model for {n_groups} trajectories...")
+            idata = pm.sample(
+                draws=self.n_samples,
+                tune=self.n_tune,
+                target_accept=0.9,
+                progressbar=False,
+                nuts_sampler="numpyro",
+                cores=8
+            )
+
+            # logger.info("Running fast Variational Inference (ADVI)...")
+            # approx = pm.fit(n=20000, method="advi", progressbar=False)
+            #
+            # # Draw samples from the approximation
+            # idata = approx.sample(1000)
+
+            # --- POSTERIOR VELOCITY PREDICTION ---
+            eps = 0.5
+            grid_fwd = (grid_times + eps)[:, None]
+            grid_bwd = (grid_times - eps)[:, None]
+
+            results = {}
+            for i, grp in enumerate(groups):
+                # Calculate the latent GP curve slightly forward and slightly backward
+                mu_fwd = gps[i].conditional(f"fwd_{i}", Xnew=grid_fwd)
+                mu_bwd = gps[i].conditional(f"bwd_{i}", Xnew=grid_bwd)
+
+                # Sample the exact curves from the MCMC traces
+                post_pred = pm.sample_posterior_predictive(
+                    idata, var_names=[f"fwd_{i}", f"bwd_{i}"], progressbar=False
+                )
+
+                # Extract the matrices (flattening chains and draws)
+                fwd_samples = post_pred.posterior_predictive[f"fwd_{i}"].values.reshape(-1, len(grid_times))
+                bwd_samples = post_pred.posterior_predictive[f"bwd_{i}"].values.reshape(-1, len(grid_times))
+
+                # Finite difference across all posterior samples simultaneously
+                vel_samples = (fwd_samples - bwd_samples) / (2.0 * eps)
+
+                # Calculate exactly what your dataframe expects
+                vel_mean = np.mean(vel_samples, axis=0)
+                vel_std = np.std(vel_samples, axis=0)
+                vel_q5 = np.percentile(vel_samples, 5, axis=0)
+                vel_q95 = np.percentile(vel_samples, 95, axis=0)
+
+                results[grp] = (vel_mean, vel_std, vel_q5, vel_q95)
+
+        return results

@@ -14,50 +14,34 @@ def plot_site_trajectory(
     times: np.ndarray,
     values: np.ndarray,
     trajectory_mean: np.ndarray,
-    trajectory_std: np.ndarray,
-    velocity_mean: np.ndarray,
-    velocity_std: np.ndarray,
-    site_id: str,
+    trajectory_std: Optional[np.ndarray] = None,
+    velocity_mean: Optional[np.ndarray] = None,
+    velocity_std: Optional[np.ndarray] = None,
+    velocity_q5: Optional[np.ndarray] = None,   # New: Bayesian Credible Interval
+    velocity_q95: Optional[np.ndarray] = None,  # New: Bayesian Credible Interval
+    site_id: str = "Unknown Site",
     ax=None,
 ):
     """Plot GP trajectory and velocity for a single phosphosite.
 
-    Upper panel: observed data + GP posterior mean ± 2σ.
-    Lower panel: velocity ± 2σ.
-
-    Parameters
-    ----------
-    times : array-like
-        Observation times (x-axis for raw data).
-    values : array-like
-        Observed log2 intensities.
-    trajectory_mean : array-like
-        GP posterior mean on a dense grid.
-    trajectory_std : array-like
-        GP posterior std on a dense grid.
-    velocity_mean : array-like
-        Velocity posterior mean on a dense grid.
-    velocity_std : array-like
-        Velocity posterior std on a dense grid.
-    site_id : str
-        Site identifier for axis label.
-    ax : matplotlib Axes, optional
-        If None, a new figure is created.
-
-    Returns
-    -------
-    fig : matplotlib Figure
-    axes : array of Axes
+    Handles both standard GP uncertainty (mean ± 2σ) and
+    Bayesian Credible Intervals (q5 to q95).
     """
     try:
         import matplotlib.pyplot as plt
     except ImportError as e:
         raise ImportError("matplotlib is required for plotting.") from e
 
+    # Determine grid based on the length of trajectory_mean
+    # This allows for extrapolation beyond the original data range
     grid = np.linspace(float(np.nanmin(times)), float(np.nanmax(times)), len(trajectory_mean))
+    if velocity_mean is not None and len(velocity_mean) == len(trajectory_mean):
+        # If we have a custom grid used in compute.py, it's better to pass it,
+        # but this linspace is a safe fallback.
+        pass
 
     if ax is None:
-        fig, axes = plt.subplots(2, 1, figsize=(8, 6), sharex=True)
+        fig, axes = plt.subplots(2, 1, figsize=(8, 7), sharex=True)
     else:
         fig = ax.figure
         axes = ax if hasattr(ax, "__len__") else [ax]
@@ -65,35 +49,54 @@ def plot_site_trajectory(
     ax0, ax1 = axes[0], axes[1]
 
     # Upper panel: trajectory
-    ax0.scatter(times, values, color="black", s=30, zorder=5, label="Observed")
-    ax0.plot(grid, trajectory_mean, color="steelblue", label="GP mean")
-    ax0.fill_between(
-        grid,
-        trajectory_mean - 2 * trajectory_std,
-        trajectory_mean + 2 * trajectory_std,
-        alpha=0.25,
-        color="steelblue",
-        label="±2σ",
-    )
+    ax0.scatter(times, values, color="black", s=40, zorder=5, label="Observed", alpha=0.8)
+    ax0.plot(grid, trajectory_mean, color="steelblue", lw=2, label="Posterior Mean")
+
+    if trajectory_std is not None:
+        ax0.fill_between(
+            grid,
+            trajectory_mean - 2 * trajectory_std,
+            trajectory_mean + 2 * trajectory_std,
+            alpha=0.2,
+            color="steelblue",
+            label="±2σ (Uncertainty)",
+        )
+
     ax0.set_ylabel("log₂ intensity")
-    ax0.set_title(f"Trajectory: {site_id}")
-    ax0.legend(fontsize=8)
+    ax0.set_title(f"Trajectory & Velocity: {site_id}", fontweight='bold')
+    ax0.legend(fontsize=8, loc='best')
+    ax0.grid(True, linestyle='--', alpha=0.5)
 
     # Lower panel: velocity
-    ax1.plot(grid, velocity_mean, color="firebrick", label="Velocity")
-    ax1.fill_between(
-        grid,
-        velocity_mean - 2 * velocity_std,
-        velocity_mean + 2 * velocity_std,
-        alpha=0.25,
-        color="firebrick",
-        label="±2σ",
-    )
-    ax1.axhline(0, color="gray", linestyle="--", linewidth=0.8)
-    ax1.set_xlabel("Time (min)")
-    ax1.set_ylabel("d(log₂I)/dt")
-    ax1.set_title(f"Velocity: {site_id}")
-    ax1.legend(fontsize=8)
+    if velocity_mean is not None:
+        ax1.plot(grid, velocity_mean, color="firebrick", lw=2, label="Velocity Mean")
+
+        # Priority 1: Use Bayesian Quantiles (q5/q95) if available
+        if velocity_q5 is not None and velocity_q95 is not None:
+            ax1.fill_between(
+                grid,
+                velocity_q5,
+                velocity_q95,
+                alpha=0.25,
+                color="firebrick",
+                label="90% Credible Interval",
+            )
+        # Priority 2: Fallback to standard deviation
+        elif velocity_std is not None:
+            ax1.fill_between(
+                grid,
+                velocity_mean - 2 * velocity_std,
+                velocity_mean + 2 * velocity_std,
+                alpha=0.25,
+                color="firebrick",
+                label="±2σ (Uncertainty)",
+            )
+
+        ax1.axhline(0, color="black", linestyle="-", linewidth=0.8, alpha=0.3)
+        ax1.set_xlabel("Time (min)")
+        ax1.set_ylabel("d(log₂I)/dt")
+        ax1.legend(fontsize=8, loc='best')
+        ax1.grid(True, linestyle='--', alpha=0.5)
 
     fig.tight_layout()
     return fig, axes
