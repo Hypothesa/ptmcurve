@@ -1,0 +1,69 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below, along with the relevant methodological papers."
+title: "PhosphoVelocity"
+abstract: "A Bayesian phosphosite velocity modeling pipeline for LC-MS/MS time-course phosphoproteomics data."
+type: software
+authors:
+  - family-names: "Mishra"
+    given-names: "Abhinav"
+    orcid: "https://orcid.org/0009-0005-3179-7408"
+repository-code: "https://github.com/bibymaths/phospho-velocity"
+url: "https://bibymaths.github.io/phospho-velocity/"
+keywords:
+  - phosphoproteomics
+  - bayesian-inference
+  - gaussian-processes
+  - mass-spectrometry
+  - bioinformatics
+license: "BSD-3-Clause"
+
+references:
+  - type: article
+    title: "Probability-based detection of phosphoproteomic uncertainty reveals rare signaling events driven by oncogenic kinase gene fusion"
+    authors:
+      - family-names: "Robin"
+        given-names: "X."
+      - family-names: "Linding"
+        given-names: "R."
+    year: 2019
+    doi: "10.1101/621961"
+    journal: "Systems Biology"
+
+  - type: article
+    title: "Unmasking Determinants of Specificity in the Human Kinome"
+    authors:
+      - family-names: "Creixell"
+        given-names: "P."
+      - family-names: "Linding"
+        given-names: "R."
+    year: 2015
+    doi: "10.1016/j.cell.2015.08.057"
+    journal: "Cell"
+    volume: 163
+    issue: 1
+
+  - type: article
+    title: "Kinome-wide Decoding of Network-Attacking Mutations Rewiring Cancer Signaling"
+    authors:
+      - family-names: "Creixell"
+        given-names: "P."
+      - family-names: "Linding"
+        given-names: "R."
+    year: 2015
+    doi: "10.1016/j.cell.2015.08.056"
+    journal: "Cell"
+    volume: 163
+    issue: 1
+
+  - type: article
+    title: "Bowhead: Bayesian modelling of cell velocity during concerted cell migration"
+    authors:
+      - family-names: "Engel"
+        given-names: "M."
+      - family-names: "Linding"
+        given-names: "R."
+    year: 2018
+    doi: "10.1371/journal.pcbi.1005900"
+    journal: "PLOS Computational Biology"
+    volume: 14
+    issue: 1

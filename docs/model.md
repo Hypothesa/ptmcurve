@@ -1,4 +1,7 @@
-# Scientific Model
+---
+hide:
+  - toc
+---
 
 ## Overview
 

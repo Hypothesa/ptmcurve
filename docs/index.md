@@ -1,3 +1,7 @@
+---
+hide:
+  - toc
+---
 
 **PhosphoVelocity** is a Bayesian phosphosite velocity modeling pipeline for LC-MS/MS time-course phosphoproteomics data.
 

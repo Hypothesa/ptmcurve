@@ -6,6 +6,22 @@ site_author: Abhinav Mishra
 
 theme:
   name: material
+  palette:
+    # Palette toggle for light mode
+    - scheme: default
+      primary: indigo # Feel free to change this to your brand color
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+
+    # Palette toggle for dark mode
+    - scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
   features:
     - navigation.tabs
     - navigation.sections
@@ -16,11 +32,6 @@ theme:
 
   icon:
     repo: fontawesome/brands/github
-
-  palette:
-    - scheme: default
-      primary: indigo
-      accent: indigo
 
   font:
     text: Roboto
@@ -46,6 +57,8 @@ nav:
   - Usage: usage.md
   - API Reference: api.md
   - Limitations: limitations.md
+  - Citation: citation.md
+  - Contributing: contributing.md
 
 markdown_extensions:
   - admonition
@@ -63,3 +76,6 @@ extra_javascript:
   - javascripts/mathjax.js
   - https://polyfill.io/v3/polyfill.min.js?features=es6
   - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
+
+extra_css:
+  - stylesheets/custom.css

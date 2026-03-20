@@ -1,4 +1,7 @@
-# Usage
+---
+hide:
+  - toc
+---
 
 ## Installation
 

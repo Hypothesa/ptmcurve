@@ -1,4 +1,7 @@
-# Limitations and Assumptions
+---
+hide:
+  - toc
+---
 
 ## Experimental Design Assumptions
 

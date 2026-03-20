@@ -3,8 +3,6 @@ hide:
   - toc
 ---
 
-# API Reference
-
 Welcome to the API reference for **PhosphoVelocity**. This documentation is automatically generated from the Python source code.
 
 ---

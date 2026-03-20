@@ -1,5 +1,5 @@
 """Tests for phospho_velocity.pipeline.run_pipeline."""
-import io
+
 import numpy as np
 import pandas as pd
 import pytest
