@@ -35,7 +35,7 @@ def run_pipeline(
     Steps
     -----
     1. Parse MaxQuant data (or accept pre-parsed *long_data*).
-    2. Preprocess: time assignment, log2 transform, median normalisation,
+    2. Preprocess: time assignment, log2 transform, median normalization,
        log-fold-change, missingness handling.
     3. Fit GP models and compute velocities.
     4. Optionally load and apply network priors.

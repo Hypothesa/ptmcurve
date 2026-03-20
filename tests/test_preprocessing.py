@@ -111,9 +111,16 @@ def test_handle_missingness_interpolate():
     df = _make_df()
     df = log2_transform(df)
     df = assign_time(df)
+    # Set the middle value to NaN (index 1 = 15 min)
+    v_before = df.loc[0, "log2_intensity"]
+    v_after = df.loc[2, "log2_intensity"]
     df.loc[1, "log2_intensity"] = np.nan
     out = handle_missingness(df, "log2_intensity", "interpolate")
     assert not out["log2_intensity"].isna().any()
+    # Interpolated value should be between (or at) surrounding values
+    interpolated = out.loc[1, "log2_intensity"]
+    lo, hi = min(v_before, v_after), max(v_before, v_after)
+    assert lo <= interpolated <= hi
 
 
 def test_handle_missingness_invalid():

@@ -193,9 +193,11 @@ def run_bayesian_velocity(
     """
     from ..inference.gp_inference import BayesianPhosphositeModel
 
-    grid_times = np.linspace(
-        df[time_col].min(), df[time_col].max(), n_grid
-    )
+    t_min = df[time_col].dropna().min()
+    t_max = df[time_col].dropna().max()
+    if np.isnan(t_min) or np.isnan(t_max) or t_min == t_max:
+        raise ValueError(f"Cannot build time grid from column '{time_col}': min={t_min}, max={t_max}")
+    grid_times = np.linspace(t_min, t_max, n_grid)
     model = BayesianPhosphositeModel(n_samples=n_samples, n_tune=n_tune)
 
     records: List[dict] = []
