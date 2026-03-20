@@ -1,6 +1,5 @@
-# phospho-velocity
 
-**phospho-velocity** is a Bayesian phosphosite velocity modeling pipeline for LC-MS/MS time-course phosphoproteomics data.
+**PhosphoVelocity** is a Bayesian phosphosite velocity modeling pipeline for LC-MS/MS time-course phosphoproteomics data.
 
 ## Overview
 
