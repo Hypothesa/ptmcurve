@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import curve_fit
 
+
 # ---------- 1. Kinetic model and velocity ----------
 
 def phospho_model(t, alpha, gamma, t0, P0):
@@ -66,10 +67,10 @@ def initial_guess(t, y):
     y_min, y_max = np.nanmin(y), np.nanmax(y)
     amp = max(y_max - y_min, 1e-3)
 
-    alpha0 = amp            # effective activation rate
-    gamma0 = 0.01           # slow-ish decay by default
-    t0_0   = np.median(t)   # activation onset somewhere in the middle
-    P0_0   = y[t.argmin()]  # baseline at earliest time
+    alpha0 = amp  # effective activation rate
+    gamma0 = 0.01  # slow-ish decay by default
+    t0_0 = np.median(t)  # activation onset somewhere in the middle
+    P0_0 = y[t.argmin()]  # baseline at earliest time
 
     return alpha0, gamma0, t0_0, P0_0
 
@@ -110,7 +111,7 @@ def fit_one_site(times, values):
     min_t, max_t = float(np.min(times)), float(np.max(times))
 
     bounds_lower = [0.0, 1e-6, min_t, -np.inf]  # alpha, gamma, t0, P0
-    bounds_upper = [np.inf, 10.0,  max_t, np.inf]
+    bounds_upper = [np.inf, 10.0, max_t, np.inf]
 
     try:
         popt, _ = curve_fit(

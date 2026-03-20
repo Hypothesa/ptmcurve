@@ -132,8 +132,8 @@ def main():
 
     # reorder columns
     ordered_cols = (
-        ["site_id", "cell_line", "replicate", "intensity"]
-        + [c for c in meta_cols if c != "site_id"]
+            ["site_id", "cell_line", "replicate", "intensity"]
+            + [c for c in meta_cols if c != "site_id"]
     )
     ordered_cols = [c for c in ordered_cols if c in long_df.columns]
     long_df = long_df[ordered_cols]
