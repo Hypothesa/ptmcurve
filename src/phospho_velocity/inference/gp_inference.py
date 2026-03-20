@@ -70,14 +70,7 @@ class BayesianPhosphositeModel:
         az.InferenceData
             Posterior samples.
         """
-        try:
-            import pymc as pm
-            import arviz as az
-        except ImportError as e:
-            raise ImportError(
-                "PyMC and ArviZ are required for Bayesian inference. "
-                "Install with: pip install pymc arviz"
-            ) from e
+        import pymc as pm
 
         times = np.asarray(times, dtype=float)
         values = np.asarray(values, dtype=float)
@@ -96,7 +89,7 @@ class BayesianPhosphositeModel:
         else:
             unc = np.full(len(v_obs), 0.5)
 
-        with pm.Model() as model:
+        with pm.Model():
             length_scale = pm.HalfNormal("length_scale", sigma=50)
             signal_var = pm.HalfNormal("signal_var", sigma=2)
             noise = pm.HalfNormal("noise", sigma=1)
@@ -236,7 +229,7 @@ class HierarchicalBayesianPhosphositeModel:
         else:
             obs_noise = np.full(len(values), 0.1)
 
-        with pm.Model() as hierarchical_gp_model:
+        with pm.Model():
             # --- GLOBAL HYPERPRIORS ---
             ls_mu = pm.Normal("ls_mu", mu=np.log(30.0), sigma=0.5)
             ls_sigma = pm.HalfNormal("ls_sigma", sigma=0.5)
@@ -284,8 +277,8 @@ class HierarchicalBayesianPhosphositeModel:
             results = {}
             for i, grp in enumerate(groups):
                 # Calculate the latent GP curve slightly forward and slightly backward
-                mu_fwd = gps[i].conditional(f"fwd_{i}", Xnew=grid_fwd)
-                mu_bwd = gps[i].conditional(f"bwd_{i}", Xnew=grid_bwd)
+                # mu_fwd = gps[i].conditional(f"fwd_{i}", Xnew=grid_fwd)
+                # mu_bwd = gps[i].conditional(f"bwd_{i}", Xnew=grid_bwd)
 
                 # Sample the exact curves from the MCMC traces
                 post_pred = pm.sample_posterior_predictive(
@@ -306,7 +299,7 @@ class HierarchicalBayesianPhosphositeModel:
                 vel_q95 = np.percentile(vel_samples, 95, axis=0)
 
                 # --- Add this alongside the fwd/bwd conditional calls ---
-                mu_latent = gps[i].conditional(f"mu_{i}", Xnew=grid_times[:, None])
+                # mu_latent = gps[i].conditional(f"mu_{i}", Xnew=grid_times[:, None])
 
                 # Sample it in sample_posterior_predictive
                 post_pred = pm.sample_posterior_predictive(

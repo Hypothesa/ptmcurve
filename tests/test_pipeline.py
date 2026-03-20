@@ -6,8 +6,6 @@ import pytest
 
 from phospho_velocity.config import PipelineConfig, ModelConfig, PreprocessingConfig
 from phospho_velocity.pipeline import run_pipeline
-from phospho_velocity.preprocessing.normalize import DEFAULT_TIME_MAP
-
 
 def _make_synthetic_long_data():
     """Create a minimal synthetic long-format DataFrame mimicking parsed data."""

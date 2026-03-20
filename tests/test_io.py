@@ -2,7 +2,6 @@
 import io
 import pytest
 import pandas as pd
-import numpy as np
 
 from phospho_velocity.io.maxquant import (
     make_site_id,

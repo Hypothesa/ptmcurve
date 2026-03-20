@@ -9,7 +9,6 @@ import os
 from typing import Dict, Optional
 
 import pandas as pd
-import numpy as np
 
 from .config import PipelineConfig
 from .io.maxquant import parse_phosphosites

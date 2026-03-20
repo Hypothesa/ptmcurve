@@ -7,7 +7,7 @@ modeling.
 """
 import re
 import logging
-from typing import List, Optional, Tuple
+from typing import List, Tuple
 import pandas as pd
 import numpy as np
 

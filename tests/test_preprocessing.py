@@ -4,7 +4,6 @@ import numpy as np
 import pandas as pd
 
 from phospho_velocity.preprocessing.normalize import (
-    DEFAULT_TIME_MAP,
     assign_time,
     log2_transform,
     median_normalize,
