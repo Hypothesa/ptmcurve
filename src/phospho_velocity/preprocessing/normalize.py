@@ -36,8 +36,8 @@ DEFAULT_TIME_MAP: Dict[Tuple[str, int], float] = {
 
 
 def assign_time(
-    df: pd.DataFrame,
-    time_map: Optional[Dict[Tuple[str, int], float]] = None,
+        df: pd.DataFrame,
+        time_map: Optional[Dict[Tuple[str, int], float]] = None,
 ) -> pd.DataFrame:
     """Add ``time_min`` column from cell_line + replicate mapping.
 
@@ -68,9 +68,9 @@ def assign_time(
 
 
 def log2_transform(
-    df: pd.DataFrame,
-    intensity_col: str = "intensity",
-    pseudocount: float = 1.0,
+        df: pd.DataFrame,
+        intensity_col: str = "intensity",
+        pseudocount: float = 1.0,
 ) -> pd.DataFrame:
     out = df.copy()
     intensity = pd.to_numeric(out[intensity_col], errors="coerce")
@@ -81,10 +81,11 @@ def log2_transform(
     )
     return out
 
+
 def median_normalize(
-    df: pd.DataFrame,
-    value_col: str = "log2_intensity",
-    group_cols: Optional[list[str]] = None,
+        df: pd.DataFrame,
+        value_col: str = "log2_intensity",
+        group_cols: Optional[list[str]] = None,
 ) -> pd.DataFrame:
     """
     Median-center per cell_line (default), preserving global scale.
@@ -103,7 +104,7 @@ def median_normalize(
     # Per-group median
     group_medians = (
         x.groupby(out[group_cols].apply(tuple, axis=1))
-         .transform("median")
+        .transform("median")
     )
 
     norm_col = f"{value_col}_norm"
@@ -116,10 +117,11 @@ def median_normalize(
 
     return out
 
+
 def compute_log_fold_change(
-    df: pd.DataFrame,
-    value_col: str = "log2_intensity",
-    baseline_time: float = 0.0,
+        df: pd.DataFrame,
+        value_col: str = "log2_intensity",
+        baseline_time: float = 0.0,
 ) -> pd.DataFrame:
     """Compute log2 fold-change vs. baseline time per (site_id, cell_line).
 
@@ -156,10 +158,11 @@ def compute_log_fold_change(
     out = out.drop(columns=["baseline_val"])
     return out
 
+
 def handle_missingness(
-    df: pd.DataFrame,
-    value_col: str = "log2_intensity",
-    strategy: str = "keep",
+        df: pd.DataFrame,
+        value_col: str = "log2_intensity",
+        strategy: str = "keep",
 ) -> pd.DataFrame:
     valid = {"keep", "zero", "interpolate"}
     if strategy not in valid:
@@ -189,6 +192,6 @@ def handle_missingness(
 
         out[value_col] = (
             x.groupby([out["site_id"], out["cell_line"]], dropna=False)
-             .transform(interp_group)
+            .transform(interp_group)
         )
         return out

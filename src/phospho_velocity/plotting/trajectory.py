@@ -11,16 +11,16 @@ logger = logging.getLogger(__name__)
 
 
 def plot_site_trajectory(
-    times: np.ndarray,
-    values: np.ndarray,
-    trajectory_mean: np.ndarray,
-    trajectory_std: Optional[np.ndarray] = None,
-    velocity_mean: Optional[np.ndarray] = None,
-    velocity_std: Optional[np.ndarray] = None,
-    velocity_q5: Optional[np.ndarray] = None,   # New: Bayesian Credible Interval
-    velocity_q95: Optional[np.ndarray] = None,  # New: Bayesian Credible Interval
-    site_id: str = "Unknown Site",
-    ax=None,
+        times: np.ndarray,
+        values: np.ndarray,
+        trajectory_mean: np.ndarray,
+        trajectory_std: Optional[np.ndarray] = None,
+        velocity_mean: Optional[np.ndarray] = None,
+        velocity_std: Optional[np.ndarray] = None,
+        velocity_q5: Optional[np.ndarray] = None,  # New: Bayesian Credible Interval
+        velocity_q95: Optional[np.ndarray] = None,  # New: Bayesian Credible Interval
+        site_id: str = "Unknown Site",
+        ax=None,
 ):
     """Plot GP trajectory and velocity for a single phosphosite.
 
@@ -103,11 +103,11 @@ def plot_site_trajectory(
 
 
 def plot_velocity_heatmap(
-    vel_df: pd.DataFrame,
-    site_col: str = "site_id",
-    time_col: str = "time_min",
-    value_col: str = "velocity",
-    ax=None,
+        vel_df: pd.DataFrame,
+        site_col: str = "site_id",
+        time_col: str = "time_min",
+        value_col: str = "velocity",
+        ax=None,
 ):
     """Plot heatmap of velocity across sites × time.
 
@@ -156,8 +156,8 @@ def plot_velocity_heatmap(
 
 
 def plot_site_overview(
-    vel_df: pd.DataFrame,
-    output_path: Optional[str] = None,
+        vel_df: pd.DataFrame,
+        output_path: Optional[str] = None,
 ):
     """Save a multi-panel overview figure.
 

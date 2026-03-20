@@ -26,8 +26,8 @@ logger = logging.getLogger(__name__)
 
 
 def run_pipeline(
-    config: Optional[PipelineConfig] = None,
-    long_data: Optional[pd.DataFrame] = None,
+        config: Optional[PipelineConfig] = None,
+        long_data: Optional[pd.DataFrame] = None,
 ) -> Dict[str, pd.DataFrame]:
     """Orchestrate the full phospho-velocity pipeline.
 
@@ -91,7 +91,7 @@ def run_pipeline(
         df = df[
             df["Localization prob"].isna()
             | (df["Localization prob"] >= config.preprocessing.min_localization_prob)
-        ]
+            ]
         logger.info(
             "Localization prob filter (>= %.2f): %d → %d rows",
             config.preprocessing.min_localization_prob,

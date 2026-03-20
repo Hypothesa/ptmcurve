@@ -7,6 +7,7 @@ from sklearn.gaussian_process.kernels import Matern
 from sklearn.exceptions import ConvergenceWarning
 
 import warnings
+
 warnings.filterwarnings("ignore", category=ConvergenceWarning)
 
 logger = logging.getLogger(__name__)
@@ -27,9 +28,9 @@ class PhosphositeGP:
     """
 
     def __init__(
-        self,
-        length_scale: float = 30.0,
-        normalize_y: bool = True,
+            self,
+            length_scale: float = 30.0,
+            normalize_y: bool = True,
     ) -> None:
         self.length_scale = length_scale
         self.normalize_y = normalize_y
@@ -38,10 +39,10 @@ class PhosphositeGP:
 
     # ------------------------------------------------------------------
     def fit(
-        self, 
-        times: np.ndarray, 
-        values: np.ndarray, 
-        uncertainties: Optional[np.ndarray] = None
+            self,
+            times: np.ndarray,
+            values: np.ndarray,
+            uncertainties: Optional[np.ndarray] = None
     ) -> "PhosphositeGP":
         """Fit GP to observed (time, log2_intensity) pairs.
 
@@ -64,7 +65,7 @@ class PhosphositeGP:
 
         # Create mask for valid time and value points
         mask = np.isfinite(times) & np.isfinite(values)
-        
+
         # If uncertainties are provided, also mask out NaNs in uncertainties
         if uncertainties is not None:
             uncertainties = np.asarray(uncertainties, dtype=float)
@@ -91,7 +92,7 @@ class PhosphositeGP:
             length_scale_bounds=(20.0, 100.0),
             nu=2.5
         )
-        
+
         self._gp = GaussianProcessRegressor(
             kernel=kernel,
             alpha=alpha,
@@ -104,7 +105,7 @@ class PhosphositeGP:
 
     # ------------------------------------------------------------------
     def predict(
-        self, grid_times: np.ndarray
+            self, grid_times: np.ndarray
     ) -> Tuple[np.ndarray, np.ndarray]:
         # ... (Keep your existing predict logic exactly as is) ...
         grid_times = np.asarray(grid_times, dtype=float)
@@ -117,7 +118,7 @@ class PhosphositeGP:
 
     # ------------------------------------------------------------------
     def predict_derivative(
-        self, grid_times: np.ndarray, eps: float = 0.5
+            self, grid_times: np.ndarray, eps: float = 0.5
     ) -> Tuple[np.ndarray, np.ndarray]:
         # ... (Keep your existing predict_derivative logic exactly as is) ...
         grid_times = np.asarray(grid_times, dtype=float)
@@ -129,5 +130,5 @@ class PhosphositeGP:
         mean_bwd, std_bwd = self.predict(grid_times - eps)
 
         dmean = (mean_fwd - mean_bwd) / (2.0 * eps)
-        dstd = np.sqrt(std_fwd**2 + std_bwd**2) / (2.0 * eps)
+        dstd = np.sqrt(std_fwd ** 2 + std_bwd ** 2) / (2.0 * eps)
         return dmean, dstd

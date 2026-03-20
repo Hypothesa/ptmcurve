@@ -103,10 +103,10 @@ class KinaseSubstrateNetwork:
 
     # ------------------------------------------------------------------
     def pssm_weight(
-        self,
-        site_sequence: str,
-        pssm_matrix: np.ndarray,
-        aa_order: str = "ACDEFGHIKLMNPQRSTVWY",
+            self,
+            site_sequence: str,
+            pssm_matrix: np.ndarray,
+            aa_order: str = "ACDEFGHIKLMNPQRSTVWY",
     ) -> float:
         """Score a sequence window against a position-specific scoring matrix.
 
@@ -136,9 +136,9 @@ class KinaseSubstrateNetwork:
 
     # ------------------------------------------------------------------
     def regularization_prior(
-        self,
-        site_id: str,
-        sites_df: Optional[pd.DataFrame] = None,
+            self,
+            site_id: str,
+            sites_df: Optional[pd.DataFrame] = None,
     ) -> float:
         """Compute regularization weight based on network connectivity.
 

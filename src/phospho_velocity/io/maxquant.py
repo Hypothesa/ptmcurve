@@ -68,6 +68,7 @@ def find_intensity_columns(cols: List[str]) -> List[str]:
 
     return matched
 
+
 def parse_sample_meta(colname: str) -> Tuple[str, int]:
     """Parse ``Intensity ES2_1`` → ``(cell_line='ES2', replicate=1)``.
 
@@ -95,8 +96,8 @@ def parse_sample_meta(colname: str) -> Tuple[str, int]:
 
 
 def parse_phosphosites(
-    filepath: str,
-    sep: str = "\t",
+        filepath: str,
+        sep: str = "\t",
 ) -> pd.DataFrame:
     """Parse MaxQuant Phospho(STY)Sites.txt into tidy long-format DataFrame.
 

@@ -7,6 +7,7 @@ import pytest
 from phospho_velocity.config import PipelineConfig, ModelConfig, PreprocessingConfig
 from phospho_velocity.pipeline import run_pipeline
 
+
 def _make_synthetic_long_data():
     """Create a minimal synthetic long-format DataFrame mimicking parsed data."""
     rng = np.random.default_rng(42)

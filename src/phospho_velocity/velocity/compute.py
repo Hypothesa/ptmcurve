@@ -30,9 +30,9 @@ class VelocityEstimator:
     """
 
     def __init__(
-        self,
-        method: str = "gp_derivative",
-        grid_times: Optional[np.ndarray] = None,
+            self,
+            method: str = "gp_derivative",
+            grid_times: Optional[np.ndarray] = None,
     ) -> None:
         if method not in {"gp_derivative", "finite_difference"}:
             raise ValueError(f"method must be 'gp_derivative' or 'finite_difference', got {method!r}")
@@ -43,10 +43,10 @@ class VelocityEstimator:
 
     # ------------------------------------------------------------------
     def estimate_site_velocity(
-        self,
-        times: np.ndarray,
-        values: np.ndarray,
-        uncertainties: Optional[np.ndarray] = None,
+            self,
+            times: np.ndarray,
+            values: np.ndarray,
+            uncertainties: Optional[np.ndarray] = None,
     ) -> Dict[str, np.ndarray]:
         """Estimate velocity for a single (site, cell_line) pair.
 
