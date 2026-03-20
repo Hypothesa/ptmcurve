@@ -44,18 +44,32 @@ def _cmd_preprocess(args: argparse.Namespace) -> None:
 
     logger.info("Preprocessing: %s → %s", args.input, args.output)
     df = pd.read_csv(args.input)
+
     df = assign_time(df, DEFAULT_TIME_MAP)
     df = log2_transform(df)
-    df = median_normalize(df, group_cols=["cell_line"])
-    df = compute_log_fold_change(df, value_col="log2_intensity_norm")
-    df = handle_missingness(df, value_col="log2_intensity_norm", strategy=args.missingness)
-    os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
-    df.to_csv(args.output, index=False)
-    bad = df[df["intensity"].isna() & df["log2_intensity_norm"].notna()]
+
+    # Handle missingness on the raw log2 signal only
+    df = handle_missingness(df, value_col="log2_intensity", strategy=args.missingness)
+
+    # Then normalize
+    df = median_normalize(df, value_col="log2_intensity")
+
+    # Compute FC from the same observed/imputed raw log2 signal
+    df = compute_log_fold_change(df, value_col="log2_intensity")
+
+    bad = df[
+        df["intensity"].isna()
+        & df["log2_intensity_norm"].notna()
+        & ~df.get("is_imputed", False)
+        ]
+
     print("FINAL BAD ROWS BEFORE WRITE:", len(bad))
     if len(bad):
         print(bad.head(20).to_string())
         raise RuntimeError("Bad rows still present before CSV write")
+
+    os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
+    df.to_csv(args.output, index=False)
     logger.info("Saved %d rows to %s", len(df), args.output)
 
 
@@ -65,6 +79,14 @@ def _cmd_fit(args: argparse.Namespace) -> None:
 
     logger.info("Fitting velocities: %s → %s", args.input, args.output)
     df = pd.read_csv(args.input)
+    df = df.sort_values(["site_id", "cell_line", "time_min"])
+
+    valid_counts = (
+        df.groupby(["site_id", "cell_line"])["log2_intensity_norm"]
+        .transform(lambda x: x.notna().sum())
+    )
+
+    df = df[valid_counts >= 3]
     estimator = VelocityEstimator(method=args.method)
     vel_df = estimator.estimate_all_sites(df, value_col=args.value_col)
     os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)

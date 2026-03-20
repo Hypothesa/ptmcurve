@@ -86,68 +86,33 @@ def median_normalize(
     value_col: str = "log2_intensity",
     group_cols: Optional[list[str]] = None,
 ) -> pd.DataFrame:
+    """
+    Median-center per cell_line (default), preserving global scale.
+    """
+
     out = df.copy()
 
     if group_cols is None:
         group_cols = ["cell_line"]
 
     x = pd.to_numeric(out[value_col], errors="coerce")
+
+    # Global median
     global_median = float(x.median(skipna=True))
 
+    # Per-group median
     group_medians = (
-        out.assign(_x=x)
-           .groupby(group_cols, dropna=False)["_x"]
-           .transform("median")
-           .astype(float)
+        x.groupby(out[group_cols].apply(tuple, axis=1))
+         .transform("median")
     )
-
-    print("DEBUG value_col:", value_col)
-    print("DEBUG dtype before numeric:", out[value_col].dtype)
-
-    tmp = out[[value_col]].copy()
-    print("DEBUG raw sample values:")
-    print(tmp.head(10).to_dict(orient="records"))
-
-    x = pd.to_numeric(out[value_col], errors="coerce")
-
-    print("DEBUG dtype after numeric:", x.dtype)
-    print("DEBUG x head:", x.head(10).tolist())
-    print("DEBUG x.isna sum:", int(x.isna().sum()))
-
-    group_medians = (
-        out.assign(_x=x)
-        .groupby(group_cols, dropna=False)["_x"]
-        .transform("median")
-        .astype(float)
-    )
-
-    print("DEBUG group_medians head:", group_medians.head(10).tolist())
 
     norm_col = f"{value_col}_norm"
-    out[norm_col] = np.where(
-        x.notna(),
-        x - group_medians + float(x.median(skipna=True)),
-        np.nan,
-    )
 
-    bad = out[x.isna() & out[norm_col].notna()]
-    print("DEBUG bad rows after normalize:", len(bad))
-    if len(bad):
-        print(bad[[value_col, norm_col, "intensity", "cell_line", "replicate", "time_min"]].head(20).to_string())
-        raise RuntimeError("Normalization leak detected")
-
-    norm_col = f"{value_col}_norm"
     out[norm_col] = np.where(
         x.notna(),
         x - group_medians + global_median,
         np.nan,
     )
-
-    bad = out[x.isna() & out[norm_col].notna()]
-    if len(bad):
-        raise RuntimeError(
-            f"{len(bad)} rows have {norm_col} despite missing {value_col}"
-        )
 
     return out
 
@@ -196,32 +161,6 @@ def handle_missingness(
     value_col: str = "log2_intensity",
     strategy: str = "keep",
 ) -> pd.DataFrame:
-    """Handle missing values in *value_col*.
-
-    Parameters
-    ----------
-    df : pd.DataFrame
-        DataFrame containing *value_col*.
-    value_col : str
-        Column with possibly missing values.
-    strategy : str
-        One of:
-
-        * ``"keep"`` – do nothing (default).
-        * ``"zero"`` – fill NaN with 0.
-        * ``"interpolate"`` – linear interpolation within each
-          (site_id, cell_line) group ordered by ``time_min``.
-
-    Returns
-    -------
-    pd.DataFrame
-        Processed copy of *df*.
-
-    Raises
-    ------
-    ValueError
-        If *strategy* is not one of the supported options.
-    """
     valid = {"keep", "zero", "interpolate"}
     if strategy not in valid:
         raise ValueError(f"strategy must be one of {valid}, got {strategy!r}")
@@ -229,18 +168,27 @@ def handle_missingness(
     out = df.copy()
 
     if strategy == "keep":
-        pass
+        return out
 
-    elif strategy == "zero":
-        out[value_col] = out[value_col].fillna(0.0)
+    if strategy == "zero":
+        out[value_col] = pd.to_numeric(out[value_col], errors="coerce").fillna(0.0)
+        return out
 
-    elif strategy == "interpolate":
+    if strategy == "interpolate":
         if "time_min" not in out.columns:
             raise ValueError("'time_min' column required for interpolation strategy.")
-        out = out.sort_values(["site_id", "cell_line", "time_min"])
-        out[value_col] = (
-            out.groupby(["site_id", "cell_line"])[value_col]
-            .transform(lambda s: s.interpolate(method="linear", limit_direction="both"))
-        )
 
-    return out
+        out = out.sort_values(["site_id", "cell_line", "time_min"]).copy()
+        x = pd.to_numeric(out[value_col], errors="coerce")
+
+        def interp_group(s: pd.Series) -> pd.Series:
+            # Only interpolate when at least 2 observed points exist
+            if s.notna().sum() < 2:
+                return s
+            return s.interpolate(method="linear", limit_direction="both")
+
+        out[value_col] = (
+            x.groupby([out["site_id"], out["cell_line"]], dropna=False)
+             .transform(interp_group)
+        )
+        return out

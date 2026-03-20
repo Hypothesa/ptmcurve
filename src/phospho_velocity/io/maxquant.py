@@ -46,23 +46,27 @@ def make_site_id(row: pd.Series) -> str:
 
 
 def find_intensity_columns(cols: List[str]) -> List[str]:
-    """Find intensity columns matching ``Intensity <CELLLINE>_<REP>`` pattern.
-
-    Parameters
-    ----------
-    cols : list of str
-        Column names from the phosphosite table.
-
-    Returns
-    -------
-    list of str
-        Matched intensity column names.
     """
-    pattern = re.compile(r"^Intensity\s+\S+_\d+$")
-    matched = [c for c in cols if pattern.match(c)]
-    logger.debug("Found %d intensity columns", len(matched))
-    return matched
+    Strictly match ONLY raw intensity columns:
+    'Intensity ES2_1', NOT:
+    - Intensity L
+    - Intensity H
+    - Intensity normalized
+    """
+    pattern = re.compile(r"^Intensity\s+[A-Z0-9]+_\d+$")
 
+    matched = [c for c in cols if pattern.match(c)]
+
+    # Defensive filtering: exclude known bad patterns
+    bad_tokens = [" L ", " H ", "normalized", "___"]
+    matched = [
+        c for c in matched
+        if not any(tok in c for tok in bad_tokens)
+    ]
+
+    logger.info("Using %d clean intensity columns", len(matched))
+
+    return matched
 
 def parse_sample_meta(colname: str) -> Tuple[str, int]:
     """Parse ``Intensity ES2_1`` → ``(cell_line='ES2', replicate=1)``.
@@ -82,7 +86,7 @@ def parse_sample_meta(colname: str) -> Tuple[str, int]:
     ValueError
         If the column name does not match the expected pattern.
     """
-    m = re.match(r"^Intensity\s+(.+)_(\d+)$", colname)
+    m = re.match(r"^Intensity\s+([A-Z0-9]+)_(\d+)$", colname)
     if not m:
         raise ValueError(f"Cannot parse sample meta from column: {colname!r}")
     cell_line = m.group(1)
@@ -161,6 +165,20 @@ def parse_phosphosites(
 
     # Replace 0 intensities with NaN (MaxQuant uses 0 for missing)
     long["intensity"] = long["intensity"].replace(0, np.nan)
+
+    # Drop rows with no sample assignment (parsing failures)
+    long = long.dropna(subset=["cell_line", "replicate"])
+
+    # Ensure numeric intensity
+    long["intensity"] = pd.to_numeric(long["intensity"], errors="coerce")
+
+    # Drop rows where everything is NaN for a site
+    valid_counts = (
+        long.groupby(["site_id", "cell_line"])["intensity"]
+        .transform(lambda x: x.notna().sum())
+    )
+
+    long = long[valid_counts >= 1]
 
     logger.info("Long-format table: %d rows", len(long))
     return long.reset_index(drop=True)
