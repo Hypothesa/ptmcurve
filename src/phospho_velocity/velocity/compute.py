@@ -275,7 +275,9 @@ def run_bayesian_velocity(
     # METHOD 2: Hierarchical Bayesian GPs (Batched Partial-Pooling)
     # =================================================================
     elif method == "hierarchical_bayesian":
-        hierarchical_model = HierarchicalBayesianPhosphositeModel(n_samples=n_samples, n_tune=n_tune)
+        hierarchical_model = HierarchicalBayesianPhosphositeModel(
+            n_samples=n_samples, n_tune=n_tune
+        )
 
         # Create a unique group ID to handle grouping safely
         df = df.copy()
