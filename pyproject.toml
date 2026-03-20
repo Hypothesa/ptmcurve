@@ -37,6 +37,7 @@ dependencies = [
     "mkdocs-material>=9.7.6",
     "pytest>=8.4.2",
     "ruff>=0.15.7",
+    "types-pyyaml>=6.0.12.20250915",
 ]
 
 [project.optional-dependencies]
@@ -65,3 +66,8 @@ testpaths = ["tests"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.19.1",
+]

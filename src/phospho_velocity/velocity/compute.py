@@ -240,6 +240,7 @@ def run_bayesian_velocity(
         )
         model = BayesianPhosphositeModel(n_samples=n_samples, n_tune=n_tune)
 
+        # Fits independent Bayesian GPs per site-cell group; appends velocity posteriors to records
         for (site_id, cell_line), grp in df.groupby([site_col, cell_line_col]):
             times = grp[time_col].values
             values = grp[value_col].values
@@ -274,7 +275,7 @@ def run_bayesian_velocity(
     # METHOD 2: Hierarchical Bayesian GPs (Batched Partial-Pooling)
     # =================================================================
     elif method == "hierarchical_bayesian":
-        model = HierarchicalBayesianPhosphositeModel(n_samples=n_samples, n_tune=n_tune)
+        hierarchical_model = HierarchicalBayesianPhosphositeModel(n_samples=n_samples, n_tune=n_tune)
 
         # Create a unique group ID to handle grouping safely
         df = df.copy()
@@ -296,7 +297,7 @@ def run_bayesian_velocity(
             )
 
             # Fit model and get predictions directly
-            batch_results = model.fit_and_predict_batch(
+            batch_results = hierarchical_model.fit_and_predict_batch(
                 df_batch=df_batch,
                 grid_times=grid_times,
                 group_col="_group_id",

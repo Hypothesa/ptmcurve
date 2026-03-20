@@ -204,14 +204,14 @@ class HierarchicalBayesianPhosphositeModel:
         self.n_tune = n_tune
 
     def fit_and_predict_batch(
-        self,
-        df_batch: pd.DataFrame,
-        grid_times: np.ndarray,
-        group_col: str = "_group_id",
-        time_col: str = "time_min",
-        value_col: str = "log2_intensity_norm",
-        uncert_col: str = "sigma",
-    ) -> Dict[str, Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]]:
+            self,
+            df_batch: pd.DataFrame,
+            grid_times: np.ndarray,
+            group_col: str = "_group_id",
+            time_col: str = "time_min",
+            value_col: str = "log2_intensity_norm",
+            uncert_col: str = "sigma",
+    ) -> Dict[str, Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]]:
         """
         Fits the hierarchical model and computes posterior velocity directly.
         Returns a dictionary mapping group_id -> (vel_mean, vel_std, vel_q5, vel_q95)

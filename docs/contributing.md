@@ -42,6 +42,6 @@ To contribute code or documentation, you will need to set up a local development
 Fork the repository to your own GitHub account, and then clone it locally:
 
 ```bash
-git clone [https://github.com/your-username/phospho-velocity.git](https://github.com/your-username/phospho-velocity.git)
+git clone https://github.com/your-username/phospho-velocity.git
 cd phospho-velocity
 ```
