@@ -293,7 +293,7 @@ def run_bayesian_velocity(
                 uncert_col="sigma"
             )
 
-            for group_id, (v_mean, v_sd, v_q5, v_q95) in batch_results.items():
+            for group_id, (v_mean, v_sd, v_q5, v_q95, traj_mean, traj_std) in batch_results.items():
                 site_id, cell_line = group_id.split("|||")
 
                 for j, t in enumerate(grid_times):
@@ -306,6 +306,8 @@ def run_bayesian_velocity(
                             "velocity_sd": v_sd[j],
                             "velocity_q5": v_q5[j],
                             "velocity_q95": v_q95[j],
+                            "trajectory_mean": traj_mean[j],
+                            "trajectory_std": traj_std[j]
                         }
                     )
 

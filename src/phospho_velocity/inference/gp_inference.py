@@ -305,6 +305,20 @@ class HierarchicalBayesianPhosphositeModel:
                 vel_q5 = np.percentile(vel_samples, 5, axis=0)
                 vel_q95 = np.percentile(vel_samples, 95, axis=0)
 
-                results[grp] = (vel_mean, vel_std, vel_q5, vel_q95)
+                # --- Add this alongside the fwd/bwd conditional calls ---
+                mu_latent = gps[i].conditional(f"mu_{i}", Xnew=grid_times[:, None])
+
+                # Sample it in sample_posterior_predictive
+                post_pred = pm.sample_posterior_predictive(
+                    idata, var_names=[f"fwd_{i}", f"bwd_{i}", f"mu_{i}"], progressbar=False
+                )
+
+                # Extract and calculate stats
+                latent_samples = post_pred.posterior_predictive[f"mu_{i}"].values.reshape(-1, len(grid_times))
+                traj_mean = np.mean(latent_samples, axis=0)
+                traj_std = np.std(latent_samples, axis=0)
+
+                # Update return dictionary to include traj_mean and traj_std
+                results[grp] = (vel_mean, vel_std, vel_q5, vel_q95, traj_mean, traj_std)
 
         return results

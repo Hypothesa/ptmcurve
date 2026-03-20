@@ -2,14 +2,13 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import os
 
+# Ensure the import matches your project structure
 from phospho_velocity.plotting import plot_velocity_heatmap, plot_site_trajectory
 
 
 def run_visualizations(velocity_csv, raw_csv, output_dir="results/plots"):
     # 1. Load the data
-    # vel_df contains: velocity_mean, velocity_sd, velocity_q5, velocity_q95
     vel_df = pd.read_csv(velocity_csv)
-    # raw_df contains the original observations (log2_intensity_norm)
     raw_df = pd.read_csv(raw_csv)
 
     os.makedirs(output_dir, exist_ok=True)
@@ -34,13 +33,16 @@ def run_visualizations(velocity_csv, raw_csv, output_dir="results/plots"):
         site_vel = vel_df[vel_df['site_id'] == site_id]
         site_raw = raw_df[raw_df['site_id'] == site_id]
 
-        # Plot using your trajectory module
-        # Note: We pass velocity_q5 and q95 for the Bayesian uncertainty bands
+        # --- UPDATED PLOT CALL ---
         fig, axes = plot_site_trajectory(
             times=site_raw['time_min'].values,
             values=site_raw['log2_intensity_norm'].values,
-            trajectory_mean=site_vel['velocity_mean'].values,  # Proxy for latent mean if not saved separately
+            # Use the actual trajectory mean now available in the CSV
+            trajectory_mean=site_vel['trajectory_mean'].values,
+            trajectory_std=site_vel['trajectory_std'].values,
+            # Map the velocity columns correctly
             velocity_mean=site_vel['velocity_mean'].values,
+            velocity_std=site_vel['velocity_sd'].values,
             velocity_q5=site_vel['velocity_q5'].values,
             velocity_q95=site_vel['velocity_q95'].values,
             site_id=site_id
