@@ -67,9 +67,16 @@ class VelocityEstimator:
 
         eval_times = self.grid_times
 
+        # if self.method == "gp_derivative":
+        #     gp = PhosphositeGP()
+        #     gp.fit(times, values)
+        #     traj_mean, traj_std = gp.predict(eval_times)
+        #     vel, vel_std = gp.predict_derivative(eval_times)
+
         if self.method == "gp_derivative":
             gp = PhosphositeGP()
-            gp.fit(times, values)
+            # Pass uncertainties here!
+            gp.fit(times, values, uncertainties=uncertainties)
             traj_mean, traj_std = gp.predict(eval_times)
             vel, vel_std = gp.predict_derivative(eval_times)
 
@@ -110,12 +117,13 @@ class VelocityEstimator:
 
     # ------------------------------------------------------------------
     def estimate_all_sites(
-        self,
-        df: pd.DataFrame,
-        value_col: str = "log2_intensity_norm",
-        time_col: str = "time_min",
-        site_col: str = "site_id",
-        cell_line_col: str = "cell_line",
+            self,
+            df: pd.DataFrame,
+            value_col: str = "log2_intensity_norm",
+            time_col: str = "time_min",
+            site_col: str = "site_id",
+            cell_line_col: str = "cell_line",
+            uncertainty_col: Optional[str] = "sigma",  # Add this parameter
     ) -> pd.DataFrame:
         """Estimate velocity for all (site_id, cell_line) groups.
 
@@ -142,7 +150,14 @@ class VelocityEstimator:
             times = grp[time_col].values
             values = grp[value_col].values
 
-            result = self.estimate_site_velocity(times, values)
+            # Extract uncertainties if the column exists
+            if uncertainty_col and uncertainty_col in grp.columns:
+                uncertainties = grp[uncertainty_col].values
+            else:
+                uncertainties = None
+
+            # Pass to the estimator
+            result = self.estimate_site_velocity(times, values, uncertainties)
 
             for i, t in enumerate(result["times"]):
                 records.append(
@@ -201,6 +216,7 @@ def run_bayesian_velocity(
     model = BayesianPhosphositeModel(n_samples=n_samples, n_tune=n_tune)
 
     records: List[dict] = []
+    # Computes posterior velocity estimates across time grid for each phosphosite and cell line
     for (site_id, cell_line), grp in df.groupby([site_col, cell_line_col]):
         times = grp[time_col].values
         values = grp[value_col].values

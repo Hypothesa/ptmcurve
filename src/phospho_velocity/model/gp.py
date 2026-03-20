@@ -1,16 +1,13 @@
-"""
-Gaussian Process latent trajectory model.
-
-Fits a GP with RBF + WhiteKernel to (time, log2_intensity) pairs and provides
-posterior mean trajectory and numerical velocity (first derivative) via central
-finite differences.
-"""
 import logging
 from typing import Optional, Tuple
 
 import numpy as np
 from sklearn.gaussian_process import GaussianProcessRegressor
-from sklearn.gaussian_process.kernels import RBF, WhiteKernel
+from sklearn.gaussian_process.kernels import Matern
+from sklearn.exceptions import ConvergenceWarning
+
+import warnings
+warnings.filterwarnings("ignore", category=ConvergenceWarning)
 
 logger = logging.getLogger(__name__)
 
@@ -18,12 +15,13 @@ logger = logging.getLogger(__name__)
 class PhosphositeGP:
     """GP surrogate for a single phosphosite trajectory.
 
+    Incorporates observation uncertainty directly (heteroscedastic noise)
+    and uses a Matérn 5/2 kernel which is better suited for biochemical dynamics.
+
     Parameters
     ----------
     length_scale : float
-        Initial length-scale for the RBF kernel (in minutes).
-    noise_level : float
-        Initial noise level for the WhiteKernel.
+        Initial length-scale for the Matérn kernel (in minutes).
     normalize_y : bool
         Whether to normalize the target variable before fitting.
     """
@@ -31,17 +29,20 @@ class PhosphositeGP:
     def __init__(
         self,
         length_scale: float = 30.0,
-        noise_level: float = 0.5,
         normalize_y: bool = True,
     ) -> None:
         self.length_scale = length_scale
-        self.noise_level = noise_level
         self.normalize_y = normalize_y
         self._gp: Optional[GaussianProcessRegressor] = None
         self._is_fitted: bool = False
 
     # ------------------------------------------------------------------
-    def fit(self, times: np.ndarray, values: np.ndarray) -> "PhosphositeGP":
+    def fit(
+        self, 
+        times: np.ndarray, 
+        values: np.ndarray, 
+        uncertainties: Optional[np.ndarray] = None
+    ) -> "PhosphositeGP":
         """Fit GP to observed (time, log2_intensity) pairs.
 
         Non-finite values are silently removed before fitting.
@@ -50,6 +51,9 @@ class PhosphositeGP:
         ----------
         times : array-like, shape (n,)
         values : array-like, shape (n,)
+        uncertainties : array-like, shape (n,), optional
+            Standard deviations of the observations. If provided, they are 
+            squared and passed as the `alpha` parameter for heteroscedastic noise.
 
         Returns
         -------
@@ -58,7 +62,14 @@ class PhosphositeGP:
         times = np.asarray(times, dtype=float)
         values = np.asarray(values, dtype=float)
 
+        # Create mask for valid time and value points
         mask = np.isfinite(times) & np.isfinite(values)
+        
+        # If uncertainties are provided, also mask out NaNs in uncertainties
+        if uncertainties is not None:
+            uncertainties = np.asarray(uncertainties, dtype=float)
+            mask = mask & np.isfinite(uncertainties)
+
         t_clean = times[mask]
         v_clean = values[mask]
 
@@ -67,11 +78,23 @@ class PhosphositeGP:
             self._is_fitted = False
             return self
 
-        kernel = 1.0 * RBF(length_scale=self.length_scale) + WhiteKernel(
-            noise_level=self.noise_level
+        # Determine heteroscedastic noise variance (alpha)
+        if uncertainties is not None:
+            u_clean = uncertainties[mask]
+            alpha = np.square(u_clean)  # GP alpha expects variance, so square the std dev
+        else:
+            alpha = 1e-5  # Fallback to a tiny fixed noise floor
+
+        # Matérn 5/2 kernel relaxes the infinite-smoothness assumption of RBF
+        kernel = 1.0 * Matern(
+            length_scale=self.length_scale,
+            length_scale_bounds=(20.0, 100.0),
+            nu=2.5
         )
+        
         self._gp = GaussianProcessRegressor(
             kernel=kernel,
+            alpha=alpha,
             normalize_y=self.normalize_y,
             n_restarts_optimizer=3,
         )
@@ -83,17 +106,7 @@ class PhosphositeGP:
     def predict(
         self, grid_times: np.ndarray
     ) -> Tuple[np.ndarray, np.ndarray]:
-        """Posterior mean and std at *grid_times*.
-
-        Parameters
-        ----------
-        grid_times : array-like, shape (m,)
-
-        Returns
-        -------
-        mean : ndarray, shape (m,)
-        std : ndarray, shape (m,)
-        """
+        # ... (Keep your existing predict logic exactly as is) ...
         grid_times = np.asarray(grid_times, dtype=float)
         if not self._is_fitted or self._gp is None:
             nan = np.full(len(grid_times), np.nan)
@@ -106,23 +119,7 @@ class PhosphositeGP:
     def predict_derivative(
         self, grid_times: np.ndarray, eps: float = 0.5
     ) -> Tuple[np.ndarray, np.ndarray]:
-        """Numerical velocity via central finite differences on GP posterior mean.
-
-        v(t) = (f(t + eps) - f(t - eps)) / (2 * eps)
-
-        Parameters
-        ----------
-        grid_times : array-like, shape (m,)
-        eps : float
-            Step size for finite differences (in minutes).
-
-        Returns
-        -------
-        dmean : ndarray, shape (m,)
-            Derivative of posterior mean.
-        dstd : ndarray, shape (m,)
-            Propagated uncertainty (approximate).
-        """
+        # ... (Keep your existing predict_derivative logic exactly as is) ...
         grid_times = np.asarray(grid_times, dtype=float)
         if not self._is_fitted or self._gp is None:
             nan = np.full(len(grid_times), np.nan)
