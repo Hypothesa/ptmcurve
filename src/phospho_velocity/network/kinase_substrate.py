@@ -37,7 +37,13 @@ class KinaseSubstrateNetwork:
     ) -> "KinaseSubstrateNetwork":
         """Load kinase–substrate pairs from a tab-delimited file.
 
-        Expected columns: ``kinase``, ``substrate_site``, ``score``.
+        Two column layouts are accepted:
+
+        * **Legacy format**: ``kinase``, ``substrate_site``, (``score``).
+        * **Current format** (produced by ``make_network_file.py``):
+          ``kinase``, ``substrate``, ``site``, (``score``).
+          ``substrate_site`` is derived as ``"{substrate}_{site}"`` so that it
+          matches the ``site_id`` keys produced by the MaxQuant parser.
 
         Parameters
         ----------
@@ -49,12 +55,31 @@ class KinaseSubstrateNetwork:
         Returns
         -------
         self
+
+        Raises
+        ------
+        ValueError
+            If neither the legacy nor the current column layout is detected.
         """
         df = pd.read_csv(filepath, sep=sep)
-        required = {"kinase", "substrate_site"}
-        if not required.issubset(df.columns):
+        cols = set(df.columns)
+
+        if "substrate_site" in cols and "kinase" in cols:
+            # Legacy format: substrate_site column already present
+            pass
+        elif {"kinase", "substrate", "site"}.issubset(cols):
+            # Current format: combine substrate + site into substrate_site so
+            # the resulting key matches the "<protein>_<aa><position>" site_id
+            # convention used throughout the pipeline.
+            df = df.assign(
+                substrate_site=df["substrate"].astype(str) + "_" + df["site"].astype(str)
+            )
+        else:
             raise ValueError(
-                f"Network file must contain columns {required}; found {set(df.columns)}"
+                "Network file must contain either {'kinase', 'substrate_site'} "
+                "(legacy format) or {'kinase', 'substrate', 'site'} "
+                "(current format); "
+                f"found {cols}"
             )
 
         for _, row in df.iterrows():
