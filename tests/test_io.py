@@ -39,6 +39,40 @@ def test_make_site_id_multiple_proteins():
     assert sid.startswith("PROT1_T")
 
 
+def test_make_site_id_cleans_repeated_positions():
+    """Positions within proteins like '74;74;385;269' must yield only '74'."""
+    row = pd.Series(
+        {
+            "Leading proteins": "ENSP00000263026",
+            "Amino acid": "S",
+            "Positions within proteins": "74;74;385;269",
+        }
+    )
+    sid = make_site_id(row)
+    assert sid == "ENSP00000263026_S74", f"Expected clean site_id, got: {sid!r}"
+    assert ";" not in sid
+
+
+def test_make_site_id_with_annotation_string():
+    """Leading proteins containing genomic annotation (with comma) stays intact."""
+    annotation = (
+        "ENSP00000263026:map.16/22269867/G,T:p.Q361R:n.A1556G"
+        ":c.cAa/cGa:SIFTprediction.tolerated:PolyPhenScore.0"
+    )
+    row = pd.Series(
+        {
+            "Leading proteins": annotation,
+            "Amino acid": "S",
+            "Positions within proteins": "74;74;385;269",
+        }
+    )
+    sid = make_site_id(row)
+    # Annotation string is preserved; only first position is used
+    expected = annotation + "_S74"
+    assert sid == expected, f"Expected {expected!r}, got: {sid!r}"
+    assert ";" not in sid
+
+
 def test_make_site_id_missing_fields():
     row = pd.Series({})
     sid = make_site_id(row)
