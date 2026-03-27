@@ -126,63 +126,98 @@ class VelocityEstimator:
 
     # ------------------------------------------------------------------
     def estimate_all_sites(
-        self,
-        df: pd.DataFrame,
-        value_col: str = "log2_intensity_norm",
-        time_col: str = "time_min",
-        site_col: str = "site_id",
-        cell_line_col: str = "cell_line",
-        uncertainty_col: Optional[str] = "sigma",  # Add this parameter
+            self,
+            df: pd.DataFrame,
+            value_col: str = "log2_intensity_norm",
+            time_col: str = "time_min",
+            site_col: str = "site_id",
+            cell_line_col: str = "cell_line",
+            uncertainty_col: Optional[str] = "sigma",
+            n_jobs: int = -1,
     ) -> pd.DataFrame:
-        """Estimate velocity for all (site_id, cell_line) groups.
+        from ..model.gp import fit_parallel  # module-level parallel worker
 
-        Parameters
-        ----------
-        df : pd.DataFrame
-        value_col : str
-        time_col : str
-        site_col : str
-        cell_line_col : str
-
-        Returns
-        -------
-        pd.DataFrame
-            Columns: site_id, cell_line, time_min, velocity, velocity_std,
-            trajectory_mean, trajectory_std.
-        """
-        records: List[dict] = []
-        groups = df.groupby([site_col, cell_line_col])
+        groups = list(df.groupby([site_col, cell_line_col]))
         n_groups = len(groups)
         logger.info("Estimating velocity for %d (site, cell_line) groups", n_groups)
 
-        for (site_id, cell_line), grp in groups:
-            times = grp[time_col].values
-            values = grp[value_col].values
+        # ── collect per-group arrays ──────────────────────────────────────
+        keys_list = [key for key, _ in groups]
+        grp_list = [grp for _, grp in groups]
 
-            # Extract uncertainties if the column exists
-            if uncertainty_col and uncertainty_col in grp.columns:
-                uncertainties = grp[uncertainty_col].values
+        times_list = [g[time_col].values for g in grp_list]
+        values_list = [g[value_col].values for g in grp_list]
+        uncert_list = [
+            g[uncertainty_col].values
+            if (uncertainty_col and uncertainty_col in g.columns)
+            else None
+            for g in grp_list
+        ]
+
+        # ── build one PhosphositeGP per group, fit in parallel ───────────
+        instances = [
+            PhosphositeGP(length_scale=self.length_scale)
+            for _ in range(n_groups)
+        ]
+        fit_parallel(
+            instances, times_list, values_list, uncert_list,
+            n_jobs=n_jobs,
+            desc="Estimating velocity",
+        )
+
+        # ── compute velocity + trajectory for each fitted GP ─────────────
+        records: List[dict] = []
+        for (site_id, cell_line), inst, times, values, uncertainties in zip(
+                keys_list, instances, times_list, values_list, uncert_list
+        ):
+            eval_times = self.grid_times
+
+            if not inst._is_fitted:
+                nan = np.full(len(eval_times), np.nan)
+                result = {
+                    "velocity": nan, "velocity_std": nan,
+                    "times": eval_times,
+                    "trajectory_mean": nan, "trajectory_std": nan,
+                }
             else:
-                uncertainties = None
+                # mask + sigma — same logic as estimate_site_velocity
+                mask = np.isfinite(times) & np.isfinite(values)
+                t_clean = times[mask]
+                v_clean = values[mask]
+                if uncertainties is not None:
+                    u_clean = np.asarray(uncertainties, dtype=float)[mask]
+                    u_clean = np.where(np.isfinite(u_clean), u_clean, 0.5)
+                else:
+                    u_clean = np.full(len(t_clean), 0.5)
 
-            # Pass to the estimator
-            result = self.estimate_site_velocity(times, values, uncertainties)
+                gpd = GPDerivative(
+                    length_scale=self.length_scale,
+                    signal_var=self.signal_var,
+                    noise_var=1e-6,
+                )
+                vel, vel_std = gpd.fit_and_predict_velocity(
+                    t_clean, v_clean, u_clean, eval_times
+                )
+                traj_mean, traj_std = inst.predict(eval_times)
+
+                result = {
+                    "velocity": vel, "velocity_std": vel_std,
+                    "times": eval_times,
+                    "trajectory_mean": traj_mean, "trajectory_std": traj_std,
+                }
 
             for i, t in enumerate(result["times"]):
-                records.append(
-                    {
-                        site_col: site_id,
-                        cell_line_col: cell_line,
-                        "time_min": t,
-                        "velocity": result["velocity"][i],
-                        "velocity_std": result["velocity_std"][i],
-                        "trajectory_mean": result["trajectory_mean"][i],
-                        "trajectory_std": result["trajectory_std"][i],
-                    }
-                )
+                records.append({
+                    site_col: site_id,
+                    cell_line_col: cell_line,
+                    "time_min": t,
+                    "velocity": result["velocity"][i],
+                    "velocity_std": result["velocity_std"][i],
+                    "trajectory_mean": result["trajectory_mean"][i],
+                    "trajectory_std": result["trajectory_std"][i],
+                })
 
         return pd.DataFrame(records)
-
 
 # ------------------------------------------------------------------
 def run_bayesian_velocity(
