@@ -1,57 +1,71 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-IN="results/velocity_formatted.csv"
-OUTDIR="plots_per_cell_line"
+# Input and output
+VELOCITY="results/velocity.csv"
+OUTDIR="plots_time_velocity_heatmap"
+
+# Optional flags (same interface style as before)
+NO_HEATMAP=0
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -v|--velocity) VELOCITY="$2"; shift 2 ;;
+    -o|--output)   OUTDIR="$2";   shift 2 ;;
+    --no-heatmap)  NO_HEATMAP=1;  shift 1 ;;
+    -h|--help)
+      echo "Usage: $0 [-v velocity.csv] [-o outdir] [--no-heatmap]" >&2
+      exit 0
+      ;;
+    *)
+      echo "Unknown arg: $1" >&2
+      exit 1
+      ;;
+  esac
+done
+
+if [ ! -f "$VELOCITY" ]; then
+  echo "Error: velocity file '$VELOCITY' not found" >&2
+  exit 1
+fi
+
 mkdir -p "$OUTDIR"
 
-# Which column index is which (1-based, CSV)
-SITE_COL=7        # phosphosite
-CELL_COL=9        # cell_line
-TIME_COL=10       # time_min
-VALUE_COL=11      # velocity
+if [ "$NO_HEATMAP" -eq 0 ]; then
+  echo "[heatmap] Using velocity file: $VELOCITY"
+  tmp_dat="$OUTDIR/time_velocity.dat"
 
-# Get unique cell lines
-cell_lines=$(awk -F',' 'NR>1 {print $'"$CELL_COL"'}' "$IN" | sort -u)
+  # Extract time_min (col 3) and velocity (col 4) with both non-empty
+  awk -F',' 'NR>1 && $3 != "" && $4 != "" {print $3, $4}' "$VELOCITY" > "$tmp_dat"
 
-for CL in $cell_lines; do
-  echo "[heatmap] cell_line=$CL"
+  echo "  head of $tmp_dat:"
+  head -n 5 "$tmp_dat" || true
 
-  tmp_sites="$OUTDIR/site_index_${CL}.txt"
-  tmp_map="$OUTDIR/heatmap_${CL}.dat"
-  png="$OUTDIR/heatmap_${CL}.png"
-
-  # Extract unique phosphosite IDs for this cell line and assign indices
-  awk -F',' -v cl="$CL" 'NR>1 && $'"$CELL_COL"'==cl {print $'"$SITE_COL"'}' "$IN" \
-    | sort -u | nl -v1 > "$tmp_sites"
-
-  # Join to get: time_min  site_index  value
-  awk -F',' -v cl="$CL" 'NR>1 && $'"$CELL_COL"'==cl {print $'"$SITE_COL"","$'"$TIME_COL"","$'"$VALUE_COL"'}' "$IN" \
-    | awk -F',' 'NR==FNR {idx[$2]=$1; next} {site=$1; t=$2; v=$3; if (site in idx && t != "" && v != "") print t,idx[site],v}' \
-        "$tmp_sites" - \
-    | sort -k2,2n -k1,1n > "$tmp_map"
-
-  if [ ! -s "$tmp_map" ]; then
-    echo "  [warn] no data for $CL, skipping."
-    continue
+  if [ ! -s "$tmp_dat" ]; then
+    echo "  [warn] no (time, velocity) data; nothing to plot." >&2
+    exit 0
   fi
+
+  png="$OUTDIR/global_time_velocity_heatmap.png"
+  echo "  plotting → $png"
 
   gnuplot <<EOF
 set terminal pngcairo size 1200,800 enhanced font "Arial,10"
 set output "$png"
 
-set title "Velocity heatmap - cell line: $CL"
+set title "time_min vs velocity heatmap"
 set xlabel "time_min"
-set ylabel "site index"
+set ylabel "velocity"
 set key off
 set pm3d map
 set palette rgbformulae 33,13,10
 set colorbox
 
-splot "$tmp_map" using 1:2:3 with image
+set dgrid3d 50,50
+splot "$tmp_dat" using 1:2:(1.0) with image
 EOF
 
   echo "  [ok] saved $png"
-done
+fi
 
-echo "Done. Heatmaps in: $OUTDIR"
+echo "Done."
