@@ -39,7 +39,7 @@ $$
 v_{s,c}(t) = \frac{d}{dt} f_{s,c}(t)
 $$
 
-In the GP-derivative approach (default), velocity is derived analytically from the **joint GP** over $(f, df/dt)$ using the derivative kernel:
+In the GP-derivative approach (default), velocity is derived analytically from the **joint GP** over $(f, df/dt)$ using the derivative kernel.  Let $r = |t - t'| / \ell$:
 
 $$
 \frac{\partial k}{\partial t}(t, t') = -\sigma_f^2 \cdot \frac{5(t-t')}{3\ell^2} \cdot \left(1 + \sqrt{5}\,r\right) \exp\!\left(-\sqrt{5}\,r\right)
@@ -87,4 +87,4 @@ $$
 \lambda_s = \frac{1}{1 + |\mathcal{K}_s|}
 $$
 
-where $|\mathcal{K}_s|$ is the number of kinases targeting site $s$.  The prior scale on $\sigma_f$ is set to $2(1-\lambda_s) + 0.1$, so well-connected sites (small $\lambda_s$) receive a tighter prior and orphan sites a wider one.
+where $|\mathcal{K}_s|$ is the number of kinases targeting site $s$.  The prior scale on $\sigma_f$ is set to $2\lambda_s + 0.1$, so well-connected sites (small $\lambda_s$) receive a tighter prior and orphan sites a wider one.

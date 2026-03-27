@@ -154,11 +154,15 @@ class TimeMap:
             or replicate_col not in df.columns
         ):
             return []
-        pairs = (
-            df[[cell_line_col, replicate_col]]
-            .drop_duplicates()
-            .apply(lambda r: (str(r[cell_line_col]), int(r[replicate_col])), axis=1)
-        )
+        unique = df[[cell_line_col, replicate_col]].drop_duplicates()
+        pairs: List[Tuple[str, int]] = []
+        for _, row in unique.iterrows():
+            cell = row[cell_line_col]
+            rep = row[replicate_col]
+            # Skip rows with missing replicate — they cannot be mapped
+            if pd.isna(rep):
+                continue
+            pairs.append((str(cell), int(rep)))
         return [p for p in pairs if p not in self.mapping]
 
 

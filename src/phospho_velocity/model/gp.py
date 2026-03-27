@@ -88,7 +88,7 @@ class PhosphositeGP:
         else:
             alpha = 1e-5  # Fallback to a tiny fixed noise floor
 
-        # Matérn 5/2 kernel — once-differentiable, well-suited for biochemical dynamics
+        # Matérn 5/2 kernel — twice mean-square differentiable, well-suited for biochemical dynamics and their velocities
         kernel = 1.0 * Matern(
             length_scale=self.length_scale, length_scale_bounds=(20.0, 100.0), nu=2.5
         )

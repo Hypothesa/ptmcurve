@@ -128,6 +128,8 @@ class BayesianPhosphositeModel:
 
         self._idata = idata
         self._obs_times = t_obs.flatten()  # store observed times for interpolation
+        self._v_obs = v_obs  # store observed values for posterior_velocity conditioning
+        self._obs_unc = unc  # store per-obs uncertainties for posterior_velocity
         return idata
 
     # ------------------------------------------------------------------
@@ -137,14 +139,16 @@ class BayesianPhosphositeModel:
         Returns
         -------
         float
-            Prior scale ``2*(1-λ_s) + 0.1`` where ``λ_s = 1/(1+|K_s|)``.
-            Equals ``2.1`` (wide prior) when no network is provided.
+            Prior scale ``2*λ_s + 0.1`` where ``λ_s = 1/(1+|K_s|)``.
+            Well-connected sites (small ``λ_s``) get a tight prior (scale ≈ 0.1),
+            while orphan / no-network sites (``λ_s = 1``) get a wide prior
+            (scale = 2.1).
         """
         if self.network is not None and self.site_id is not None:
             lambda_s = float(self.network.regularization_prior(self.site_id))
         else:
             lambda_s = 1.0  # no network → widest prior (orphan site)
-        return 2.0 * (1.0 - lambda_s) + 0.1
+        return 2.0 * lambda_s + 0.1
 
     # ------------------------------------------------------------------
     def posterior_predictive(
@@ -197,13 +201,15 @@ class BayesianPhosphositeModel:
     ) -> Tuple[np.ndarray, np.ndarray]:
         """Velocity posterior via the GP derivative kernel.
 
-        For each posterior draw ``(ℓ_i, σ_f_i)``, instantiates a
+        For each posterior draw ``(ℓ_i, σ_f_i, noise_i)``, instantiates a
         :class:`~phospho_velocity.model.gp_derivative.GPDerivative` and
-        computes the analytical velocity at *grid_times*.  The full set of
-        per-draw velocity means is used to form the posterior distribution.
+        conditions it on the *observed* values ``v_obs`` (stored during
+        :meth:`fit`) using the per-observation sigma ``noise_i + unc``.
+        The total velocity uncertainty is computed via the law of total
+        variance: ``Var[v] = E[Var[v|θ]] + Var[E[v|θ]]``.
 
-        Falls back to finite-difference approximation when fewer than 2
-        observed time points are available.
+        Falls back to a finite-difference approximation of the posterior
+        predictive when fewer than 2 observed time points are available.
 
         Parameters
         ----------
@@ -236,37 +242,60 @@ class BayesianPhosphositeModel:
             vel_std = np.sqrt(std_fwd**2 + std_bwd**2) / (2.0 * eps)
             return vel_mean, vel_std
 
-        # Extract posterior f samples to recover observed y values per draw
-        f_samples = idata.posterior["f"].values  # (chains, draws, n_obs)
-        f_flat = f_samples.reshape(-1, f_samples.shape[-1])  # (S, n_obs)
+        # Use actual observations (not posterior f draws) for conditioning
+        v_obs = getattr(self, "_v_obs", None)
+        if v_obs is None or len(v_obs) != len(obs_times):
+            nan = np.full(len(grid_times), np.nan)
+            return nan, nan
 
-        # Extract length_scale and signal_var posterior samples
+        # Extract length_scale, signal_var and noise posterior samples
         ls_samples = idata.posterior["length_scale"].values.flatten()  # (S,)
         sv_samples = idata.posterior["signal_var"].values.flatten()  # (S,)
         noise_samples = idata.posterior["noise"].values.flatten()  # (S,)
 
-        n_draws = f_flat.shape[0]
-        vel_draws = np.zeros((n_draws, len(grid_times)))
+        # Retrieve stored per-observation uncertainties from fit()
+        obs_unc = getattr(self, "_obs_unc", None)
+
+        n_draws = len(ls_samples)
+        vel_mean_draws = np.zeros((n_draws, len(grid_times)))
+        vel_var_draws = np.zeros((n_draws, len(grid_times)))
 
         for i in range(n_draws):
-            y_i = f_flat[i]
-            ls_i = float(ls_samples[i % len(ls_samples)])
-            sv_i = float(sv_samples[i % len(sv_samples)])
-            noise_i = float(noise_samples[i % len(noise_samples)])
-            sigma_obs_i = np.full(len(obs_times), noise_i)
+            ls_i = float(ls_samples[i])
+            sv_i = float(sv_samples[i])
+            noise_i = float(noise_samples[i])
+
+            # Use the same per-observation sigma as in fit(): noise + unc.
+            if obs_unc is not None:
+                obs_unc_arr = np.asarray(obs_unc, dtype=float)
+                if obs_unc_arr.shape[0] == len(obs_times):
+                    sigma_obs_i = noise_i + obs_unc_arr
+                else:
+                    logger.warning(
+                        "Length of stored observation uncertainties (%d) does not "
+                        "match number of observation times (%d); falling back to "
+                        "homoscedastic noise in posterior_velocity().",
+                        obs_unc_arr.shape[0],
+                        len(obs_times),
+                    )
+                    sigma_obs_i = np.full(len(obs_times), noise_i)
+            else:
+                sigma_obs_i = np.full(len(obs_times), noise_i)
 
             gpd = GPDerivative(
                 length_scale=ls_i,
                 signal_var=sv_i**2,
                 noise_var=1e-6,
             )
-            v_mean_i, _ = gpd.fit_and_predict_velocity(
-                obs_times, y_i, sigma_obs_i, grid_times
+            v_mean_i, v_std_i = gpd.fit_and_predict_velocity(
+                obs_times, v_obs, sigma_obs_i, grid_times
             )
-            vel_draws[i] = v_mean_i
+            vel_mean_draws[i] = v_mean_i
+            vel_var_draws[i] = v_std_i**2
 
-        vel_mean = vel_draws.mean(axis=0)
-        vel_std = vel_draws.std(axis=0)
+        # Law of total variance: Var[v] = E[Var[v|θ]] + Var[E[v|θ]]
+        vel_mean = vel_mean_draws.mean(axis=0)
+        vel_std = np.sqrt(vel_var_draws.mean(axis=0) + vel_mean_draws.var(axis=0))
         return vel_mean, vel_std
 
 

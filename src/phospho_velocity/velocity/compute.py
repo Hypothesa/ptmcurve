@@ -33,17 +33,26 @@ class VelocityEstimator:
     grid_times : array-like, optional
         Dense time grid for GP evaluation.  Defaults to
         ``np.linspace(0, 60, 120)``.
+    length_scale : float, optional
+        GP length-scale parameter passed to :class:`GPDerivative`.
+        Defaults to 30.0 minutes.
+    signal_var : float, optional
+        GP signal variance passed to :class:`GPDerivative`.  Defaults to 1.0.
     """
 
     def __init__(
         self,
         grid_times: Optional[np.ndarray] = None,
+        length_scale: float = 30.0,
+        signal_var: float = 1.0,
     ) -> None:
         self.grid_times = (
             np.asarray(grid_times, dtype=float)
             if grid_times is not None
             else _DEFAULT_GRID
         )
+        self.length_scale = length_scale
+        self.signal_var = signal_var
 
     # ------------------------------------------------------------------
     def estimate_site_velocity(
@@ -93,7 +102,7 @@ class VelocityEstimator:
         else:
             u_clean = np.full(len(t_clean), 0.5)
 
-        gpd = GPDerivative(length_scale=30.0, signal_var=1.0, noise_var=1e-6)
+        gpd = GPDerivative(length_scale=self.length_scale, signal_var=self.signal_var, noise_var=1e-6)
         vel, vel_std = gpd.fit_and_predict_velocity(
             t_clean, v_clean, u_clean, eval_times
         )
