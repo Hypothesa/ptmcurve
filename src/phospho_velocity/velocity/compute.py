@@ -6,12 +6,14 @@ tidy long-format DataFrames of phosphosite time-course data.
 """
 
 import logging
+import warnings
 from typing import Dict, List, Optional
 
 import numpy as np
 import pandas as pd
 
 from ..model.gp import PhosphositeGP
+from ..model.gp_derivative import GPDerivative
 
 logger = logging.getLogger(__name__)
 
@@ -35,10 +37,18 @@ class VelocityEstimator:
         method: str = "gp_derivative",
         grid_times: Optional[np.ndarray] = None,
     ) -> None:
-        if method not in {"gp_derivative", "finite_difference"}:
+        if method not in {"gp_derivative", "finite_difference", "gp_fd"}:
             raise ValueError(
-                f"method must be 'gp_derivative' or 'finite_difference', got {method!r}"
+                f"method must be 'gp_derivative', 'finite_difference', or 'gp_fd' "
+                f"(deprecated alias for finite_difference), got {method!r}"
             )
+        if method == "gp_fd":
+            warnings.warn(
+                "method='gp_fd' is deprecated; use method='finite_difference' instead.",
+                DeprecationWarning,
+                stacklevel=2,
+            )
+            method = "finite_difference"
         self.method = method
         self.grid_times = (
             np.asarray(grid_times, dtype=float)
@@ -79,11 +89,41 @@ class VelocityEstimator:
         #     vel, vel_std = gp.predict_derivative(eval_times)
 
         if self.method == "gp_derivative":
+            # Filter valid observations
+            mask = np.isfinite(times) & np.isfinite(values)
+            t_clean = times[mask]
+            v_clean = values[mask]
+
+            if len(t_clean) < 2:
+                nan = np.full(len(eval_times), np.nan)
+                return {
+                    "velocity": nan,
+                    "velocity_std": nan,
+                    "times": eval_times,
+                    "trajectory_mean": nan,
+                    "trajectory_std": nan,
+                }
+
+            # Determine per-observation sigma for the derivative kernel
+            if uncertainties is not None:
+                u_clean = np.asarray(uncertainties, dtype=float)[mask]
+                u_clean = np.where(np.isfinite(u_clean), u_clean, 0.5)
+            else:
+                u_clean = np.full(len(t_clean), 0.5)
+
+            gpd = GPDerivative(length_scale=30.0, signal_var=1.0, noise_var=1e-6)
+            vel, vel_std = gpd.fit_and_predict_velocity(
+                t_clean, v_clean, u_clean, eval_times
+            )
+
+            # Also produce trajectory prediction via the standard GP surrogate
             gp = PhosphositeGP()
-            # Pass uncertainties here!
-            gp.fit(times, values, uncertainties=uncertainties)
+            gp.fit(
+                t_clean,
+                v_clean,
+                uncertainties=u_clean if uncertainties is not None else None,
+            )
             traj_mean, traj_std = gp.predict(eval_times)
-            vel, vel_std = gp.predict_derivative(eval_times)
 
         elif self.method == "finite_difference":
             mask = np.isfinite(times) & np.isfinite(values)
@@ -193,6 +233,7 @@ def run_bayesian_velocity(
     batch_size: int = 20,
     method: str = "hierarchical_bayesian",
     extend_to: Optional[float] = None,
+    network=None,
 ) -> pd.DataFrame:
     """Run Bayesian GP velocity for all (site, cell_line) groups.
 
@@ -211,6 +252,10 @@ def run_bayesian_velocity(
         Number of trajectories to process simultaneously (Hierarchical only).
     method : str
         'bayesian' (independent GPs) or 'hierarchical_bayesian' (batched partial pooling).
+    extend_to : float, optional
+        Extend time grid to this value.
+    network : KinaseSubstrateNetwork, optional
+        If provided, used to set network-informed priors on GP signal variance.
 
     Returns
     -------
@@ -238,7 +283,6 @@ def run_bayesian_velocity(
         logger.info(
             f"Starting Independent Bayesian inference on {len(df.groupby([site_col, cell_line_col]))} groups..."
         )
-        model = BayesianPhosphositeModel(n_samples=n_samples, n_tune=n_tune)
 
         # Fits independent Bayesian GPs per site-cell group; appends velocity posteriors to records
         for (site_id, cell_line), grp in df.groupby([site_col, cell_line_col]):
@@ -251,11 +295,18 @@ def run_bayesian_velocity(
             else:
                 uncertainties = None
 
-            idata = model.fit(times, values, uncertainties=uncertainties)
+            # Re-instantiate with network prior for this site
+            site_model = BayesianPhosphositeModel(
+                n_samples=n_samples,
+                n_tune=n_tune,
+                network=network,
+                site_id=str(site_id),
+            )
+            idata = site_model.fit(times, values, uncertainties=uncertainties)
             if idata is None:
                 continue
 
-            vel_mean, vel_std = model.posterior_velocity(idata, grid_times)
+            vel_mean, vel_std = site_model.posterior_velocity(idata, grid_times)
 
             for i, t in enumerate(grid_times):
                 records.append(

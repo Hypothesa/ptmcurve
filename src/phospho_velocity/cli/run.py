@@ -32,6 +32,7 @@ def _cmd_parse(args: argparse.Namespace) -> None:
 
 
 def _cmd_preprocess(args: argparse.Namespace) -> None:
+    import json
     import pandas as pd
     from ..preprocessing.normalize import (
         DEFAULT_TIME_MAP,
@@ -68,6 +69,40 @@ def _cmd_preprocess(args: argparse.Namespace) -> None:
         print(bad.head(20).to_string())
         raise RuntimeError("Bad rows still present before CSV write")
 
+    # Optionally fit variance model
+    if getattr(args, "fit_variance_model", False):
+        from ..model.observation import ObservationModel
+        import numpy as np
+
+        log_ratios = df["log2_intensity_norm"].dropna().values
+        # Estimate per-observation SD by computing rolling residuals from per-site
+        # group mean, reflecting magnitude-dependent heteroscedasticity.
+        if "site_id" in df.columns and "cell_line" in df.columns:
+            grp_std = (
+                df.groupby(["site_id", "cell_line"])["log2_intensity_norm"]
+                .transform("std")
+                .reindex(df.index)
+            )
+            sd_values = grp_std.dropna().values
+            lr_for_fit = df.loc[grp_std.dropna().index, "log2_intensity_norm"].values
+        else:
+            lr_for_fit = log_ratios
+            mad = np.median(np.abs(log_ratios - np.median(log_ratios)))
+            sd_values = np.full(len(log_ratios), mad if mad > 0 else 0.5)
+
+        obs_model = ObservationModel()
+        obs_model.fit_variance_model(lr_for_fit, sd_values)
+        if obs_model._variance_model_params is not None:
+            A, B = obs_model._variance_model_params
+            var_model_path = os.path.join(
+                os.path.dirname(os.path.abspath(args.output)),
+                "variance_model.json",
+            )
+            os.makedirs(os.path.dirname(var_model_path), exist_ok=True)
+            with open(var_model_path, "w") as fh:
+                json.dump({"A": A, "B": B}, fh)
+            logger.info("Saved variance model params to %s", var_model_path)
+
     os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
     df.to_csv(args.output, index=False)
     logger.info("Saved %d rows to %s", len(df), args.output)
@@ -76,6 +111,7 @@ def _cmd_preprocess(args: argparse.Namespace) -> None:
 def _cmd_fit(args: argparse.Namespace) -> None:
     import pandas as pd
     from ..velocity.compute import VelocityEstimator, run_bayesian_velocity
+    from ..network.kinase_substrate import KinaseSubstrateNetwork
 
     logger.info("Fitting velocities: %s → %s", args.input, args.output)
     df = pd.read_csv(args.input)
@@ -86,6 +122,12 @@ def _cmd_fit(args: argparse.Namespace) -> None:
     ].transform(lambda x: x.notna().sum())
 
     df = df[valid_counts >= 3]
+
+    # Load network if provided
+    network = None
+    if getattr(args, "network", None):
+        network = KinaseSubstrateNetwork().load_from_file(args.network)
+        logger.info("Loaded kinase–substrate network from %s", args.network)
 
     # Check if the requested method belongs to the PyMC engine
     if args.method in ["bayesian", "hierarchical_bayesian"]:
@@ -99,6 +141,7 @@ def _cmd_fit(args: argparse.Namespace) -> None:
             batch_size=20,
             method=args.method,
             extend_to=args.extend_to,
+            network=network,
         )
     # Otherwise, route it to the scikit-learn engine
     else:
@@ -125,6 +168,8 @@ def _cmd_run(args: argparse.Namespace) -> None:
             preprocessing=PreprocessingConfig(
                 missingness_strategy=args.missingness,
             ),
+            time_map_file=getattr(args, "time_map_file", None),
+            adapter=getattr(args, "adapter", "maxquant"),
         )
 
     results = run_pipeline(config)
@@ -139,6 +184,42 @@ def _cmd_run(args: argparse.Namespace) -> None:
 
             pd.DataFrame([df]).to_csv(out_path, index=False)
         logger.info("Saved %s → %s", key, out_path)
+
+
+def _cmd_validate(args: argparse.Namespace) -> None:
+    import pandas as pd
+    from ..config import TimeMap
+
+    logger.info(
+        "Validating time-map coverage: %s vs %s", args.time_map_file, args.input
+    )
+
+    df = pd.read_csv(args.input)
+    time_map = TimeMap.from_csv(args.time_map_file)
+
+    uncovered = time_map.validate(df)
+    all_pairs = (
+        df[["cell_line", "replicate"]]
+        .drop_duplicates()
+        .apply(lambda r: (str(r["cell_line"]), int(r["replicate"])), axis=1)
+        .tolist()
+    )
+
+    print("\n=== Time-Map Validation Report ===")
+    print(f"Input file  : {args.input}")
+    print(f"Time-map    : {args.time_map_file}")
+    print(f"Total (cell_line, replicate) pairs in data : {len(all_pairs)}")
+    print(
+        f"Covered by time-map                        : {len(all_pairs) - len(uncovered)}"
+    )
+    print(f"Uncovered pairs                            : {len(uncovered)}")
+    if uncovered:
+        print("\nUncovered (cell_line, replicate) pairs:")
+        for cl, rep in sorted(uncovered):
+            print(f"  {cl}, replicate={rep}")
+        print("\n[FAIL] Time-map does not cover all data pairs.")
+    else:
+        print("\n[OK] All data pairs are covered by the time-map.")
 
 
 # ------------------------------------------------------------------
@@ -173,6 +254,12 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["keep", "zero", "interpolate"],
         help="Missingness strategy (default: keep).",
     )
+    p_pre.add_argument(
+        "--fit-variance-model",
+        action="store_true",
+        dest="fit_variance_model",
+        help="Fit Robin et al. 2019 exponential variance model and save to results/variance_model.json.",
+    )
     p_pre.set_defaults(func=_cmd_preprocess)
 
     # fit sub-command
@@ -187,6 +274,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_fit.add_argument("--value-col", default="log2_intensity_norm", dest="value_col")
     p_fit.add_argument(
         "--extend-to", type=float, help="Extend time grid to this value (e.g. 90.0)"
+    )
+    p_fit.add_argument(
+        "--network",
+        default=None,
+        metavar="FILE",
+        help="Kinase–substrate network TSV (columns: kinase, substrate_site[, score]).",
     )
     p_fit.set_defaults(func=_cmd_fit)
 
@@ -208,7 +301,42 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument(
         "--extend-to", type=float, help="Extend time grid to this value (e.g. 90.0)"
     )
+    p_run.add_argument(
+        "--time-map",
+        default=None,
+        metavar="FILE",
+        dest="time_map_file",
+        help="CSV time-map file (columns: cell_line,replicate,time_min).",
+    )
+    p_run.add_argument(
+        "--adapter",
+        default="maxquant",
+        choices=["maxquant", "generic"],
+        help="Input adapter type (default: maxquant).",
+    )
+    p_run.add_argument(
+        "--schema-file",
+        default=None,
+        metavar="FILE",
+        dest="schema_file",
+        help="TOML/YAML schema file for the generic adapter.",
+    )
     p_run.set_defaults(func=_cmd_run)
+
+    # validate sub-command
+    p_val = sub.add_parser(
+        "validate",
+        help="Check time-map coverage against parsed data without running the pipeline.",
+    )
+    p_val.add_argument("--input", "-i", required=True, help="Parsed long-format CSV.")
+    p_val.add_argument(
+        "--time-map",
+        required=True,
+        metavar="FILE",
+        dest="time_map_file",
+        help="CSV time-map file (columns: cell_line,replicate,time_min).",
+    )
+    p_val.set_defaults(func=_cmd_validate)
 
     return parser
 
