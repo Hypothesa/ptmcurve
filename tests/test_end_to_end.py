@@ -132,7 +132,11 @@ class TestVelocityCSVIntegrity:
         df["log2_intensity_norm"] = np.log2(df["intensity"] + 1.0)
 
         est = VelocityEstimator(grid_times=np.linspace(0.0, 60.0, 5))
-        vel_df = est.estimate_all_sites(df, value_col="log2_intensity_norm")
+        vel_df = est.estimate_all_sites(
+            df,
+            value_col="log2_intensity_norm",
+            n_jobs=1,
+        )
         return vel_df
 
     def test_velocity_df_has_expected_columns(self, velocity_df):
