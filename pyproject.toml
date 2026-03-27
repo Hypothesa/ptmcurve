@@ -41,6 +41,8 @@ dependencies = [
     "tqdm>=4.67.3",
     "joblib>=1.5.2",
     "pynetphorest>=0.1.3",
+    "dask>=2026.3.0",
+    "pyarrow>=23.0.1",
 ]
 
 [project.optional-dependencies]
