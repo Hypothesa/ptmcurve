@@ -55,7 +55,7 @@ def main() -> None:
             vel_df,
             site_col="site_id",
             time_col="time_min",
-            value_col="velocity_mean",
+            value_col="velocity",
         )
         heatmap_path = os.path.join(args.output, "global_velocity_heatmap.png")
         fig_hm.savefig(heatmap_path, dpi=150, bbox_inches="tight")
@@ -92,10 +92,10 @@ def main() -> None:
             values=site_raw["log2_intensity_norm"].values,
             trajectory_mean=site_vel["trajectory_mean"].values,
             trajectory_std=site_vel["trajectory_std"].values,
-            velocity_mean=site_vel["velocity_mean"].values,
-            velocity_std=site_vel["velocity_sd"].values,
-            velocity_q5=site_vel["velocity_q5"].values,
-            velocity_q95=site_vel["velocity_q95"].values,
+            velocity_mean=site_vel["velocity"].values,
+            velocity_std=site_vel["velocity_std"].values,
+            velocity_q5=None,
+            velocity_q95=None,
             site_id=site_id,
         )
 
