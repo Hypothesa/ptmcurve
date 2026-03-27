@@ -137,6 +137,7 @@ def parse_phosphosites(
     df = df.reset_index(drop=True)
 
     # Build site IDs
+    df = df.copy()
     df["site_id"] = df.apply(make_site_id, axis=1)
 
     # Find intensity columns
