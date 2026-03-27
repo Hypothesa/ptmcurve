@@ -104,11 +104,15 @@ def test_site_hyperparams_with_network_differ_between_sites():
     net = _make_toy_network()
     est = VelocityEstimator(length_scale=30.0, signal_var=1.0, network=net, prior_strength=1.0)
 
-    # site_a: 1 kinase → lambda_s = 1/(1+1) = 0.5 → scale = 1 + 1*(1-2*0.5) = 1 → sv = 1.0
-    # site_b: 0 kinases → lambda_s = 1/(1+0) = 1.0 → scale = 1 + 1*(1-2*1.0) = 0 → clamped to 1e-4
+    # site_a has at least one kinase in the network, so its signal_var should stay
+    # closer to the base value, while the orphan site_b should receive a larger
+    # signal_var (less connectivity → weaker regularization). We only assert that
+    # these per-site signal_var values differ, not any particular numeric values.
     _, sv_a = est._site_hyperparams("site_a")
     _, sv_b = est._site_hyperparams("site_b")
     assert sv_a != sv_b
+    # Orphan site should have *larger* signal_var than the connected site
+    assert sv_b > sv_a
 
 
 def test_no_network_produces_identical_velocities_for_identical_data():
@@ -144,3 +148,6 @@ def test_backwards_compatibility_no_network():
     assert est.network is None
     assert est.base_length_scale == 30.0
     assert est.base_signal_var == 1.0
+    # Backward-compatible property aliases
+    assert est.length_scale == est.base_length_scale
+    assert est.signal_var == est.base_signal_var

@@ -67,6 +67,17 @@ class VelocityEstimator:
         self.network = network
         self.prior_strength = prior_strength
 
+    # Backward-compatible aliases
+    @property
+    def length_scale(self) -> float:
+        """Alias for :attr:`base_length_scale` (backward compatibility)."""
+        return self.base_length_scale
+
+    @property
+    def signal_var(self) -> float:
+        """Alias for :attr:`base_signal_var` (backward compatibility)."""
+        return self.base_signal_var
+
     # ------------------------------------------------------------------
     def _site_hyperparams(self, site_id: str) -> tuple:
         """Return (length_scale, signal_var) for this site, possibly network-informed.
@@ -95,7 +106,8 @@ class VelocityEstimator:
 
         # Well-connected sites (small lambda_s) → stronger regularization → smaller signal_var
         # Orphan sites (lambda_s ~ 1) → weaker regularization → larger signal_var
-        scale = 1.0 + self.prior_strength * (1.0 - 2.0 * lambda_s)
+        # scale increases monotonically with lambda_s so orphans get larger signal_var
+        scale = 1.0 + self.prior_strength * (2.0 * lambda_s - 1.0)
         signal_var = max(self.base_signal_var * scale, 1e-4)
 
         # More connected → slightly shorter length-scale
@@ -204,10 +216,10 @@ class VelocityEstimator:
             for g in grp_list
         ]
 
-        # ── build one PhosphositeGP per group, fit in parallel ───────────
+        # ── build one PhosphositeGP per group with per-site length-scale, fit in parallel ─
         instances = [
-            PhosphositeGP(length_scale=self.base_length_scale)
-            for _ in range(n_groups)
+            PhosphositeGP(length_scale=self._site_hyperparams(str(key[0]))[0])
+            for key in keys_list
         ]
         fit_parallel(
             instances, times_list, values_list, uncert_list,
@@ -252,14 +264,8 @@ class VelocityEstimator:
                     t_clean, v_clean, u_clean, eval_times
                 )
 
-                # Re-fit the trajectory GP with the same length-scale
-                gp = PhosphositeGP(length_scale=length_scale)
-                gp.fit(
-                    t_clean,
-                    v_clean,
-                    uncertainties=u_clean if uncertainties is not None else None,
-                )
-                traj_mean, traj_std = gp.predict(eval_times)
+                # Trajectory prediction from the parallel-fitted GP
+                traj_mean, traj_std = inst.predict(eval_times)
 
                 result = {
                     "velocity": vel, "velocity_std": vel_std,
