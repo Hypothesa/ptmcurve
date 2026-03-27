@@ -121,20 +121,22 @@ def run_pipeline(
         strategy=config.preprocessing.missingness_strategy,
     )
 
-    # ------------------------------------------------------------------ 3. Velocity
-    estimator = VelocityEstimator(
-        length_scale=config.model.length_scale,
-        signal_var=config.model.noise_level,
-    )
-    vel_df = estimator.estimate_all_sites(df, value_col="log2_intensity_norm")
-
-    # ------------------------------------------------------------------ 4. Network (optional)
+    # ------------------------------------------------------------------ 3. Network (optional)
     network = None
     if config.network_file and os.path.isfile(config.network_file):
         from .network.kinase_substrate import KinaseSubstrateNetwork
 
         network = KinaseSubstrateNetwork().load_from_file(config.network_file)
         logger.info("Loaded kinase–substrate network from %s", config.network_file)
+
+    # ------------------------------------------------------------------ 4. Velocity
+    estimator = VelocityEstimator(
+        length_scale=config.model.length_scale,
+        signal_var=config.model.noise_level,
+        network=network,
+        prior_strength=1.0,
+    )
+    vel_df = estimator.estimate_all_sites(df, value_col="log2_intensity_norm")
 
     params = {
         "length_scale": config.model.length_scale,

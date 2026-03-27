@@ -8,13 +8,16 @@ kernel — no finite-difference approximation.
 """
 
 import logging
-from typing import Dict, List, Optional
+from typing import TYPE_CHECKING, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
 
 from ..model.gp import PhosphositeGP
 from ..model.gp_derivative import GPDerivative
+
+if TYPE_CHECKING:
+    from ..network.kinase_substrate import KinaseSubstrateNetwork
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +41,12 @@ class VelocityEstimator:
         Defaults to 30.0 minutes.
     signal_var : float, optional
         GP signal variance passed to :class:`GPDerivative`.  Defaults to 1.0.
+    network : KinaseSubstrateNetwork, optional
+        If provided, used to derive per-site GP hyperparameters via
+        :meth:`_site_hyperparams`.
+    prior_strength : float, optional
+        Scaling factor that controls how strongly the network connectivity
+        modulates the per-site hyperparameters.  Defaults to 1.0.
     """
 
     def __init__(
@@ -45,14 +54,67 @@ class VelocityEstimator:
         grid_times: Optional[np.ndarray] = None,
         length_scale: float = 30.0,
         signal_var: float = 1.0,
+        network: Optional["KinaseSubstrateNetwork"] = None,
+        prior_strength: float = 1.0,
     ) -> None:
         self.grid_times = (
             np.asarray(grid_times, dtype=float)
             if grid_times is not None
             else _DEFAULT_GRID
         )
-        self.length_scale = length_scale
-        self.signal_var = signal_var
+        self.base_length_scale = length_scale
+        self.base_signal_var = signal_var
+        self.network = network
+        self.prior_strength = prior_strength
+
+    # Backward-compatible aliases
+    @property
+    def length_scale(self) -> float:
+        """Alias for :attr:`base_length_scale` (backward compatibility)."""
+        return self.base_length_scale
+
+    @property
+    def signal_var(self) -> float:
+        """Alias for :attr:`base_signal_var` (backward compatibility)."""
+        return self.base_signal_var
+
+    # ------------------------------------------------------------------
+    def _site_hyperparams(self, site_id: str) -> tuple:
+        """Return (length_scale, signal_var) for this site, possibly network-informed.
+
+        Parameters
+        ----------
+        site_id : str
+            Identifier of the phosphosite.
+
+        Returns
+        -------
+        tuple of (float, float)
+            ``(length_scale, signal_var)`` to use for this site's GP fit.
+            ``lambda_s`` is the value returned by
+            :meth:`~phospho_velocity.network.kinase_substrate.KinaseSubstrateNetwork.regularization_prior`,
+            a float in (0, 1] where small values indicate well-connected sites
+            and values near 1 indicate orphan sites.
+        """
+        if self.network is None:
+            return self.base_length_scale, self.base_signal_var
+
+        try:
+            lambda_s = float(self.network.regularization_prior(site_id))
+        except (AttributeError, TypeError, ValueError):
+            lambda_s = 0.5  # fallback if network object is malformed
+
+        # Well-connected sites (small lambda_s) → stronger regularization → smaller signal_var
+        # Orphan sites (lambda_s ~ 1) → weaker regularization → larger signal_var
+        # scale increases monotonically with lambda_s so orphans get larger signal_var
+        scale = 1.0 + self.prior_strength * (2.0 * lambda_s - 1.0)
+        signal_var = max(self.base_signal_var * scale, 1e-4)
+
+        # More connected → slightly shorter length-scale
+        ls_scale = 1.0 - 0.3 * self.prior_strength * (1.0 - lambda_s)
+        length_scale = max(self.base_length_scale * ls_scale, 1.0)
+
+        return length_scale, signal_var
 
     # ------------------------------------------------------------------
     def estimate_site_velocity(
@@ -102,7 +164,7 @@ class VelocityEstimator:
         else:
             u_clean = np.full(len(t_clean), 0.5)
 
-        gpd = GPDerivative(length_scale=self.length_scale, signal_var=self.signal_var, noise_var=1e-6)
+        gpd = GPDerivative(length_scale=self.base_length_scale, signal_var=self.base_signal_var, noise_var=1e-6)
         vel, vel_std = gpd.fit_and_predict_velocity(
             t_clean, v_clean, u_clean, eval_times
         )
@@ -154,10 +216,10 @@ class VelocityEstimator:
             for g in grp_list
         ]
 
-        # ── build one PhosphositeGP per group, fit in parallel ───────────
+        # ── build one PhosphositeGP per group with per-site length-scale, fit in parallel ─
         instances = [
-            PhosphositeGP(length_scale=self.length_scale)
-            for _ in range(n_groups)
+            PhosphositeGP(length_scale=self._site_hyperparams(str(key[0]))[0])
+            for key in keys_list
         ]
         fit_parallel(
             instances, times_list, values_list, uncert_list,
@@ -190,14 +252,19 @@ class VelocityEstimator:
                 else:
                     u_clean = np.full(len(t_clean), 0.5)
 
+                # NEW: network-informed hyperparameters for this site
+                length_scale, signal_var = self._site_hyperparams(str(site_id))
+
                 gpd = GPDerivative(
-                    length_scale=self.length_scale,
-                    signal_var=self.signal_var,
+                    length_scale=length_scale,
+                    signal_var=signal_var,
                     noise_var=1e-6,
                 )
                 vel, vel_std = gpd.fit_and_predict_velocity(
                     t_clean, v_clean, u_clean, eval_times
                 )
+
+                # Trajectory prediction from the parallel-fitted GP
                 traj_mean, traj_std = inst.predict(eval_times)
 
                 result = {
