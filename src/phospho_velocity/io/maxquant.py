@@ -29,6 +29,37 @@ _META_COLS = [
 def make_site_id(row: pd.Series) -> str:
     """Build a stable site ID from MaxQuant phosphosite row.
 
+    The ``Leading proteins`` field from MaxQuant may optionally carry
+    colon-delimited genomic annotation appended by external tools, giving the
+    following full site_id schema (all parts colon-separated within the
+    leading-proteins segment, underscore before the phosphosite suffix)::
+
+        <protein_id>:<genomic_mapping>:<aa_substitution>:<nucleotide_change>
+            :<codon_change>:<sift_prediction>:<polyphen_score>_<phosphosite>
+
+    Example::
+
+        ENSP00000263026:map.16/22269867/G,T:p.Q361R:n.A1556G:c.cAa/cGa
+            :SIFTprediction.tolerated:PolyPhenScore.0_S74
+
+    For unannotated entries the simpler form is used::
+
+        ENSP00000001146_S460
+
+    Component descriptions:
+
+    - ``protein_id`` – Ensembl protein accession, e.g. ``ENSP00000263026``.
+    - ``genomic_mapping`` – chromosome/position/ref,alt, e.g.
+      ``map.16/22269867/G,T``.  Note: contains a literal comma.
+    - ``aa_substitution`` – HGVS protein change, e.g. ``p.Q361R``.
+    - ``nucleotide_change`` – transcript-level HGVS, e.g. ``n.A1556G``.
+    - ``codon_change`` – codon-level notation, e.g. ``c.cAa/cGa``.
+    - ``sift_prediction`` – e.g. ``SIFTprediction.tolerated``.
+    - ``polyphen_score`` – e.g. ``PolyPhenScore.0``.
+    - ``phosphosite`` – single amino-acid + position code, e.g. ``S74``
+      (only the *first* position from ``Positions within proteins`` is used
+      to avoid repeated entries like ``S74;74;385;269``).
+
     Parameters
     ----------
     row : pd.Series
@@ -37,12 +68,15 @@ def make_site_id(row: pd.Series) -> str:
     Returns
     -------
     str
-        Site ID in the form ``<protein>_<aa><positions>`` e.g.
-        ``ENSP00000001146_S460;460;385;269``.
+        Opaque but human-readable site identifier.  Downstream code must
+        treat this as an opaque string; use
+        :func:`~phospho_velocity.io.formatter.split_site_id` to recover
+        individual annotation fields.
     """
     protein = str(row.get("Leading proteins", "unknown")).split(";")[0].strip()
     aa = str(row.get("Amino acid", "X"))
-    positions = str(row.get("Positions within proteins", "0"))
+    # Use only the first position to avoid repeated entries like "74;74;385;269"
+    positions = str(row.get("Positions within proteins", "0")).split(";")[0].strip()
     return f"{protein}_{aa}{positions}"
 
 
