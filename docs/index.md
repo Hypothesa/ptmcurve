@@ -12,7 +12,7 @@ The pipeline reconstructs latent temporal trajectories of phosphosite intensitie
 ## Key Features
 
 - **MaxQuant integration** — Parses `Phospho (STY)Sites.txt` directly.
-- **GP-based trajectory reconstruction** — Scikit-learn GP with RBF + WhiteKernel.
+- **GP-based trajectory reconstruction** — Scikit-learn GP with Matérn 5/2 + WhiteKernel.
 - **Bayesian inference** — PyMC-based posterior distributions over trajectories and velocities.
 - **Kinase–substrate network priors** — Incorporates network knowledge (KinomeXplorer / NetworKIN).
 - **CLI** — Simple command-line interface for end-to-end runs.

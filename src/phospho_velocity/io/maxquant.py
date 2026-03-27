@@ -180,3 +180,63 @@ def parse_phosphosites(
 
     logger.info("Long-format table: %d rows", len(long))
     return long.reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
+# Adapter class
+# ---------------------------------------------------------------------------
+
+
+class MaxQuantAdapter:
+    """Adapter for MaxQuant ``Phospho(STY)Sites.txt`` files.
+
+    Wraps the module-level parsing functions as a
+    :class:`~phospho_velocity.io.base.PhosphoInputAdapter`-compatible object.
+    The module-level functions are kept for backward compatibility.
+    """
+
+    def parse(self, path: str) -> pd.DataFrame:
+        """Parse a MaxQuant Phospho(STY)Sites.txt file.
+
+        Delegates to :func:`parse_phosphosites`.
+
+        Parameters
+        ----------
+        path : str
+            Path to the file.
+
+        Returns
+        -------
+        pd.DataFrame
+            Canonical long-format DataFrame.  ``localization_probability``
+            is aliased from ``Localization prob`` when present.
+        """
+        df = parse_phosphosites(path)
+        # Ensure canonical column name
+        if (
+            "Localization prob" in df.columns
+            and "localization_probability" not in df.columns
+        ):
+            df = df.rename(columns={"Localization prob": "localization_probability"})
+        # Ensure gene column exists (use first part of site_id as fallback)
+        if "gene" not in df.columns:
+            if "Leading proteins" in df.columns:
+                df["gene"] = df["Leading proteins"].str.split(";").str[0]
+            else:
+                df["gene"] = df["site_id"].str.split("_").str[0]
+        return df
+
+    def validate_columns(self, df: pd.DataFrame):
+        """Return missing canonical columns from *df*.
+
+        Parameters
+        ----------
+        df : pd.DataFrame
+
+        Returns
+        -------
+        list of str
+        """
+        from .base import CANONICAL_COLUMNS
+
+        return [c for c in CANONICAL_COLUMNS if c not in df.columns]

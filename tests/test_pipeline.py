@@ -35,7 +35,7 @@ def _make_synthetic_long_data():
 
 def test_run_pipeline_returns_dict():
     config = PipelineConfig(
-        model=ModelConfig(method="finite_difference"),
+        model=ModelConfig(),
         preprocessing=PreprocessingConfig(missingness_strategy="keep"),
     )
     long_data = _make_synthetic_long_data()
@@ -49,7 +49,7 @@ def test_run_pipeline_returns_dict():
 
 def test_run_pipeline_processed_has_log2fc():
     config = PipelineConfig(
-        model=ModelConfig(method="finite_difference"),
+        model=ModelConfig(),
     )
     long_data = _make_synthetic_long_data()
     results = run_pipeline(config=config, long_data=long_data)
@@ -58,7 +58,7 @@ def test_run_pipeline_processed_has_log2fc():
 
 def test_run_pipeline_velocity_has_expected_columns():
     config = PipelineConfig(
-        model=ModelConfig(method="finite_difference"),
+        model=ModelConfig(),
     )
     long_data = _make_synthetic_long_data()
     results = run_pipeline(config=config, long_data=long_data)
@@ -75,7 +75,7 @@ def test_run_pipeline_no_input_raises():
 
 def test_run_pipeline_cell_line_filter():
     config = PipelineConfig(
-        model=ModelConfig(method="finite_difference"),
+        model=ModelConfig(),
         cell_lines=["ES2"],
     )
     long_data = _make_synthetic_long_data()

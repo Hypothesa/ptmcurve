@@ -7,7 +7,7 @@ yielding posterior distributions over the latent trajectory and its derivative
 """
 
 import logging
-from typing import Optional, Tuple, Dict
+from typing import Dict, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -32,6 +32,12 @@ class BayesianPhosphositeModel:
         NUTS target acceptance rate.
     random_seed : int
         Random seed for reproducibility.
+    network : KinaseSubstrateNetwork, optional
+        If provided, the regularization prior ``λ_s = 1/(1+|K_s|)`` is used
+        to set the scale of the HalfNormal prior on the GP signal variance
+        ``σ_f``.  Well-connected sites get a tighter prior.
+    site_id : str, optional
+        Site identifier used with *network* to look up ``λ_s``.
     """
 
     def __init__(
@@ -40,11 +46,15 @@ class BayesianPhosphositeModel:
         n_tune: int = 500,
         target_accept: float = 0.9,
         random_seed: int = 42,
+        network=None,
+        site_id: Optional[str] = None,
     ) -> None:
         self.n_samples = n_samples
         self.n_tune = n_tune
         self.target_accept = target_accept
         self.random_seed = random_seed
+        self.network = network
+        self.site_id = site_id
         self._idata = None
         self._obs_times: Optional[np.ndarray] = None
 
@@ -90,9 +100,12 @@ class BayesianPhosphositeModel:
         else:
             unc = np.full(len(v_obs), 0.5)
 
+        # Compute network-based prior scale for signal variance
+        sigma_f_scale = self._signal_var_prior_scale()
+
         with pm.Model():
             length_scale = pm.HalfNormal("length_scale", sigma=50)
-            signal_var = pm.HalfNormal("signal_var", sigma=2)
+            signal_var = pm.HalfNormal("signal_var", sigma=sigma_f_scale)
             noise = pm.HalfNormal("noise", sigma=1)
 
             cov = signal_var**2 * pm.gp.cov.ExpQuad(1, ls=length_scale)
@@ -113,15 +126,29 @@ class BayesianPhosphositeModel:
                 cores=8,
             )
 
-            # logger.info("Running fast Variational Inference (ADVI)...")
-            # approx = pm.fit(n=20000, method="advi", progressbar=False)
-            #
-            # # Draw samples from the approximation
-            # idata = approx.sample(1000)
-
         self._idata = idata
         self._obs_times = t_obs.flatten()  # store observed times for interpolation
+        self._v_obs = v_obs  # store observed values for posterior_velocity conditioning
+        self._obs_unc = unc  # store per-obs uncertainties for posterior_velocity
         return idata
+
+    # ------------------------------------------------------------------
+    def _signal_var_prior_scale(self) -> float:
+        """Compute HalfNormal scale for ``σ_f`` from network prior.
+
+        Returns
+        -------
+        float
+            Prior scale ``2*λ_s + 0.1`` where ``λ_s = 1/(1+|K_s|)``.
+            Well-connected sites (small ``λ_s``) get a tight prior (scale ≈ 0.1),
+            while orphan / no-network sites (``λ_s = 1``) get a wide prior
+            (scale = 2.1).
+        """
+        if self.network is not None and self.site_id is not None:
+            lambda_s = float(self.network.regularization_prior(self.site_id))
+        else:
+            lambda_s = 1.0  # no network → widest prior (orphan site)
+        return 2.0 * lambda_s + 0.1
 
     # ------------------------------------------------------------------
     def posterior_predictive(
@@ -172,27 +199,103 @@ class BayesianPhosphositeModel:
         grid_times: np.ndarray,
         eps: float = 0.5,
     ) -> Tuple[np.ndarray, np.ndarray]:
-        """Velocity posterior via finite differences on posterior samples.
+        """Velocity posterior via the GP derivative kernel.
+
+        For each posterior draw ``(ℓ_i, σ_f_i, noise_i)``, instantiates a
+        :class:`~phospho_velocity.model.gp_derivative.GPDerivative` and
+        conditions it on the *observed* values ``v_obs`` (stored during
+        :meth:`fit`) using the per-observation sigma ``noise_i + unc``.
+        The total velocity uncertainty is computed via the law of total
+        variance: ``Var[v] = E[Var[v|θ]] + Var[E[v|θ]]``.
+
+        Falls back to a finite-difference approximation of the posterior
+        predictive when fewer than 2 observed time points are available.
 
         Parameters
         ----------
         idata : az.InferenceData
         grid_times : array-like, shape (m,)
         eps : float
-            Finite difference step.
+            Finite-difference step used only for the fallback path.
 
         Returns
         -------
         vel_mean : ndarray, shape (m,)
         vel_std : ndarray, shape (m,)
         """
-        mean_fwd, _ = self.posterior_predictive(idata, grid_times + eps)
-        mean_bwd, _ = self.posterior_predictive(idata, grid_times - eps)
-        vel_mean = (mean_fwd - mean_bwd) / (2.0 * eps)
-        # Approximate uncertainty from the predictive std
-        _, std_fwd = self.posterior_predictive(idata, grid_times + eps)
-        _, std_bwd = self.posterior_predictive(idata, grid_times - eps)
-        vel_std = np.sqrt(std_fwd**2 + std_bwd**2) / (2.0 * eps)
+        from ..model.gp_derivative import GPDerivative
+
+        grid_times = np.asarray(grid_times, dtype=float)
+
+        if idata is None:
+            nan = np.full(len(grid_times), np.nan)
+            return nan, nan
+
+        obs_times = getattr(self, "_obs_times", None)
+        if obs_times is None or len(obs_times) < 2:
+            # Fallback to finite differences on posterior mean
+            mean_fwd, _ = self.posterior_predictive(idata, grid_times + eps)
+            mean_bwd, _ = self.posterior_predictive(idata, grid_times - eps)
+            vel_mean = (mean_fwd - mean_bwd) / (2.0 * eps)
+            _, std_fwd = self.posterior_predictive(idata, grid_times + eps)
+            _, std_bwd = self.posterior_predictive(idata, grid_times - eps)
+            vel_std = np.sqrt(std_fwd**2 + std_bwd**2) / (2.0 * eps)
+            return vel_mean, vel_std
+
+        # Use actual observations (not posterior f draws) for conditioning
+        v_obs = getattr(self, "_v_obs", None)
+        if v_obs is None or len(v_obs) != len(obs_times):
+            nan = np.full(len(grid_times), np.nan)
+            return nan, nan
+
+        # Extract length_scale, signal_var and noise posterior samples
+        ls_samples = idata.posterior["length_scale"].values.flatten()  # (S,)
+        sv_samples = idata.posterior["signal_var"].values.flatten()  # (S,)
+        noise_samples = idata.posterior["noise"].values.flatten()  # (S,)
+
+        # Retrieve stored per-observation uncertainties from fit()
+        obs_unc = getattr(self, "_obs_unc", None)
+
+        n_draws = len(ls_samples)
+        vel_mean_draws = np.zeros((n_draws, len(grid_times)))
+        vel_var_draws = np.zeros((n_draws, len(grid_times)))
+
+        for i in range(n_draws):
+            ls_i = float(ls_samples[i])
+            sv_i = float(sv_samples[i])
+            noise_i = float(noise_samples[i])
+
+            # Use the same per-observation sigma as in fit(): noise + unc.
+            if obs_unc is not None:
+                obs_unc_arr = np.asarray(obs_unc, dtype=float)
+                if obs_unc_arr.shape[0] == len(obs_times):
+                    sigma_obs_i = noise_i + obs_unc_arr
+                else:
+                    logger.warning(
+                        "Length of stored observation uncertainties (%d) does not "
+                        "match number of observation times (%d); falling back to "
+                        "homoscedastic noise in posterior_velocity().",
+                        obs_unc_arr.shape[0],
+                        len(obs_times),
+                    )
+                    sigma_obs_i = np.full(len(obs_times), noise_i)
+            else:
+                sigma_obs_i = np.full(len(obs_times), noise_i)
+
+            gpd = GPDerivative(
+                length_scale=ls_i,
+                signal_var=sv_i**2,
+                noise_var=1e-6,
+            )
+            v_mean_i, v_std_i = gpd.fit_and_predict_velocity(
+                obs_times, v_obs, sigma_obs_i, grid_times
+            )
+            vel_mean_draws[i] = v_mean_i
+            vel_var_draws[i] = v_std_i**2
+
+        # Law of total variance: Var[v] = E[Var[v|θ]] + Var[E[v|θ]]
+        vel_mean = vel_mean_draws.mean(axis=0)
+        vel_std = np.sqrt(vel_var_draws.mean(axis=0) + vel_mean_draws.var(axis=0))
         return vel_mean, vel_std
 
 

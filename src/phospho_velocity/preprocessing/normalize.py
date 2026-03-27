@@ -6,7 +6,8 @@ computation, and missingness handling for phosphoproteomics time-course data.
 """
 
 import logging
-from typing import Dict, Optional, Tuple
+import warnings
+from typing import Dict, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -38,7 +39,12 @@ DEFAULT_TIME_MAP: Dict[Tuple[str, int], float] = {
 
 def assign_time(
     df: pd.DataFrame,
-    time_map: Optional[Dict[Tuple[str, int], float]] = None,
+    time_map: Union[
+        None,
+        Dict[Tuple[str, int], float],
+        "TimeMap",  # noqa: F821 – forward reference
+    ] = None,
+    allow_missing: bool = False,
 ) -> pd.DataFrame:
     """Add ``time_min`` column from cell_line + replicate mapping.
 
@@ -46,20 +52,60 @@ def assign_time(
     ----------
     df : pd.DataFrame
         Long-format DataFrame with ``cell_line`` and ``replicate`` columns.
-    time_map : dict, optional
-        Mapping ``(cell_line, replicate) → time_min``. Defaults to
-        :data:`DEFAULT_TIME_MAP`.
+    time_map : dict or :class:`~phospho_velocity.config.TimeMap`, optional
+        Mapping ``(cell_line, replicate) → time_min``.
+
+        * If a plain :class:`dict` is passed (legacy behaviour), it is used
+          directly.
+        * If a :class:`~phospho_velocity.config.TimeMap` is passed, its
+          ``mapping`` attribute is used and the object's :meth:`validate`
+          method is called to detect uncovered pairs.
+        * If ``None``, :data:`DEFAULT_TIME_MAP` is used with a deprecation
+          warning (PXD000901 hardcoded mapping).
+    allow_missing : bool
+        When ``True``, rows with no matching time point are kept with
+        ``time_min = NaN`` and a warning is issued.  When ``False``
+        (default), the same behaviour applies but a ``ValueError`` is raised
+        if the *time_map* is a :class:`~phospho_velocity.config.TimeMap` and
+        uncovered pairs exist.
 
     Returns
     -------
     pd.DataFrame
         Copy of *df* with added ``time_min`` column.
     """
+    # Resolve the actual dict to use for lookup
+    from ..config import TimeMap as TimeMapClass  # local import to avoid circular
+
     if time_map is None:
-        time_map = DEFAULT_TIME_MAP
+        warnings.warn(
+            "assign_time: no time_map provided; falling back to the PXD000901 "
+            "hardcoded mapping.  Pass a TimeMap object or a dict for portability.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        mapping: Dict[Tuple[str, int], float] = DEFAULT_TIME_MAP
+    elif isinstance(time_map, TimeMapClass):
+        # Validate coverage
+        uncovered = time_map.validate(df)
+        if uncovered:
+            msg = (
+                f"TimeMap does not cover {len(uncovered)} (cell_line, replicate) "
+                f"pair(s): {uncovered[:5]}{'...' if len(uncovered) > 5 else ''}"
+            )
+            if allow_missing:
+                logger.warning("%s — those rows will have time_min=NaN.", msg)
+            else:
+                raise ValueError(msg)
+        mapping = time_map.mapping
+    else:
+        mapping = time_map  # plain dict (legacy)
+
     out = df.copy()
     out["time_min"] = out.apply(
-        lambda r: time_map.get((r["cell_line"], int(r["replicate"])), np.nan),
+        lambda r: np.nan
+        if pd.isna(r["replicate"])
+        else mapping.get((r["cell_line"], int(r["replicate"])), np.nan),
         axis=1,
     )
     n_missing = out["time_min"].isna().sum()

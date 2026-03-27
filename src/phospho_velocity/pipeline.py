@@ -11,7 +11,7 @@ from typing import Dict, Optional
 
 import pandas as pd
 
-from .config import PipelineConfig
+from .config import PipelineConfig, _load_time_map
 from .io.maxquant import parse_phosphosites
 from .preprocessing.normalize import (
     DEFAULT_TIME_MAP,
@@ -75,19 +75,22 @@ def run_pipeline(
         )
 
     # ------------------------------------------------------------------ 2. Preprocessing
-    # Build time map
-    time_map = DEFAULT_TIME_MAP.copy()
-    if config.time_map:
-        # config.time_map stores string keys "CL_REP" in YAML; convert to tuples
-        for k, v in config.time_map.items():
-            if isinstance(k, str) and "_" in k:
-                parts = k.rsplit("_", 1)
-                try:
-                    time_map[(parts[0], int(parts[1]))] = float(v)
-                except ValueError:
-                    pass
-
-    df = assign_time(long_data, time_map)
+    # Build time map: prefer time_map_file/time_map from config over defaults
+    loaded_time_map = _load_time_map(config)
+    if loaded_time_map is not None:
+        df = assign_time(long_data, loaded_time_map)
+    else:
+        time_map = DEFAULT_TIME_MAP.copy()
+        if config.time_map:
+            # config.time_map stores string keys "CL_REP" in YAML; convert to tuples
+            for k, v in config.time_map.items():
+                if isinstance(k, str) and "_" in k:
+                    parts = k.rsplit("_", 1)
+                    try:
+                        time_map[(parts[0], int(parts[1]))] = float(v)
+                    except ValueError:
+                        pass
+        df = assign_time(long_data, time_map)
     df = log2_transform(
         df, intensity_col="intensity", pseudocount=config.preprocessing.pseudocount
     )
@@ -119,7 +122,10 @@ def run_pipeline(
     )
 
     # ------------------------------------------------------------------ 3. Velocity
-    estimator = VelocityEstimator(method=config.model.method)
+    estimator = VelocityEstimator(
+        length_scale=config.model.length_scale,
+        signal_var=config.model.noise_level,
+    )
     vel_df = estimator.estimate_all_sites(df, value_col="log2_intensity_norm")
 
     # ------------------------------------------------------------------ 4. Network (optional)
@@ -131,7 +137,6 @@ def run_pipeline(
         logger.info("Loaded kinase–substrate network from %s", config.network_file)
 
     params = {
-        "method": config.model.method,
         "length_scale": config.model.length_scale,
         "noise_level": config.model.noise_level,
         "n_sites": df["site_id"].nunique(),

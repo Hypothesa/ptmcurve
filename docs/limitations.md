@@ -17,7 +17,7 @@ hide:
 
 ## Statistical Assumptions
 
-4. **GP stationarity** — The RBF kernel assumes a stationary covariance structure. Non-stationary dynamics
+4. **GP stationarity** — The Matérn 5/2 kernel assumes a stationary covariance structure. Non-stationary dynamics
    (e.g., rapid early activation followed by slow decay) may be poorly captured.
 
 5. **Gaussian noise** — Both the GP likelihood and the observation model assume Gaussian measurement noise.
@@ -41,7 +41,7 @@ hide:
 ## Computational Limitations
 
 10. **Bayesian mode is slow** — PyMC NUTS sampling can be slow for large numbers of sites. For exploratory
-    analysis, use the default `gp_derivative` (scikit-learn) method.
+    analysis, use the `phospho-velocity fit` command (scikit-learn GP derivative).
 
 11. **No multi-site modeling** — Each phosphosite is modeled independently. Shared kinase regulation is not
     jointly modeled (network priors are used only as scalar weights, not as structural constraints).
