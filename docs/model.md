@@ -29,7 +29,7 @@ $$
 
 where $\ell$ is the length-scale (default 30 min) and $\sigma_f^2$ is the signal variance.
 
-The Matérn 5/2 kernel is once-differentiable almost surely, making it the scientifically correct choice for computing a well-defined GP derivative (phosphosite velocity).  RBF can be selected for backward compatibility via `ModelConfig.kernel_type = "rbf"`.
+The Matérn 5/2 kernel is once-differentiable almost surely, making it the scientifically correct choice for computing a well-defined GP derivative (phosphosite velocity).
 
 ## Phosphosite Velocity
 

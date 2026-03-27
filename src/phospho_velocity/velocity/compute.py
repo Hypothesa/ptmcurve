@@ -1,12 +1,13 @@
 """
 Velocity computation for phosphosite time courses.
 
-Provides GP-derivative and finite-difference velocity estimators operating on
-tidy long-format DataFrames of phosphosite time-course data.
+Provides GP-derivative velocity estimators operating on tidy long-format
+DataFrames of phosphosite time-course data.  Velocity is derived analytically
+from the joint Gaussian Process over (f, df/dt) using the Matérn 5/2 derivative
+kernel — no finite-difference approximation.
 """
 
 import logging
-import warnings
 from typing import Dict, List, Optional
 
 import numpy as np
@@ -21,12 +22,14 @@ _DEFAULT_GRID = np.linspace(0.0, 60.0, 120)
 
 
 class VelocityEstimator:
-    """Estimate phosphosite velocity from time-course data.
+    """Estimate phosphosite velocity from time-course data via GP derivative.
+
+    Velocity is computed analytically as the posterior mean of the GP
+    derivative, conditioned on the observations, using the Matérn 5/2
+    derivative kernel.
 
     Parameters
     ----------
-    method : str
-        ``"gp_derivative"`` (default) or ``"finite_difference"``.
     grid_times : array-like, optional
         Dense time grid for GP evaluation.  Defaults to
         ``np.linspace(0, 60, 120)``.
@@ -34,22 +37,8 @@ class VelocityEstimator:
 
     def __init__(
         self,
-        method: str = "gp_derivative",
         grid_times: Optional[np.ndarray] = None,
     ) -> None:
-        if method not in {"gp_derivative", "finite_difference", "gp_fd"}:
-            raise ValueError(
-                f"method must be 'gp_derivative', 'finite_difference', or 'gp_fd' "
-                f"(deprecated alias for finite_difference), got {method!r}"
-            )
-        if method == "gp_fd":
-            warnings.warn(
-                "method='gp_fd' is deprecated; use method='finite_difference' instead.",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-            method = "finite_difference"
-        self.method = method
         self.grid_times = (
             np.asarray(grid_times, dtype=float)
             if grid_times is not None
@@ -82,75 +71,41 @@ class VelocityEstimator:
 
         eval_times = self.grid_times
 
-        # if self.method == "gp_derivative":
-        #     gp = PhosphositeGP()
-        #     gp.fit(times, values)
-        #     traj_mean, traj_std = gp.predict(eval_times)
-        #     vel, vel_std = gp.predict_derivative(eval_times)
+        # Filter valid observations
+        mask = np.isfinite(times) & np.isfinite(values)
+        t_clean = times[mask]
+        v_clean = values[mask]
 
-        if self.method == "gp_derivative":
-            # Filter valid observations
-            mask = np.isfinite(times) & np.isfinite(values)
-            t_clean = times[mask]
-            v_clean = values[mask]
+        if len(t_clean) < 2:
+            nan = np.full(len(eval_times), np.nan)
+            return {
+                "velocity": nan,
+                "velocity_std": nan,
+                "times": eval_times,
+                "trajectory_mean": nan,
+                "trajectory_std": nan,
+            }
 
-            if len(t_clean) < 2:
-                nan = np.full(len(eval_times), np.nan)
-                return {
-                    "velocity": nan,
-                    "velocity_std": nan,
-                    "times": eval_times,
-                    "trajectory_mean": nan,
-                    "trajectory_std": nan,
-                }
+        # Determine per-observation sigma for the derivative kernel
+        if uncertainties is not None:
+            u_clean = np.asarray(uncertainties, dtype=float)[mask]
+            u_clean = np.where(np.isfinite(u_clean), u_clean, 0.5)
+        else:
+            u_clean = np.full(len(t_clean), 0.5)
 
-            # Determine per-observation sigma for the derivative kernel
-            if uncertainties is not None:
-                u_clean = np.asarray(uncertainties, dtype=float)[mask]
-                u_clean = np.where(np.isfinite(u_clean), u_clean, 0.5)
-            else:
-                u_clean = np.full(len(t_clean), 0.5)
+        gpd = GPDerivative(length_scale=30.0, signal_var=1.0, noise_var=1e-6)
+        vel, vel_std = gpd.fit_and_predict_velocity(
+            t_clean, v_clean, u_clean, eval_times
+        )
 
-            gpd = GPDerivative(length_scale=30.0, signal_var=1.0, noise_var=1e-6)
-            vel, vel_std = gpd.fit_and_predict_velocity(
-                t_clean, v_clean, u_clean, eval_times
-            )
-
-            # Also produce trajectory prediction via the standard GP surrogate
-            gp = PhosphositeGP()
-            gp.fit(
-                t_clean,
-                v_clean,
-                uncertainties=u_clean if uncertainties is not None else None,
-            )
-            traj_mean, traj_std = gp.predict(eval_times)
-
-        elif self.method == "finite_difference":
-            mask = np.isfinite(times) & np.isfinite(values)
-            t_clean = times[mask]
-            v_clean = values[mask]
-
-            sort_idx = np.argsort(t_clean)
-            t_sorted = t_clean[sort_idx]
-            v_sorted = v_clean[sort_idx]
-
-            if len(t_sorted) < 2:
-                nan = np.full(len(eval_times), np.nan)
-                return {
-                    "velocity": nan,
-                    "velocity_std": nan,
-                    "times": eval_times,
-                    "trajectory_mean": nan,
-                    "trajectory_std": nan,
-                }
-
-            # Finite differences at observed points, interpolate to grid
-            fd_vel = np.gradient(v_sorted, t_sorted)
-            vel = np.interp(eval_times, t_sorted, fd_vel)
-            vel_std = np.full(len(eval_times), np.nan)
-
-            traj_mean = np.interp(eval_times, t_sorted, v_sorted)
-            traj_std = np.full(len(eval_times), np.nan)
+        # Also produce trajectory prediction via the standard GP surrogate
+        gp = PhosphositeGP()
+        gp.fit(
+            t_clean,
+            v_clean,
+            uncertainties=u_clean if uncertainties is not None else None,
+        )
+        traj_mean, traj_std = gp.predict(eval_times)
 
         return {
             "velocity": vel,

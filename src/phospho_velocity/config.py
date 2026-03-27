@@ -205,13 +205,11 @@ class PreprocessingConfig:
 class ModelConfig:
     """GP model / MCMC parameters."""
 
-    method: str = "gp_derivative"
     length_scale: float = 30.0
     noise_level: float = 0.5
     n_mcmc_samples: int = 1000
     n_mcmc_tune: int = 1000
     random_seed: int = 42
-    kernel_type: str = "matern52"
 
 
 @dataclass

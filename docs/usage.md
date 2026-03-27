@@ -35,8 +35,7 @@ phospho-velocity preprocess \
 ```bash
 phospho-velocity fit \
   --input results/processed.csv \
-  --output results/velocity.csv \
-  --method gp_derivative
+  --output results/velocity.csv
 ```
 
 ### Full pipeline
@@ -45,7 +44,6 @@ phospho-velocity fit \
 phospho-velocity run \
   --input "Phospho (STY)Sites.txt" \
   --output-dir results/ \
-  --method gp_derivative \
   --missingness keep
 ```
 
@@ -58,7 +56,7 @@ from phospho_velocity.pipeline import run_pipeline
 config = PipelineConfig(
     input_file="Phospho (STY)Sites.txt",
     output_dir="results/",
-    model=ModelConfig(method="gp_derivative"),
+    model=ModelConfig(),
 )
 results = run_pipeline(config)
 

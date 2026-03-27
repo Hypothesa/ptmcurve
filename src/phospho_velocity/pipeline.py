@@ -119,7 +119,7 @@ def run_pipeline(
     )
 
     # ------------------------------------------------------------------ 3. Velocity
-    estimator = VelocityEstimator(method=config.model.method)
+    estimator = VelocityEstimator()
     vel_df = estimator.estimate_all_sites(df, value_col="log2_intensity_norm")
 
     # ------------------------------------------------------------------ 4. Network (optional)
@@ -131,7 +131,6 @@ def run_pipeline(
         logger.info("Loaded kinase–substrate network from %s", config.network_file)
 
     params = {
-        "method": config.model.method,
         "length_scale": config.model.length_scale,
         "noise_level": config.model.noise_level,
         "n_sites": df["site_id"].nunique(),

@@ -88,7 +88,7 @@ class PhosphositeGP:
         else:
             alpha = 1e-5  # Fallback to a tiny fixed noise floor
 
-        # Matérn 5/2 kernel relaxes the infinite-smoothness assumption of RBF
+        # Matérn 5/2 kernel — once-differentiable, well-suited for biochemical dynamics
         kernel = 1.0 * Matern(
             length_scale=self.length_scale, length_scale_bounds=(20.0, 100.0), nu=2.5
         )
