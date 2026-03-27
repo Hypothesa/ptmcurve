@@ -165,6 +165,7 @@ def _cmd_run(args: argparse.Namespace) -> None:
             time_map_file=getattr(args, "time_map_file", None),
             adapter=getattr(args, "adapter", "maxquant"),
             input_schema=schema,
+            network_file=getattr(args, "network_file", None),
         )
 
     results = run_pipeline(config)
@@ -293,6 +294,13 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="FILE",
         dest="schema_file",
         help="TOML/YAML schema file for the generic adapter.",
+    )
+    p_run.add_argument(
+        "--network",
+        default=None,
+        metavar="FILE",
+        dest="network_file",
+        help="Kinase–substrate network TSV (columns: kinase,substrate,site,score).",
     )
     p_run.set_defaults(func=_cmd_run)
 
