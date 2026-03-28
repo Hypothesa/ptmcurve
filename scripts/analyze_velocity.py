@@ -26,6 +26,17 @@ print(df.describe(include="all").T)
 for col in ["time_min", "velocity", "velocity_std"]:
     df[col] = pd.to_numeric(df[col], errors="coerce")
 
+# Transform from log2 scale to linear:
+#   velocity_mean: 2 ** velocity
+#   velocity_std:  (d/dμ 2**μ) * std_μ = 2**μ * ln(2) * std_μ
+ln2 = np.log(2.0)
+df["velocity_linear"] = np.power(2.0, df["velocity"])
+df["velocity_std_linear"] = df["velocity_linear"] * ln2 * df["velocity_std"]
+
+# Option 1: overwrite original columns so rest of script stays unchanged
+df["velocity"] = df["velocity_linear"]
+df["velocity_std"] = df["velocity_std_linear"]
+
 # Drop rows with missing key values
 df = df.dropna(subset=["time_min", "velocity"])
 print("After dropping non-numeric:", df.shape)
