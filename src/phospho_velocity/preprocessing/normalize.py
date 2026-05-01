@@ -103,9 +103,11 @@ def assign_time(
 
     out = df.copy()
     out["time_min"] = out.apply(
-        lambda r: np.nan
-        if pd.isna(r["replicate"])
-        else mapping.get((r["cell_line"], int(r["replicate"])), np.nan),
+        lambda r: (
+            np.nan
+            if pd.isna(r["replicate"])
+            else mapping.get((r["cell_line"], int(r["replicate"])), np.nan)
+        ),
         axis=1,
     )
     n_missing = out["time_min"].isna().sum()

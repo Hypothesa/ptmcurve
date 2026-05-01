@@ -72,7 +72,9 @@ class KinaseSubstrateNetwork:
             # the resulting key matches the "<protein>_<aa><position>" site_id
             # convention used throughout the pipeline.
             df = df.assign(
-                substrate_site=df["substrate"].astype(str) + "_" + df["site"].astype(str)
+                substrate_site=df["substrate"].astype(str)
+                + "_"
+                + df["site"].astype(str)
             )
         else:
             raise ValueError(

@@ -50,6 +50,7 @@ print(df["site_id"].value_counts().head())
 
 # ========= 2. Global temporal dynamics =========
 
+
 def plot_global_temporal(df):
     # Maybe downsample for plotting if extremely large
     max_points = 200000
@@ -61,15 +62,19 @@ def plot_global_temporal(df):
     plt.figure(figsize=(10, 6))
     sns.lineplot(
         data=df_plot,
-        x="time_min", y="velocity",
+        x="time_min",
+        y="velocity",
         hue="cell_line",
-        alpha=0.4, linewidth=1
+        alpha=0.4,
+        linewidth=1,
     )
     plt.title("Velocity over time by cell line (sampled)")
     plt.xlabel("time (min)")
     plt.ylabel("velocity")
     plt.tight_layout()
-    plt.savefig(os.path.join(OUT_DIR, "velocity_time_by_cell_line_overview.png"), dpi=300)
+    plt.savefig(
+        os.path.join(OUT_DIR, "velocity_time_by_cell_line_overview.png"), dpi=300
+    )
     plt.close()
 
 
@@ -77,6 +82,7 @@ plot_global_temporal(df)
 
 
 # ========= 3. Facets by cell line, hue = site =========
+
 
 def plot_facets_by_cell_line(df):
     # If too many sites, restrict hue to top N per cell line to keep legible
@@ -86,20 +92,25 @@ def plot_facets_by_cell_line(df):
 
     g = sns.relplot(
         data=df_f,
-        x="time_min", y="velocity",
+        x="time_min",
+        y="velocity",
         hue="site_id",
         col="cell_line",
         kind="line",
         col_wrap=3,
-        height=3, aspect=1.3,
-        estimator="mean", errorbar="sd"
+        height=3,
+        aspect=1.3,
+        estimator="mean",
+        errorbar="sd",
     )
     g.set_titles("{col_name}")
     g.set_axis_labels("time (min)", "velocity")
     for ax in g.axes.flatten():
         ax.tick_params(axis="x", rotation=45)
     plt.tight_layout()
-    g.figure.savefig(os.path.join(OUT_DIR, "velocity_time_faceted_by_cell_line.png"), dpi=300)
+    g.figure.savefig(
+        os.path.join(OUT_DIR, "velocity_time_faceted_by_cell_line.png"), dpi=300
+    )
     plt.close(g.figure)
 
 
@@ -108,6 +119,7 @@ plot_facets_by_cell_line(df)
 
 # ========= 4. Per-site curves (top sites) =========
 
+
 def plot_top_sites(df, top_n=12):
     site_counts = df["site_id"].value_counts()
     top_sites = site_counts.head(top_n).index
@@ -115,13 +127,16 @@ def plot_top_sites(df, top_n=12):
 
     g = sns.relplot(
         data=df_top,
-        x="time_min", y="velocity",
+        x="time_min",
+        y="velocity",
         hue="cell_line",
         col="site_id",
         kind="line",
         col_wrap=4,
-        height=2.5, aspect=1.3,
-        estimator="mean", errorbar=("pi", 95)
+        height=2.5,
+        aspect=1.3,
+        estimator="mean",
+        errorbar=("pi", 95),
     )
     g.set_axis_labels("time (min)", "velocity")
     for ax in g.axes.flatten():
@@ -136,6 +151,7 @@ plot_top_sites(df, top_n=12)
 
 # ========= 5. Clustering: site × time matrix =========
 
+
 def build_site_time_matrix(df, cell_line=None, time_bins=None):
     d = df.copy()
     if cell_line is not None:
@@ -148,11 +164,7 @@ def build_site_time_matrix(df, cell_line=None, time_bins=None):
         # use exact times
         key = "time_min"
 
-    agg = (
-        d.groupby(["site_id", key])["velocity"]
-         .mean()
-         .reset_index()
-    )
+    agg = d.groupby(["site_id", key])["velocity"].mean().reset_index()
 
     mat = agg.pivot(index="site_id", columns=key, values="velocity").fillna(0.0)
     return mat
@@ -178,7 +190,9 @@ def clustermap_sites(df):
         mat = mat.loc[keep_sites]
 
     # log or z-score transform can help
-    mat_z = (mat - mat.mean(axis=1).values[:, None]) / (mat.std(axis=1).replace(0, 1).values[:, None])
+    mat_z = (mat - mat.mean(axis=1).values[:, None]) / (
+        mat.std(axis=1).replace(0, 1).values[:, None]
+    )
 
     cg = sns.clustermap(
         mat_z,
@@ -186,7 +200,7 @@ def clustermap_sites(df):
         cmap="viridis",
         figsize=(10, 12),
         yticklabels=False,
-        xticklabels=False
+        xticklabels=False,
     )
     cg.fig.suptitle(f"Site clustering (cell line: {mode_cell})", y=1.02)
     cg.savefig(os.path.join(OUT_DIR, "clustermap_sites_mode_cellline.png"), dpi=300)
@@ -198,6 +212,7 @@ clustermap_sites(df)
 
 # ========= 6. Cell-line × time matrix & clustering =========
 
+
 def clustermap_cell_lines(df):
     # Aggregate per cell_line × time
     n_bins = 30
@@ -206,22 +221,17 @@ def clustermap_cell_lines(df):
 
     df["time_bin"] = pd.cut(df["time_min"], bins=time_bins, include_lowest=True)
 
-    agg = (
-        df.groupby(["cell_line", "time_bin"])["velocity"]
-          .mean()
-          .reset_index()
+    agg = df.groupby(["cell_line", "time_bin"])["velocity"].mean().reset_index()
+
+    mat = agg.pivot(index="cell_line", columns="time_bin", values="velocity").fillna(
+        0.0
     )
 
-    mat = agg.pivot(index="cell_line", columns="time_bin", values="velocity").fillna(0.0)
-
-    mat_z = (mat - mat.mean(axis=1).values[:, None]) / (mat.std(axis=1).replace(0, 1).values[:, None])
-
-    cg = sns.clustermap(
-        mat_z,
-        metric="euclidean",
-        cmap="mako",
-        figsize=(8, 6)
+    mat_z = (mat - mat.mean(axis=1).values[:, None]) / (
+        mat.std(axis=1).replace(0, 1).values[:, None]
     )
+
+    cg = sns.clustermap(mat_z, metric="euclidean", cmap="mako", figsize=(8, 6))
     cg.fig.suptitle("Cell-line temporal profiles (clustered)", y=1.02)
     cg.savefig(os.path.join(OUT_DIR, "clustermap_cell_lines.png"), dpi=300)
     plt.close(cg.fig)
@@ -231,6 +241,7 @@ clustermap_cell_lines(df)
 
 
 # ========= 7. Distributions and summaries =========
+
 
 def plot_distributions(df):
     # Velocity distribution by cell line
@@ -242,13 +253,15 @@ def plot_distributions(df):
         element="step",
         stat="density",
         common_norm=False,
-        bins=80
+        bins=80,
     )
     q1, q99 = df["velocity"].quantile([0.01, 0.99])
     plt.xlim(q1, q99)
     plt.title("Velocity distribution by cell line")
     plt.tight_layout()
-    plt.savefig(os.path.join(OUT_DIR, "velocity_distribution_by_cell_line.png"), dpi=300)
+    plt.savefig(
+        os.path.join(OUT_DIR, "velocity_distribution_by_cell_line.png"), dpi=300
+    )
     plt.close()
 
     # Velocity vs time: hexbin density (global)
@@ -268,6 +281,7 @@ plot_distributions(df)
 
 # ========= 8. Boxplots at selected times =========
 
+
 def plot_boxplots_selected_times(df, n_times=8):
     # Choose representative time points
     unique_times = np.sort(df["time_min"].unique())
@@ -280,11 +294,7 @@ def plot_boxplots_selected_times(df, n_times=8):
     df_sel = df[df["time_min"].isin(sel_times)].copy()
 
     plt.figure(figsize=(10, 5))
-    sns.boxplot(
-        data=df_sel,
-        x="time_min", y="velocity",
-        hue="cell_line"
-    )
+    sns.boxplot(data=df_sel, x="time_min", y="velocity", hue="cell_line")
     plt.xticks(rotation=45)
     plt.title("Velocity at selected time points by cell line")
     plt.tight_layout()
@@ -297,27 +307,26 @@ plot_boxplots_selected_times(df)
 
 # ========= 9. Save some summary tables =========
 
+
 def save_summaries(df):
     # Per site stats
-    site_stats = (
-        df.groupby("site_id")["velocity"]
-          .agg(["count", "mean", "std", "min", "max"])
+    site_stats = df.groupby("site_id")["velocity"].agg(
+        ["count", "mean", "std", "min", "max"]
     )
     site_stats.to_csv(os.path.join(OUT_DIR, "site_velocity_stats.csv"))
 
     # Per cell-line stats
-    cell_stats = (
-        df.groupby("cell_line")["velocity"]
-          .agg(["count", "mean", "std", "min", "max"])
+    cell_stats = df.groupby("cell_line")["velocity"].agg(
+        ["count", "mean", "std", "min", "max"]
     )
     cell_stats.to_csv(os.path.join(OUT_DIR, "cellline_velocity_stats.csv"))
 
     # Per cell-line × site counts
     counts = (
         df.groupby(["cell_line", "site_id"])["velocity"]
-          .count()
-          .rename("n")
-          .reset_index()
+        .count()
+        .rename("n")
+        .reset_index()
     )
     counts.to_csv(os.path.join(OUT_DIR, "cellline_site_counts.csv"), index=False)
 

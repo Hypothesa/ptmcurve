@@ -16,17 +16,21 @@ from pathlib import Path
 from tqdm import tqdm
 
 BATCH_SIZE = 50
-SLEEP_SEC  = 0.35
+SLEEP_SEC = 0.35
 ENSEMBL_URL = "https://rest.ensembl.org/sequence/id"
-HEADERS     = {"Content-Type": "application/json", "Accept": "text/x-fasta"}
+HEADERS = {"Content-Type": "application/json", "Accept": "text/x-fasta"}
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Download FASTA from Ensembl for all ENSP IDs in a MaxQuant Phospho(STY)Sites.txt."
     )
-    parser.add_argument("-i", "--input",  required=True, help="Path to Phospho (STY)Sites.txt")
-    parser.add_argument("-o", "--output", required=True, help="Output combined FASTA file path")
+    parser.add_argument(
+        "-i", "--input", required=True, help="Path to Phospho (STY)Sites.txt"
+    )
+    parser.add_argument(
+        "-o", "--output", required=True, help="Output combined FASTA file path"
+    )
     return parser.parse_args()
 
 
@@ -51,7 +55,7 @@ def fetch_single(ensp_id: str) -> str:
 
 def main() -> None:
     args = parse_args()
-    input_path  = Path(args.input)
+    input_path = Path(args.input)
     output_path = Path(args.output)
 
     if not input_path.exists():
@@ -72,7 +76,9 @@ def main() -> None:
 
     # ── 2. download ───────────────────────────────────────────────────────────
     failed: list[str] = []
-    batches = [human_ensp[i:i + BATCH_SIZE] for i in range(0, len(human_ensp), BATCH_SIZE)]
+    batches = [
+        human_ensp[i : i + BATCH_SIZE] for i in range(0, len(human_ensp), BATCH_SIZE)
+    ]
 
     with open(output_path, "w") as fout:
         for batch in tqdm(batches, desc="Downloading FASTA", unit="batch"):

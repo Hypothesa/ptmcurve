@@ -164,7 +164,11 @@ class VelocityEstimator:
         else:
             u_clean = np.full(len(t_clean), 0.5)
 
-        gpd = GPDerivative(length_scale=self.base_length_scale, signal_var=self.base_signal_var, noise_var=1e-6)
+        gpd = GPDerivative(
+            length_scale=self.base_length_scale,
+            signal_var=self.base_signal_var,
+            noise_var=1e-6,
+        )
         vel, vel_std = gpd.fit_and_predict_velocity(
             t_clean, v_clean, u_clean, eval_times
         )
@@ -188,14 +192,14 @@ class VelocityEstimator:
 
     # ------------------------------------------------------------------
     def estimate_all_sites(
-            self,
-            df: pd.DataFrame,
-            value_col: str = "log2_intensity_norm",
-            time_col: str = "time_min",
-            site_col: str = "site_id",
-            cell_line_col: str = "cell_line",
-            uncertainty_col: Optional[str] = "sigma",
-            n_jobs: int = -1,
+        self,
+        df: pd.DataFrame,
+        value_col: str = "log2_intensity_norm",
+        time_col: str = "time_min",
+        site_col: str = "site_id",
+        cell_line_col: str = "cell_line",
+        uncertainty_col: Optional[str] = "sigma",
+        n_jobs: int = -1,
     ) -> pd.DataFrame:
         from ..model.gp import fit_parallel  # module-level parallel worker
 
@@ -222,7 +226,10 @@ class VelocityEstimator:
             for key in keys_list
         ]
         fit_parallel(
-            instances, times_list, values_list, uncert_list,
+            instances,
+            times_list,
+            values_list,
+            uncert_list,
             n_jobs=n_jobs,
             desc="Estimating velocity",
         )
@@ -230,16 +237,18 @@ class VelocityEstimator:
         # ── compute velocity + trajectory for each fitted GP ─────────────
         records: List[dict] = []
         for (site_id, cell_line), inst, times, values, uncertainties in zip(
-                keys_list, instances, times_list, values_list, uncert_list
+            keys_list, instances, times_list, values_list, uncert_list
         ):
             eval_times = self.grid_times
 
             if not inst._is_fitted:
                 nan = np.full(len(eval_times), np.nan)
                 result = {
-                    "velocity": nan, "velocity_std": nan,
+                    "velocity": nan,
+                    "velocity_std": nan,
                     "times": eval_times,
-                    "trajectory_mean": nan, "trajectory_std": nan,
+                    "trajectory_mean": nan,
+                    "trajectory_std": nan,
                 }
             else:
                 # mask + sigma — same logic as estimate_site_velocity
@@ -268,23 +277,28 @@ class VelocityEstimator:
                 traj_mean, traj_std = inst.predict(eval_times)
 
                 result = {
-                    "velocity": vel, "velocity_std": vel_std,
+                    "velocity": vel,
+                    "velocity_std": vel_std,
                     "times": eval_times,
-                    "trajectory_mean": traj_mean, "trajectory_std": traj_std,
+                    "trajectory_mean": traj_mean,
+                    "trajectory_std": traj_std,
                 }
 
             for i, t in enumerate(result["times"]):
-                records.append({
-                    site_col: site_id,
-                    cell_line_col: cell_line,
-                    "time_min": t,
-                    "velocity": result["velocity"][i],
-                    "velocity_std": result["velocity_std"][i],
-                    "trajectory_mean": result["trajectory_mean"][i],
-                    "trajectory_std": result["trajectory_std"][i],
-                })
+                records.append(
+                    {
+                        site_col: site_id,
+                        cell_line_col: cell_line,
+                        "time_min": t,
+                        "velocity": result["velocity"][i],
+                        "velocity_std": result["velocity_std"][i],
+                        "trajectory_mean": result["trajectory_mean"][i],
+                        "trajectory_std": result["trajectory_std"][i],
+                    }
+                )
 
         return pd.DataFrame(records)
+
 
 # ------------------------------------------------------------------
 def run_bayesian_velocity(

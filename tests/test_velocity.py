@@ -78,6 +78,7 @@ def test_estimate_site_all_nan_values():
 # Network-prior hyperparameter tests
 # ---------------------------------------------------------------------------
 
+
 def _make_toy_network() -> KinaseSubstrateNetwork:
     """Build a small network where site_a has one kinase and site_b has none."""
     net = KinaseSubstrateNetwork()
@@ -102,7 +103,9 @@ def test_site_hyperparams_no_network_returns_defaults():
 def test_site_hyperparams_with_network_differ_between_sites():
     """With a toy network, connected vs. orphan sites get different signal_var."""
     net = _make_toy_network()
-    est = VelocityEstimator(length_scale=30.0, signal_var=1.0, network=net, prior_strength=1.0)
+    est = VelocityEstimator(
+        length_scale=30.0, signal_var=1.0, network=net, prior_strength=1.0
+    )
 
     # site_a has at least one kinase in the network, so its signal_var should stay
     # closer to the base value, while the orphan site_b should receive a larger

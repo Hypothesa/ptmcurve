@@ -1,0 +1,35 @@
+# Default owner
+* @bibymaths
+
+# CLI
+/src/phospho_velocity/cli/ @bibymaths
+
+# Core pipeline
+/src/phospho_velocity/pipeline.py @bibymaths
+
+# Config
+/src/phospho_velocity/config.py @bibymaths
+
+# Inference (GP models)
+/src/phospho_velocity/inference/ @bibymaths
+
+# IO layer
+/src/phospho_velocity/io/ @bibymaths
+
+# Model layer
+/src/phospho_velocity/model/ @bibymaths
+
+# Network logic
+/src/phospho_velocity/network/ @bibymaths
+
+# Preprocessing
+/src/phospho_velocity/preprocessing/ @bibymaths
+
+# Velocity computation
+/src/phospho_velocity/velocity/ @bibymaths
+
+# Plotting
+/src/phospho_velocity/plotting/ @bibymaths
+
+# Packaging / metadata
+/src/phospho_velocity.egg-info/ @bibymaths

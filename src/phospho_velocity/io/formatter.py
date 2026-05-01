@@ -172,7 +172,10 @@ def format_velocity_csv(
     # Reset both frames to the same default integer index before concatenating
     # so that rows align correctly regardless of velocity_df's original index.
     df_out = pd.concat(
-        [parsed[annotation_cols].reset_index(drop=True), velocity_df.reset_index(drop=True)],
+        [
+            parsed[annotation_cols].reset_index(drop=True),
+            velocity_df.reset_index(drop=True),
+        ],
         axis=1,
     )
     return df_out

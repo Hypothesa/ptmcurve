@@ -11,7 +11,7 @@ import re
 import pandas as pd
 import numpy as np
 
-INPUT  = "results/velocity_plot_core.csv"
+INPUT = "results/velocity_plot_core.csv"
 OUTPUT = "results/velocity_tidy.csv"
 
 # ---------------------------------------------------------------------------
@@ -28,7 +28,8 @@ df = df.dropna(subset=["time_min", "velocity", "site_id", "cell_line"])
 # ---------------------------------------------------------------------------
 # 2. Parse site_id → protein_id + phosphosite
 # ---------------------------------------------------------------------------
-SITE_RE = re.compile(r'^(.+)_([STY]\d+)$')
+SITE_RE = re.compile(r"^(.+)_([STY]\d+)$")
+
 
 def parse_site_id(site_id):
     m = SITE_RE.match(str(site_id).strip())
@@ -36,9 +37,10 @@ def parse_site_id(site_id):
         return m.group(1), m.group(2)
     return site_id, ""
 
+
 parsed = df["site_id"].apply(parse_site_id)
 df["protein_id_parsed"] = [x[0] for x in parsed]
-df["phosphosite"]       = [x[1] for x in parsed]
+df["phosphosite"] = [x[1] for x in parsed]
 
 # ---------------------------------------------------------------------------
 # 3. Filter: keep only clean Ensembl IDs
@@ -50,9 +52,9 @@ df["phosphosite"]       = [x[1] for x in parsed]
 before = len(df)
 
 df = df[
-    ~df["protein_id_parsed"].str.startswith("CON__")    # remove contaminants
-  & ~df["protein_id_parsed"].str.contains(":")          # remove map/mutation variants
-  & (df["phosphosite"] != "")                           # remove unparsed sites
+    ~df["protein_id_parsed"].str.startswith("CON__")  # remove contaminants
+    & ~df["protein_id_parsed"].str.contains(":")  # remove map/mutation variants
+    & (df["phosphosite"] != "")  # remove unparsed sites
 ]
 
 after = len(df)
@@ -63,24 +65,28 @@ print(f"Remaining: {after:,} rows")
 # 4. 2^velocity transform (log2 → linear)
 # ---------------------------------------------------------------------------
 ln2 = np.log(2.0)
-df["velocity_linear"]     = np.power(2.0, df["velocity"])
+df["velocity_linear"] = np.power(2.0, df["velocity"])
 df["velocity_std_linear"] = df["velocity_linear"] * ln2 * df["velocity_std"]
 
 # ---------------------------------------------------------------------------
 # 5. Select and rename final columns
 # ---------------------------------------------------------------------------
-out = df[[
-    "protein_id_parsed",
-    "phosphosite",
-    "cell_line",
-    "time_min",
-    "velocity_linear",
-    "velocity_std_linear"
-]].rename(columns={
-    "protein_id_parsed"  : "protein_id",
-    "velocity_linear"    : "velocity",
-    "velocity_std_linear": "velocity_std"
-})
+out = df[
+    [
+        "protein_id_parsed",
+        "phosphosite",
+        "cell_line",
+        "time_min",
+        "velocity_linear",
+        "velocity_std_linear",
+    ]
+].rename(
+    columns={
+        "protein_id_parsed": "protein_id",
+        "velocity_linear": "velocity",
+        "velocity_std_linear": "velocity_std",
+    }
+)
 
 # ---------------------------------------------------------------------------
 # 6. Save

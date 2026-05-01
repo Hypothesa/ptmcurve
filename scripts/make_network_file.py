@@ -16,15 +16,22 @@ from dask.diagnostics import ProgressBar
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(
         description="Convert NetPhorest output (millions of rows) "
-                    "to phospho-velocity kinase–substrate network using Dask."
+        "to phospho-velocity kinase–substrate network using Dask."
     )
     p.add_argument("-i", "--input", required=True, help="NetPhorest TSV file")
     p.add_argument("-o", "--output", required=True, help="Output network TSV file")
-    p.add_argument("--min-score", type=float, default=0.5,
-                  help="Minimum Posterior score to keep (default: 0.5)")
-    p.add_argument("--kinase-col", default="Classifier",
-                  choices=["Classifier", "Tree"],
-                  help="NetPhorest column to use as kinase name (default: Classifier)")
+    p.add_argument(
+        "--min-score",
+        type=float,
+        default=0.5,
+        help="Minimum Posterior score to keep (default: 0.5)",
+    )
+    p.add_argument(
+        "--kinase-col",
+        default="Classifier",
+        choices=["Classifier", "Tree"],
+        help="NetPhorest column to use as kinase name (default: Classifier)",
+    )
     return p.parse_args()
 
 
@@ -58,7 +65,7 @@ def extract_kinase_symbol(x: str) -> str:
 
 def main() -> None:
     args = parse_args()
-    in_path  = Path(args.input)
+    in_path = Path(args.input)
     out_path = Path(args.output)
 
     if not in_path.exists():
@@ -74,7 +81,7 @@ def main() -> None:
         sep="\t",
         usecols=usecols,
         blocksize="512MB",  # tune for your machine
-        dtype=str,          # keep as strings; cast later if needed
+        dtype=str,  # keep as strings; cast later if needed
         assume_missing=True,
     )
 
@@ -83,8 +90,12 @@ def main() -> None:
 
     # 3. Build substrate / site / kinase / score columns in parallel
     ddf = ddf.assign(
-        substrate=ddf["Name"].astype(str).str.split(".").str[0],        # ENSP000... → ENSP000...
-        site=ddf["Residue"].astype(str) + ddf["Position"].astype(str),  # S473, Y694, ...
+        substrate=ddf["Name"]
+        .astype(str)
+        .str.split(".")
+        .str[0],  # ENSP000... → ENSP000...
+        site=ddf["Residue"].astype(str)
+        + ddf["Position"].astype(str),  # S473, Y694, ...
         kinase=ddf[args.kinase_col].map_partitions(
             lambda s: s.apply(extract_kinase_symbol),
             meta=("kinase", "str"),

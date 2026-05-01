@@ -6,19 +6,25 @@ site_author: Abhinav Mishra
 
 theme:
   name: material
+  language: en
+  font:
+    text: Ubuntu           # The font for standard paragraph text
+    code: Fira Code        # The font for code blocks
   palette:
     # Palette toggle for light mode
-    - scheme: default
-      primary: indigo # Feel free to change this to your brand color
-      accent: indigo
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo # Change this to your brand color!
+      accent: deep purple
       toggle:
         icon: material/brightness-7
         name: Switch to dark mode
 
     # Palette toggle for dark mode
-    - scheme: slate
-      primary: indigo
-      accent: indigo
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: black
+      accent: deep purple
       toggle:
         icon: material/brightness-4
         name: Switch to light mode
@@ -33,10 +39,6 @@ theme:
   icon:
     repo: fontawesome/brands/github
 
-  font:
-    text: Roboto
-    code: Roboto Mono
-
 plugins:
   - search
   - mkdocstrings:
@@ -50,7 +52,9 @@ extra:
     - icon: fontawesome/brands/github
       link: https://github.com/bibymaths
 
-copyright: "© 2026 Abhinav Mishra"
+copyright: >
+  Copyright &copy; 2025 <a href="https://bibymaths.github.io">Abhinav Mishra</a>. 
+
 nav:
   - Home: index.md
   - Scientific Model: model.md

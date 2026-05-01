@@ -132,7 +132,13 @@ def _cmd_fit(args: argparse.Namespace) -> None:
 
 
 def _cmd_run(args: argparse.Namespace) -> None:
-    from ..config import PipelineConfig, PreprocessingConfig, ModelConfig, GenericInputSchema, load_config
+    from ..config import (
+        PipelineConfig,
+        PreprocessingConfig,
+        ModelConfig,
+        GenericInputSchema,
+        load_config,
+    )
     from ..pipeline import run_pipeline
 
     if args.config:
@@ -142,16 +148,19 @@ def _cmd_run(args: argparse.Namespace) -> None:
         schema_file = getattr(args, "schema_file", None)
         if schema_file:
             import tomllib  # Python 3.11+; fall back to tomli for older versions
+
             try:
                 with open(schema_file, "rb") as fh:
                     schema_data = tomllib.load(fh)
             except ImportError:
                 try:
                     import tomli  # type: ignore[import]
+
                     with open(schema_file, "rb") as fh:
                         schema_data = tomli.load(fh)
                 except ImportError:
                     import yaml  # fall back to YAML
+
                     with open(schema_file) as fh:
                         schema_data = yaml.safe_load(fh)
             schema = GenericInputSchema(**schema_data)

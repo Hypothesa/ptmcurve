@@ -25,6 +25,7 @@ _DUMMY_NETWORK = os.path.join(_DATA_DIR, "network_dummy.tsv")
 # Task B: MaxQuant dummy-file parsing
 # ---------------------------------------------------------------------------
 
+
 class TestMaxQuantDummyParsing:
     """Parse the dummy MaxQuant file and assert structural invariants."""
 
@@ -86,7 +87,10 @@ class TestMaxQuantDummyParsing:
 
     def test_at_least_two_timepoints_per_group(self, long_df):
         """After time assignment, every (site_id, cell_line) group must have ≥2 rows."""
-        from phospho_velocity.preprocessing.normalize import assign_time, DEFAULT_TIME_MAP
+        from phospho_velocity.preprocessing.normalize import (
+            assign_time,
+            DEFAULT_TIME_MAP,
+        )
 
         df = assign_time(long_df, DEFAULT_TIME_MAP)
         counts = df.groupby(["site_id", "cell_line"])["time_min"].count()
@@ -103,9 +107,7 @@ class TestMaxQuantDummyParsing:
             long_df["site_id"].str.startswith("ENSP00000263026:")
             & long_df["site_id"].str.endswith("_S74")
         ]
-        assert len(ensp_s) > 0, (
-            "Could not find the expected ENSP00000263026_S74 site"
-        )
+        assert len(ensp_s) > 0, "Could not find the expected ENSP00000263026_S74 site"
         for sid in ensp_s["site_id"].unique():
             assert ";" not in sid, f"Semicolons still in site_id: {sid!r}"
 
@@ -114,6 +116,7 @@ class TestMaxQuantDummyParsing:
 # Task C: CSV roundtrip integrity
 # ---------------------------------------------------------------------------
 
+
 class TestVelocityCSVIntegrity:
     """Write a velocity DataFrame containing commas in site_id, then read back."""
 
@@ -121,7 +124,10 @@ class TestVelocityCSVIntegrity:
     def velocity_df(self):
         """Build a small velocity-like DataFrame with complex site_ids."""
         from phospho_velocity.velocity.compute import VelocityEstimator
-        from phospho_velocity.preprocessing.normalize import assign_time, DEFAULT_TIME_MAP
+        from phospho_velocity.preprocessing.normalize import (
+            assign_time,
+            DEFAULT_TIME_MAP,
+        )
         from phospho_velocity.io.maxquant import parse_phosphosites
 
         long_df = parse_phosphosites(_DUMMY_MQ)
@@ -153,9 +159,7 @@ class TestVelocityCSVIntegrity:
 
     def test_csv_roundtrip_preserves_site_id(self, velocity_df):
         """Write to CSV and read back; site_id values must survive unchanged."""
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".csv", delete=False
-        ) as fh:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".csv", delete=False) as fh:
             tmp_path = fh.name
 
         try:
@@ -173,9 +177,7 @@ class TestVelocityCSVIntegrity:
 
     def test_csv_roundtrip_no_corrupt_cell_line(self, velocity_df):
         """After CSV roundtrip, cell_line must not contain annotation text."""
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".csv", delete=False
-        ) as fh:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".csv", delete=False) as fh:
             tmp_path = fh.name
 
         try:
@@ -190,9 +192,7 @@ class TestVelocityCSVIntegrity:
 
     def test_csv_roundtrip_consistent_column_count(self, velocity_df):
         """Every row in the CSV must have the same number of fields as the header."""
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".csv", delete=False
-        ) as fh:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".csv", delete=False) as fh:
             tmp_path = fh.name
 
         try:
@@ -207,16 +207,16 @@ class TestVelocityCSVIntegrity:
 
     def test_velocity_values_not_all_nan(self, velocity_df):
         """At least some (site_id, cell_line) groups must have non-NaN velocity."""
-        group_any_valid = (
-            velocity_df.groupby(["site_id", "cell_line"])["velocity"]
-            .apply(lambda x: x.notna().any())
-        )
+        group_any_valid = velocity_df.groupby(["site_id", "cell_line"])[
+            "velocity"
+        ].apply(lambda x: x.notna().any())
         assert group_any_valid.any(), "All velocity values are NaN"
 
 
 # ---------------------------------------------------------------------------
 # Task D: formatter splits site_id into annotation columns
 # ---------------------------------------------------------------------------
+
 
 class TestSiteIdFormatter:
     """Test the formatter helper that expands site_id into annotation columns."""
@@ -348,9 +348,7 @@ class TestSiteIdFormatter:
         )
         formatted = format_velocity_csv(vel_df)
 
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".csv", delete=False
-        ) as fh:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".csv", delete=False) as fh:
             tmp_path = fh.name
 
         try:

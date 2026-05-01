@@ -11,6 +11,7 @@ from phospho_velocity.network.kinase_substrate import KinaseSubstrateNetwork
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _write_tmp_tsv(tmp_path, content: str, filename: str = "network.tsv") -> str:
     """Write *content* to a temp TSV file and return its path as str."""
     p = tmp_path / filename
@@ -21,6 +22,7 @@ def _write_tmp_tsv(tmp_path, content: str, filename: str = "network.tsv") -> str
 # ---------------------------------------------------------------------------
 # Legacy format  (substrate_site column)
 # ---------------------------------------------------------------------------
+
 
 def test_load_legacy_format(tmp_path):
     """load_from_file accepts the legacy substrate_site column layout."""
@@ -43,6 +45,7 @@ def test_load_legacy_format(tmp_path):
 # ---------------------------------------------------------------------------
 # Current format  (substrate + site columns, produced by make_network_file.py)
 # ---------------------------------------------------------------------------
+
 
 def test_load_current_format(tmp_path):
     """load_from_file accepts the current substrate/site column layout."""
@@ -80,6 +83,7 @@ def test_load_current_format_score(tmp_path):
 # Missing / bad format
 # ---------------------------------------------------------------------------
 
+
 def test_load_missing_columns_raises(tmp_path):
     """load_from_file raises ValueError when required columns are absent."""
     tsv = _write_tmp_tsv(
@@ -96,6 +100,7 @@ def test_load_missing_columns_raises(tmp_path):
 # ---------------------------------------------------------------------------
 # regularization_prior consistency
 # ---------------------------------------------------------------------------
+
 
 def test_regularization_prior_after_current_format_load(tmp_path):
     """regularization_prior returns sensible weights after loading current format."""
