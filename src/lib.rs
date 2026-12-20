@@ -5,12 +5,14 @@
 pub mod bayes;
 pub mod bundle;
 pub mod data;
+pub mod design;
 pub mod error;
 pub mod gp;
 pub mod hyper;
+pub mod ingest;
 pub mod kernel;
 mod linalg;
-pub mod maxquant;
+pub mod sdrf;
 pub mod shapes;
 pub mod smooth;
 

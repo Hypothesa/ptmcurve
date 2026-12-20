@@ -12,6 +12,12 @@ pub enum Error {
     /// Input data failed validation.
     #[error("invalid input: {0}")]
     InvalidInput(String),
+    /// The input file's tool/format could not be identified unambiguously.
+    #[error("format detection: {0}")]
+    Detection(String),
+    /// The experimental design could not be resolved.
+    #[error("experimental design: {0}")]
+    Design(String),
     /// Hyperparameter optimisation failed.
     #[error("hyperparameter optimisation failed: {0}")]
     Optimisation(String),
