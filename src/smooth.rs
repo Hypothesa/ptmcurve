@@ -188,8 +188,8 @@ fn default_grid(ds: &Dataset) -> Vec<f64> {
 /// Smooth every series of a dataset.
 ///
 /// ```
-/// use phospho_velocity::data::*;
-/// use phospho_velocity::smooth::{smooth, SmoothOptions};
+/// use ptmcurve::data::*;
+/// use ptmcurve::smooth::{smooth, SmoothOptions};
 /// let meta = DatasetMeta { dataset_id: "toy".into(), time_unit: "min".into(),
 ///     value_type: ValueType::Log2Intensity, warp: Warp::Identity };
 /// let mut obs = vec![];

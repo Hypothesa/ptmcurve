@@ -3,9 +3,9 @@
 use std::io::Write;
 use std::path::PathBuf;
 
-use phospho_velocity::design;
-use phospho_velocity::ingest::{self, read};
 use proptest::prelude::*;
+use ptmcurve::design;
+use ptmcurve::ingest::{self, read};
 
 fn tmp(name: &str, content: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!(
@@ -122,7 +122,7 @@ fn design_from_names_table_and_errors() {
     let d = design::resolve(&ing.samples, &p, None).unwrap();
     assert_eq!(d.time_unit, "min");
     assert_eq!(d.get("A_60min_1").unwrap().time, 60.0);
-    let ds = ingest::to_dataset(&ing, &d, "t", phospho_velocity::data::Warp::Identity).unwrap();
+    let ds = ingest::to_dataset(&ing, &d, "t", ptmcurve::data::Warp::Identity).unwrap();
     assert_eq!(ds.observations.len(), 2);
 
     // replicate-only names → explicit request for a design table
@@ -163,7 +163,7 @@ fn design_table_tech_replicate_and_exclusions() {
             .iter()
             .any(|n| n.contains("A_60min_1") && n.contains("superseded"))
     );
-    let ds = ingest::to_dataset(&ing, &d, "t", phospho_velocity::data::Warp::Identity).unwrap();
+    let ds = ingest::to_dataset(&ing, &d, "t", ptmcurve::data::Warp::Identity).unwrap();
     assert_eq!(ds.observations.len(), 1);
     assert_eq!(ds.observations[0].tech_replicate.as_deref(), Some("e1"));
     let prov = ingest::input_provenance(&ing, &d);

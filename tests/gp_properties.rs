@@ -2,9 +2,9 @@
 //! velocity = derivative of the posterior mean, marginal-likelihood gradient,
 //! and the constant-mean (baseline) behaviour.
 
-use phospho_velocity::gp::{GpPosterior, Hyper, MeanModel, SeriesData, log_marginal_likelihood};
-use phospho_velocity::kernel::Matern52;
 use proptest::prelude::*;
+use ptmcurve::gp::{GpPosterior, Hyper, MeanModel, SeriesData, log_marginal_likelihood};
+use ptmcurve::kernel::Matern52;
 
 fn series_strategy() -> impl Strategy<Value = SeriesData> {
     (2usize..7).prop_flat_map(|n| {

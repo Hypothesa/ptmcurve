@@ -1,13 +1,13 @@
 //! Nested replicate noise: gradient, reduction to the independent model,
 //! recovery of the variance components, and the design-table plumbing.
 
-use phospho_velocity::data::*;
-use phospho_velocity::gp::{
+use proptest::prelude::*;
+use ptmcurve::data::*;
+use ptmcurve::gp::{
     GpPosterior, Hyper, MeanModel, ReplicateNoise, SeriesData, log_marginal_likelihood,
     log_marginal_likelihood_rep,
 };
-use phospho_velocity::hyper::{ReplicateLevels, fit_pooled, initial_guess};
-use proptest::prelude::*;
+use ptmcurve::hyper::{ReplicateLevels, fit_pooled, initial_guess};
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
 use rand_distr::StandardNormal;

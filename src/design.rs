@@ -309,7 +309,7 @@ fn rep_token(tok: &str) -> Option<String> {
 /// as a time, and a replicate index is never taken as a time.
 ///
 /// ```
-/// use phospho_velocity::design::infer_from_names;
+/// use ptmcurve::design::infer_from_names;
 /// let s: Vec<String> = ["EGF_0min_1", "EGF_15min_1", "EGF_60min_2"].iter().map(|s| s.to_string()).collect();
 /// let d = infer_from_names(&s).unwrap();
 /// assert_eq!(d.samples[1].time, 15.0);

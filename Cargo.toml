@@ -1,15 +1,16 @@
 [package]
-name = "phospho-velocity"
+name = "ptmcurve"
 version = "0.3.0"
 edition = "2024"
 rust-version = "1.89"
 license = "BSD-3-Clause"
 authors = ["Abhinav Mishra"]
-description = "Gaussian-process smoothing with honest uncertainty for sparse phosphoproteomics time series (2–6 time points), with velocity from the same posterior"
-repository = "https://github.com/bibymaths/phospho-velocity"
-documentation = "https://docs.rs/phospho-velocity"
+description = "Smooth curves with calibrated uncertainty for sparse PTM time series"
+repository = "https://github.com/bibymaths/ptmcurve"
+homepage = "https://github.com/bibymaths/ptmcurve"
+documentation = "https://docs.rs/ptmcurve"
 readme = "README.md"
-keywords = ["phosphoproteomics", "gaussian-process", "time-series", "proteomics", "bioinformatics"]
+keywords = ["proteomics", "ptm", "time-series", "gaussian-process", "phosphoproteomics"]
 categories = ["science", "mathematics", "command-line-utilities"]
 include = [
     "/src/**/*",
@@ -27,14 +28,14 @@ default = ["xlsx", "parquet"]
 xlsx = ["dep:calamine"]
 # Read .parquet inputs.
 parquet = ["dep:parquet", "dep:arrow-array", "dep:arrow-cast", "dep:arrow-schema"]
-# Command-line binary `phospho-velocity`.
+# Command-line binary `ptmcurve`.
 cli = ["dep:clap", "dep:tracing-subscriber"]
 # Full-Bayes hierarchical mode sampled with NUTS (nuts-rs).
 bayes = ["dep:nuts-rs"]
 
 [[bin]]
-name = "phospho-velocity"
-path = "src/bin/phospho-velocity.rs"
+name = "ptmcurve"
+path = "src/bin/ptmcurve.rs"
 required-features = ["cli"]
 
 [dependencies]

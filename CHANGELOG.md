@@ -1,5 +1,9 @@
 ## [unreleased]
 
+### 🏷️ Rename
+
+- Renamed from phospho-velocity to ptmcurve: crate, library (`ptmcurve`), binary and GitHub repository (bibymaths/ptmcurve). No change to the model or the output format.
+
 ### 🚀 Features
 
 - Implement production-grade phospho-velocity Python package

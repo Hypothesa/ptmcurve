@@ -8,8 +8,8 @@
 use std::path::PathBuf;
 
 use clap::Parser;
-use phospho_velocity::data::{Dataset, DatasetMeta, ValueType, Warp};
-use phospho_velocity::smooth::{SmoothOptions, smooth};
+use ptmcurve::data::{Dataset, DatasetMeta, ValueType, Warp};
+use ptmcurve::smooth::{SmoothOptions, smooth};
 
 #[derive(Parser)]
 struct Args {

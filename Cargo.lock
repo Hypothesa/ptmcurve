@@ -1573,35 +1573,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a"
 
 [[package]]
-name = "phospho-velocity"
-version = "0.3.0"
-dependencies = [
- "approx",
- "argmin",
- "argmin-math",
- "arrow-array",
- "arrow-cast",
- "arrow-schema",
- "calamine",
- "clap",
- "criterion",
- "csv",
- "faer",
- "nuts-rs",
- "parquet",
- "proptest",
- "rand 0.10.5",
- "rand_distr",
- "rayon",
- "serde",
- "serde_json",
- "sha2",
- "thiserror 2.0.21",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
 name = "pin-project-lite"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1692,6 +1663,35 @@ dependencies = [
  "rusty-fork",
  "tempfile",
  "unarray",
+]
+
+[[package]]
+name = "ptmcurve"
+version = "0.3.0"
+dependencies = [
+ "approx",
+ "argmin",
+ "argmin-math",
+ "arrow-array",
+ "arrow-cast",
+ "arrow-schema",
+ "calamine",
+ "clap",
+ "criterion",
+ "csv",
+ "faer",
+ "nuts-rs",
+ "parquet",
+ "proptest",
+ "rand 0.10.5",
+ "rand_distr",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.21",
+ "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]

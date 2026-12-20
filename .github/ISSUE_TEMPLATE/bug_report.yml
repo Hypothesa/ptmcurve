@@ -19,12 +19,12 @@ body:
   - type: textarea
     id: output
     attributes:
-      label: Output of `phospho-velocity inspect <file>` and the error message
+      label: Output of `ptmcurve inspect <file>` and the error message
       render: text
   - type: input
     id: version
     attributes:
-      label: phospho-velocity version (`phospho-velocity --version` or Cargo.lock)
+      label: ptmcurve version (`ptmcurve --version` or Cargo.lock)
     validations:
       required: true
   - type: input

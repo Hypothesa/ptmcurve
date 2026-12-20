@@ -1,15 +1,16 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below, and the methods you rely on (listed under references)."
-title: "phospho-velocity"
-abstract: "Gaussian-process smoothing with honest uncertainty, and posterior velocities, for sparse phosphoproteomics time series; reads the output of common proteomics software directly."
+title: "ptmcurve"
+abstract: "Smooth curves with calibrated uncertainty for sparse PTM time series (2-3 time points per site), by Gaussian-process smoothing; time derivatives (velocities) come from the same posterior."
 type: software
 version: "0.3.0"
 authors:
   - family-names: "Mishra"
     given-names: "Abhinav"
     orcid: "https://orcid.org/0009-0005-3179-7408"
-repository-code: "https://github.com/bibymaths/phospho-velocity"
+repository-code: "https://github.com/bibymaths/ptmcurve"
 keywords:
+  - post-translational-modifications
   - phosphoproteomics
   - gaussian-processes
   - time-series

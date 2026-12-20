@@ -25,7 +25,7 @@ const SQRT5: f64 = 2.236_067_977_499_79;
 /// Matérn 5/2 kernel with length-scale \\(\ell\\) and signal variance \\(\sigma_f^2\\).
 ///
 /// ```
-/// use phospho_velocity::kernel::Matern52;
+/// use ptmcurve::kernel::Matern52;
 /// let k = Matern52::new(10.0, 2.0);
 /// assert_eq!(k.k(0.0), 2.0);
 /// // ∂k/∂t vanishes at zero lag

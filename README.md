@@ -1,38 +1,44 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/bibymaths/phospho-velocity/main/docs/assets/logo.png" alt="phospho-velocity logo" width="200" />
+  <img src="https://raw.githubusercontent.com/bibymaths/ptmcurve/main/docs/assets/logo.png" alt="ptmcurve logo" width="200" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/bibymaths/phospho-velocity/actions/workflows/ci.yml"><img src="https://github.com/bibymaths/phospho-velocity/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/bibymaths/ptmcurve/actions/workflows/ci.yml"><img src="https://github.com/bibymaths/ptmcurve/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/rust-1.89%2B-orange" alt="MSRV 1.89">
   <img src="https://img.shields.io/badge/license-BSD--3--Clause-blue" alt="BSD-3-Clause">
 </p>
 
-# phospho-velocity
+# ptmcurve
 
-Smooth curves with honest uncertainty for **sparse phosphoproteomics time
-series**, typically 2–3 time points per site.
+Smooth curves with calibrated uncertainty for **sparse PTM time series**:
+2–3 time points per site is the case it is built for.
 
-For every (site, condition) series, `phospho-velocity` fits a Gaussian
-process with a Matérn 5/2 kernel and reports four things on a time grid:
-- the posterior mean and SD;
+Formerly phospho-velocity.
+
+For every (site, condition) series, `ptmcurve` fits a Gaussian process with
+a Matérn 5/2 kernel and reports, on a time grid:
+- the curve: posterior mean and SD, with flags saying where an estimate
+  rests on data and where on the prior;
 - optionally, the full covariance and sample curves;
-- the velocity (df/dt) from the same posterior;
-- flags saying where an estimate rests on data and where on the prior.
+- as a by-product, the time derivative (velocity) from the same posterior.
 
-It reads the quantified output of common proteomics software directly; you
-supply only the experimental design.
+The model knows nothing specific to phosphorylation: it works for any PTM
+site time series (phosphorylation, acetylation, ubiquitination, …) given
+as a long table (`site_id, condition, replicate, time, value[, sigma]`,
+passed to `ptmcurve smooth --input` with `--value-type` and `--time-unit`).
+The automatic file readers below currently recognise phospho site reports
+only; with them you supply only the experimental design.
 
 > **Status:** pre-release (0.3.0, not yet on crates.io). The Python package
 > (≤ 0.2) is replaced by this Rust crate. See
-> [deviations](https://docs.rs/phospho-velocity/latest/phospho_velocity/guide/deviations/index.html)
+> [deviations](https://docs.rs/ptmcurve/latest/ptmcurve/guide/deviations/index.html)
 > for what changed and which bugs were fixed.
 
 ## What it does and doesn't do
 
-* ✅ Reads MaxQuant, FragPipe, Spectronaut, DIA-NN, Proteome Discoverer,
-  PEAKS, Skyline and mzTab output. The tool and its version are detected
-  from the columns, with no configuration.
+* ✅ Reads phospho site reports from MaxQuant, FragPipe, Spectronaut, DIA-NN,
+  Proteome Discoverer, PEAKS, Skyline and mzTab output. The tool and its
+  version are detected from the columns, with no configuration.
 * ✅ Fits hyperparameters across all series: pooled empirical Bayes by
   default, or hierarchical full Bayes with NUTS (feature `bayes`).
 * ✅ Never imputes or silently drops observations. Missing values stay
@@ -46,9 +52,9 @@ supply only the experimental design.
 ## Install
 
 ```sh
-cargo install --git https://github.com/bibymaths/phospho-velocity --features cli
+cargo install --git https://github.com/bibymaths/ptmcurve --features cli
 # with the hierarchical NUTS mode:
-cargo install --git https://github.com/bibymaths/phospho-velocity --features cli,bayes
+cargo install --git https://github.com/bibymaths/ptmcurve --features cli,bayes
 ```
 
 Pure Rust, with no C or LAPACK dependencies.
@@ -58,15 +64,15 @@ Pure Rust, with no C or LAPACK dependencies.
 ```sh
 # What is in this file? Prints the tool, version variant, sites, samples,
 # rows dropped and why, and the design (or what is missing).
-phospho-velocity inspect "Phospho (STY)Sites.txt"
+ptmcurve inspect "Phospho (STY)Sites.txt"
 
 # Smooth it. The design comes from --design, an *.sdrf.tsv next to the input,
 # or unambiguous sample names (e.g. EGF_15min_1); otherwise you are asked
 # for a table.
-phospho-velocity smooth --input "Phospho (STY)Sites.txt" --design design.csv --out results/
+ptmcurve smooth --input "Phospho (STY)Sites.txt" --design design.csv --out results/
 
 # The canonical long table only:
-phospho-velocity convert report.parquet --out canonical.csv
+ptmcurve convert report.parquet --out canonical.csv
 ```
 
 A minimal design table:
@@ -86,7 +92,7 @@ Useful `smooth` options:
 - `--shapes`: add a parametric comparison;
 - `--hierarchical`: use the NUTS mode.
 
-Run `phospho-velocity smooth --help` for the full list.
+Run `ptmcurve smooth --help` for the full list.
 
 ### Output (`--out` directory)
 
@@ -101,7 +107,7 @@ Run `phospho-velocity smooth --help` for the full list.
 ### As a library
 
 ```rust,no_run
-use phospho_velocity::{bundle, data::Warp, design, ingest, smooth};
+use ptmcurve::{bundle, data::Warp, design, ingest, smooth};
 use std::path::Path;
 
 let path = Path::new("combined_site_STY_79.9663.tsv");
@@ -110,7 +116,7 @@ let design = design::resolve(&ing.samples, path, Some(Path::new("design.csv")))?
 let ds = ingest::to_dataset(&ing, &design, "my-dataset", Warp::Identity)?;
 let res = smooth::smooth(&ds, &smooth::SmoothOptions::default())?;
 bundle::write_bundle("out", &ds, &res)?;
-# Ok::<(), phospho_velocity::Error>(())
+# Ok::<(), ptmcurve::Error>(())
 ```
 
 ## Supported input
@@ -131,17 +137,17 @@ these real fixtures contain no phosphopeptides; see
 [`tests/fixtures/real/README.md`](tests/fixtures/real/README.md) for
 exactly what was tested on what. If your file is not recognised, the error
 names the closest formats and the columns that did not match. Please
-[open an issue](https://github.com/bibymaths/phospho-velocity/issues/new/choose)
+[open an issue](https://github.com/bibymaths/ptmcurve/issues/new/choose)
 with the header line.
 
 ## Documentation
 
 * API and model: `cargo doc --open --all-features`, or docs.rs once released.
   The guide pages cover
-  [model](https://docs.rs/phospho-velocity/latest/phospho_velocity/guide/model/index.html),
-  [limitations](https://docs.rs/phospho-velocity/latest/phospho_velocity/guide/limitations/index.html)
+  [model](https://docs.rs/ptmcurve/latest/ptmcurve/guide/model/index.html),
+  [limitations](https://docs.rs/ptmcurve/latest/ptmcurve/guide/limitations/index.html)
   and
-  [deviations from the Python package](https://docs.rs/phospho-velocity/latest/phospho_velocity/guide/deviations/index.html).
+  [deviations from the Python package](https://docs.rs/ptmcurve/latest/ptmcurve/guide/deviations/index.html).
 * [CONTRIBUTING.md](CONTRIBUTING.md), including how to add a new tool or
   version.
 * [CHANGELOG.md](CHANGELOG.md)

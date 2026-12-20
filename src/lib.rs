@@ -1,19 +1,25 @@
-//! Smooth curves with honest uncertainty for sparse phosphoproteomics time series.
+//! Smooth curves with calibrated uncertainty for sparse PTM time series.
 //!
-//! Phosphoproteomics time courses usually have 2–3 time points per site.
-//! `phospho-velocity` fits a Gaussian process to each (site, condition)
-//! series. It reports the posterior mean, SD, full covariance and sample
-//! curves on a time grid, and the time derivative (velocity) from the same
-//! posterior. It never imputes, drops or alters observations silently, and
-//! it says where an estimate rests on data and where on the prior.
+//! PTM time courses usually have 2–3 time points per site. `ptmcurve` fits
+//! a Gaussian process to each (site, condition) series and reports the
+//! curve: posterior mean and SD on a time grid, optionally the full
+//! covariance and sample curves, and flags saying where an estimate rests
+//! on data and where on the prior. The time derivative (velocity) comes from
+//! the same posterior, as a by-product. It never imputes, drops or alters
+//! observations silently.
+//!
+//! Nothing in the model is specific to phosphorylation: any PTM site time
+//! series works, given as the canonical long table
+//! ([`data::Dataset::read_table`]). The automatic readers in [`ingest`]
+//! currently recognise phospho site reports.
 //!
 //! # Quick start
 //!
 //! ```no_run
-//! use phospho_velocity::{bundle, data::Warp, design, ingest, smooth};
+//! use ptmcurve::{bundle, data::Warp, design, ingest, smooth};
 //! use std::path::Path;
 //!
-//! # fn main() -> phospho_velocity::Result<()> {
+//! # fn main() -> ptmcurve::Result<()> {
 //! let path = Path::new("Phospho (STY)Sites.txt");
 //! // 1. Detect the tool and read the canonical table (no configuration).
 //! let ing = ingest::read(path)?;
@@ -28,7 +34,7 @@
 //! # Ok(()) }
 //! ```
 //!
-//! The same pipeline is available as the `phospho-velocity` command (feature
+//! The same pipeline is available as the `ptmcurve` command (feature
 //! `cli`): `inspect`, `convert` and `smooth`.
 //!
 //! # Guide
@@ -44,7 +50,7 @@
 //! | `xlsx` | yes | reading `.xlsx` / `.xls` / `.ods` (calamine) |
 //! | `parquet` | yes | reading `.parquet` (arrow / parquet, pure Rust) |
 //! | `bayes` | no | hierarchical full-Bayes mode, NUTS via `nuts-rs` (module `bayes`) |
-//! | `cli` | no | the `phospho-velocity` binary (clap) |
+//! | `cli` | no | the `ptmcurve` binary (clap) |
 #![deny(missing_docs)]
 #![deny(rustdoc::broken_intra_doc_links)]
 

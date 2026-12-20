@@ -3,17 +3,17 @@
 use std::path::{Path, PathBuf};
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use phospho_velocity::data::{Dataset, DatasetMeta, ValueType, Warp};
-use phospho_velocity::gp::{Hyper, MeanModel};
-use phospho_velocity::smooth::{HyperMode, SmoothOptions, smooth};
-use phospho_velocity::{design, ingest};
+use ptmcurve::data::{Dataset, DatasetMeta, ValueType, Warp};
+use ptmcurve::gp::{Hyper, MeanModel};
+use ptmcurve::smooth::{HyperMode, SmoothOptions, smooth};
+use ptmcurve::{design, ingest};
 
 type BoxResult<T> = Result<T, Box<dyn std::error::Error>>;
 
 #[derive(Parser)]
 #[command(
     version,
-    about = "Smooth sparse phosphoproteomics time series with honest uncertainty"
+    about = "Smooth curves with calibrated uncertainty for sparse PTM time series"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -132,21 +132,19 @@ fn hierarchical_mode(
     keep_draws: usize,
     seed: u64,
 ) -> BoxResult<HyperMode> {
-    Ok(HyperMode::Hierarchical(
-        phospho_velocity::bayes::BayesOptions {
-            num_tune,
-            num_draws,
-            num_chains,
-            keep_draws,
-            seed,
-            ..Default::default()
-        },
-    ))
+    Ok(HyperMode::Hierarchical(ptmcurve::bayes::BayesOptions {
+        num_tune,
+        num_draws,
+        num_chains,
+        keep_draws,
+        seed,
+        ..Default::default()
+    }))
 }
 
 #[cfg(not(feature = "bayes"))]
 fn hierarchical_mode(_: u64, _: u64, _: u64, _: usize, _: u64) -> BoxResult<HyperMode> {
-    Err("--hierarchical needs phospho-velocity built with the `bayes` feature".into())
+    Err("--hierarchical needs ptmcurve built with the `bayes` feature".into())
 }
 
 fn is_plain_long_table(path: &Path) -> BoxResult<bool> {
@@ -289,7 +287,7 @@ fn run() -> BoxResult<()> {
                 ..Default::default()
             };
             let res = smooth(&ds, &opts)?;
-            phospho_velocity::bundle::write_bundle_with_input(&out, &ds, &res, Some(&input_prov))?;
+            ptmcurve::bundle::write_bundle_with_input(&out, &ds, &res, Some(&input_prov))?;
             tracing::info!(
                 series = res.series.len(),
                 not_smoothable = res.series.iter().filter(|s| s.not_smoothable).count(),

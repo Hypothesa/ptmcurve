@@ -1,5 +1,5 @@
 //! Convert author-processed tables that are not exports of a supported tool
-//! into the phospho-velocity long table (`site_id, condition, replicate,
+//! into the ptmcurve long table (`site_id, condition, replicate,
 //! time, value`). Nothing is filtered, imputed or rescaled beyond what is
 //! stated per subcommand; every input row is written.
 
@@ -305,7 +305,7 @@ fn protnorm(
     out: &PathBuf,
     log: &PathBuf,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let ing = phospho_velocity::ingest::read(sites)?;
+    let ing = ptmcurve::ingest::read(sites)?;
     let sd = design_keys(site_design)?;
     let pd = design_keys(proteome_design)?;
     // sample key → proteome sample

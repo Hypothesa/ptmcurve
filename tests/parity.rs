@@ -4,8 +4,8 @@
 //! Tolerances: ≤1e-10 relative for kernel values, ≤1e-8 for posterior means
 //! and variances (absolute floor for values near zero).
 
-use phospho_velocity::gp::{GpPosterior, Hyper, MeanModel, SeriesData};
-use phospho_velocity::kernel::Matern52;
+use ptmcurve::gp::{GpPosterior, Hyper, MeanModel, SeriesData};
+use ptmcurve::kernel::Matern52;
 use serde_json::Value;
 
 fn fixtures() -> Value {

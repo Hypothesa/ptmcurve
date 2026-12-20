@@ -23,11 +23,11 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use clap::Parser;
-use phospho_velocity::data::{Dataset, DatasetMeta, Observation, ValueType, Warp};
-use phospho_velocity::gp::{GpPosterior, MeanModel, ReplicateNoise};
-use phospho_velocity::hyper::{fit_pooled, initial_guess};
-use phospho_velocity::{design, ingest};
-use pv_bench::{combinations, linear, pchip};
+use ptmcurve::data::{Dataset, DatasetMeta, Observation, ValueType, Warp};
+use ptmcurve::gp::{GpPosterior, MeanModel, ReplicateNoise};
+use ptmcurve::hyper::{fit_pooled, initial_guess};
+use ptmcurve::{design, ingest};
+use ptmcurve_bench::{combinations, linear, pchip};
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;

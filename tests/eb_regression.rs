@@ -6,8 +6,8 @@
 //! different optima depending on its path; the fit now uses several starts
 //! ([`START_FACTORS`]) and keeps the best converged one.
 
-use phospho_velocity::gp::{MeanModel, SeriesData};
-use phospho_velocity::hyper::{GRAD_TOL, START_FACTORS, fit_pooled, initial_guess};
+use ptmcurve::gp::{MeanModel, SeriesData};
+use ptmcurve::hyper::{GRAD_TOL, START_FACTORS, fit_pooled, initial_guess};
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
 use rand_distr::StandardNormal;
@@ -86,7 +86,7 @@ fn capped_fold_changes_never_return_the_starting_values() {
 #[test]
 #[ignore = "needs the Turewicz et al. 2025 Source Data (CC BY-NC-ND, not vendored)"]
 fn insulin_series_that_triggered_the_bug() {
-    use phospho_velocity::data::{Dataset, DatasetMeta, ValueType, Warp};
+    use ptmcurve::data::{Dataset, DatasetMeta, ValueType, Warp};
     let path = std::env::var("PV_PXD043599_LONG").expect("set PV_PXD043599_LONG");
     let mut ds = Dataset::read_table(
         path,

@@ -1,6 +1,6 @@
 //! Detection and normalisation on real exports (see tests/fixtures/real/README.md).
 
-use phospho_velocity::ingest::{self, read};
+use ptmcurve::ingest::{self, read};
 
 fn fx(p: &str) -> String {
     format!("{}/tests/fixtures/real/{p}", env!("CARGO_MANIFEST_DIR"))

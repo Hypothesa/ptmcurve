@@ -1,8 +1,8 @@
 //! End-to-end tests of the smoothing driver on synthetic data.
 
-use phospho_velocity::data::*;
-use phospho_velocity::gp::{Hyper, MeanModel};
-use phospho_velocity::smooth::{HyperMode, SmoothOptions, smooth};
+use ptmcurve::data::*;
+use ptmcurve::gp::{Hyper, MeanModel};
+use ptmcurve::smooth::{HyperMode, SmoothOptions, smooth};
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
 use rand_distr::StandardNormal;
@@ -209,7 +209,7 @@ fn bundle_round_trip() {
     let res = smooth(&ds, &opts).unwrap();
     let dir = std::env::temp_dir().join(format!("pv-bundle-{}", std::process::id()));
     let input = serde_json::json!({"source": {"tool": "test", "sha256": "abc"}});
-    phospho_velocity::bundle::write_bundle_with_input(&dir, &ds, &res, Some(&input)).unwrap();
+    ptmcurve::bundle::write_bundle_with_input(&dir, &ds, &res, Some(&input)).unwrap();
     for f in [
         "curves.csv",
         "series.csv",
@@ -239,7 +239,7 @@ fn bundle_round_trip() {
 #[cfg(feature = "bayes")]
 #[test]
 fn hierarchical_mode_runs_converges_and_widens_bands() {
-    use phospho_velocity::bayes::BayesOptions;
+    use ptmcurve::bayes::BayesOptions;
     let truth = Hyper {
         length_scale: 20.0,
         signal_var: 1.0,

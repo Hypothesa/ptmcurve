@@ -38,7 +38,7 @@ use crate::smooth::{SmoothOptions, SmoothResult};
 /// Contents of `metadata.json`.
 #[derive(Debug, Serialize)]
 pub struct Provenance<'a> {
-    /// Always `"phospho-velocity"`.
+    /// Always `"ptmcurve"`.
     pub package: &'static str,
     /// Crate version that wrote the bundle.
     pub version: &'static str,

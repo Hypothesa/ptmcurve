@@ -268,7 +268,7 @@ impl GpPosterior {
     /// Condition the GP on one series.
     ///
     /// ```
-    /// use phospho_velocity::gp::{GpPosterior, Hyper, MeanModel, SeriesData};
+    /// use ptmcurve::gp::{GpPosterior, Hyper, MeanModel, SeriesData};
     /// let s = SeriesData { u: vec![0.0, 15.0, 60.0], y: vec![20.0, 21.0, 20.5], obs_var: vec![0.0; 3], ..Default::default() };
     /// let h = Hyper { length_scale: 20.0, signal_var: 1.0, noise_var: 0.05 };
     /// let post = GpPosterior::fit(&s, h, MeanModel::Constant).unwrap();

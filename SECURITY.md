@@ -8,7 +8,7 @@ Only the latest released version gets fixes.
 
 Please **do not open a public issue**. Use GitHub's private vulnerability
 reporting instead: *Security* tab of
-[bibymaths/phospho-velocity](https://github.com/bibymaths/phospho-velocity) →
+[bibymaths/ptmcurve](https://github.com/bibymaths/ptmcurve) →
 *Report a vulnerability*. Include the version, the input that triggers the
 problem (or a minimal synthetic one), and what happens.
 
@@ -17,7 +17,7 @@ advisory is published, credited to you unless you prefer otherwise.
 
 ## Scope
 
-`phospho-velocity` reads files produced by other software. Relevant problems
+`ptmcurve` reads files produced by other software. Relevant problems
 include crashes, unbounded memory or time on malformed input (tsv, csv,
 xlsx, parquet, mzTab), and any path where a malformed file could make the
 program write outside the requested output directory. Dependencies are

@@ -1,6 +1,6 @@
 //! Error type for the crate.
 
-/// Errors returned by `phospho-velocity`.
+/// Errors returned by `ptmcurve`.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     /// A covariance matrix was not positive definite, even after jitter.
