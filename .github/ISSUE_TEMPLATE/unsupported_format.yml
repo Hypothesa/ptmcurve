@@ -1,0 +1,41 @@
+name: File not recognised / new tool version
+description: Your proteomics software's output is not detected, or is read wrongly
+labels: [ingest]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Support for a tool or version is added as a normaliser plus a real example file (see CONTRIBUTING.md).
+        The most useful thing you can give is the **exact header line** and, if you can share it, a small real export.
+  - type: input
+    id: tool
+    attributes:
+      label: Tool, version and export type
+      placeholder: "e.g. DIA-NN 2.2.0, report.parquet; Spectronaut 19, PTM site report (Run Pivot)"
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: Error from `phospho-velocity inspect <file>`
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: header
+    attributes:
+      label: Header line (column names), unchanged
+      description: Copy it from the file in a text editor, not from Excel or a dataframe (they rename columns).
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: rows
+    attributes:
+      label: Two or three data rows (optional; redact if needed)
+      render: text
+  - type: dropdown
+    id: share
+    attributes:
+      label: Can you share a small real export under an open licence (CC0, CC-BY, MIT, …)?
+      options: ["Yes", "No", "Not sure"]
