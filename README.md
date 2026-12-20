@@ -1,11 +1,19 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/bibymaths/ptmcurve/main/docs/assets/logo.png" alt="ptmcurve logo" width="200" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bibymaths/ptmcurve/main/docs/assets/brand/wordmark-dark.svg">
+    <img alt="ptmcurve: curves with uncertainty for sparse PTM time series" src="https://raw.githubusercontent.com/bibymaths/ptmcurve/main/docs/assets/brand/wordmark-light.svg" width="580">
+  </picture>
 </p>
 
 <p align="center">
-  <a href="https://github.com/bibymaths/ptmcurve/actions/workflows/ci.yml"><img src="https://github.com/bibymaths/ptmcurve/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/rust-1.89%2B-orange" alt="MSRV 1.89">
-  <img src="https://img.shields.io/badge/license-BSD--3--Clause-blue" alt="BSD-3-Clause">
+  <a href="https://github.com/bibymaths/ptmcurve/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/bibymaths/ptmcurve?sort=semver&color=1f2a44"></a>
+  <a href="https://github.com/bibymaths/ptmcurve/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/bibymaths/ptmcurve/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://bibymaths.github.io/ptmcurve/"><img alt="Documentation" src="https://github.com/bibymaths/ptmcurve/actions/workflows/deploy-docs.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/bibymaths/ptmcurve/blob/main/LICENSE"><img alt="License: BSD-3-Clause" src="https://img.shields.io/badge/license-BSD--3--Clause-c4692f"></a>
+  <br>
+  <a href="https://www.rust-lang.org/"><img alt="Rust 1.89+" src="https://img.shields.io/badge/rust-1.89%2B-3a8fd6"></a>
+  <a href="https://bibymaths.github.io/ptmcurve/gallery/"><img alt="Live examples" src="https://img.shields.io/badge/examples-live%20gallery-2ec4b6"></a>
+  <a href="https://bibymaths.github.io/ptmcurve/api/ptmcurve/"><img alt="API docs" src="https://img.shields.io/badge/docs-bibymaths.github.io%2Fptmcurve-1f2a44"></a>
 </p>
 
 # ptmcurve
@@ -37,7 +45,7 @@ reports; with them you supply only the experimental design.
 
 > **Status:** 0.3.0, the first release of the Rust crate. It replaces the
 > Python package (≤ 0.2). See
-> [deviations](https://docs.rs/ptmcurve/latest/ptmcurve/guide/deviations/index.html)
+> [deviations](https://bibymaths.github.io/ptmcurve/api/ptmcurve/guide/deviations/index.html)
 > for what changed and which bugs were fixed.
 
 ## See it on real data
@@ -80,7 +88,7 @@ download one and open it in a browser, with no network needed.
 
 Validated on five public time courses and on synthetic data with known
 true curves
-([validation guide](https://docs.rs/ptmcurve/latest/ptmcurve/guide/validation/index.html),
+([validation guide](https://bibymaths.github.io/ptmcurve/api/ptmcurve/guide/validation/index.html),
 [`benchmarks/`](benchmarks/)):
 
 - **Real data, held-out time points:**
@@ -101,15 +109,15 @@ true curves
   - `ptmcurve smooth` warns in this case.
 
 Read the
-[limitations](https://docs.rs/ptmcurve/latest/ptmcurve/guide/limitations/index.html)
+[limitations](https://bibymaths.github.io/ptmcurve/api/ptmcurve/guide/limitations/index.html)
 before interpreting curves from sparse data.
 
 ## Install
 
 ```sh
-cargo install --git https://github.com/bibymaths/ptmcurve --features cli
+cargo install --git https://github.com/bibymaths/ptmcurve --tag v0.3.0 --features cli
 # with the hierarchical NUTS mode:
-cargo install --git https://github.com/bibymaths/ptmcurve --features cli,bayes
+cargo install --git https://github.com/bibymaths/ptmcurve --tag v0.3.0 --features cli,bayes
 ```
 
 Pure Rust, with no C or LAPACK dependencies. The library and the command
@@ -233,13 +241,13 @@ with the header line.
 
 ## Documentation
 
-* API and model: `cargo doc --open --all-features`, or docs.rs once released.
-  The guide pages cover
-  [model](https://docs.rs/ptmcurve/latest/ptmcurve/guide/model/index.html),
-  [limitations](https://docs.rs/ptmcurve/latest/ptmcurve/guide/limitations/index.html),
-  [validation](https://docs.rs/ptmcurve/latest/ptmcurve/guide/validation/index.html)
+* [Documentation site](https://bibymaths.github.io/ptmcurve/): API reference,
+  live examples and the guide pages on
+  [model](https://bibymaths.github.io/ptmcurve/api/ptmcurve/guide/model/index.html),
+  [limitations](https://bibymaths.github.io/ptmcurve/api/ptmcurve/guide/limitations/index.html),
+  [validation](https://bibymaths.github.io/ptmcurve/api/ptmcurve/guide/validation/index.html)
   and
-  [deviations from the Python package](https://docs.rs/ptmcurve/latest/ptmcurve/guide/deviations/index.html).
+  [deviations from the Python package](https://bibymaths.github.io/ptmcurve/api/ptmcurve/guide/deviations/index.html).
 * Benchmarks: [`benchmarks/`](benchmarks/), with
   [results](benchmarks/reports/RESULTS.md), the
   [synthetic study](benchmarks/reports/SYNTHETIC.md) and

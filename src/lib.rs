@@ -58,6 +58,10 @@
 //! | `parquet` | yes | reading `.parquet` (arrow / parquet, pure Rust) |
 //! | `bayes` | no | hierarchical full-Bayes mode, NUTS via `nuts-rs` (module `bayes`) |
 //! | `cli` | no | the `ptmcurve` binary (clap, tracing-subscriber, indicatif) |
+#![doc(
+    html_logo_url = "https://raw.githubusercontent.com/bibymaths/ptmcurve/main/docs/assets/brand/logo.svg",
+    html_favicon_url = "https://raw.githubusercontent.com/bibymaths/ptmcurve/main/docs/assets/brand/favicon.svg"
+)]
 #![deny(missing_docs)]
 #![deny(rustdoc::broken_intra_doc_links)]
 

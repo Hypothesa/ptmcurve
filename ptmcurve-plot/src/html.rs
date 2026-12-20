@@ -57,6 +57,11 @@ pub fn write(view: &View, svg: &str, wasm: Option<&[u8]>, out: &Path) -> BoxResu
     let js = include_str!("../assets/viewer.js");
     let wasm = wasm.map(base64).unwrap_or_default();
     let title = esc(view.title);
+    // The ptmcurve favicon (docs/assets/brand, made by tools/build_brand.py), inline.
+    let icon = format!(
+        "data:image/svg+xml;base64,{}",
+        base64(include_str!("../../docs/assets/brand/favicon.svg").as_bytes())
+    );
     let knob = if wasm.is_empty() {
         String::new()
     } else {
@@ -66,7 +71,7 @@ pub fn write(view: &View, svg: &str, wasm: Option<&[u8]>, out: &Path) -> BoxResu
     };
     let page = format!(
         r#"<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>{title}</title>
+<html lang="en"><head><meta charset="utf-8"><link rel="icon" href="{icon}"><title>{title}</title>
 <style>body{{font:13px sans-serif;margin:16px}} #wrap{{position:relative;display:inline-block}}
 #tip{{position:absolute;pointer-events:none;background:#fff;border:1px solid #888;padding:4px 6px;font:12px monospace;white-space:pre;display:none}}
 label{{margin-right:12px}} #ell{{width:320px;vertical-align:middle}} #knob{{margin:8px 0}} #profnote{{color:#555;max-width:720px}}</style></head><body>
