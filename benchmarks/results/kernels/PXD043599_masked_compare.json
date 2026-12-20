@@ -1,0 +1,497 @@
+{
+  "bootstrap": {
+    "caveat": "series of one protein are not independent: intervals are optimistic",
+    "resamples": 2000,
+    "seed": 20261220,
+    "unit": "series (site, condition); paired across variants"
+  },
+  "coverage_assessable": false,
+  "dataset": "PXD043599_masked",
+  "groups": [
+    {
+      "group": "k=2",
+      "n_series": 12217,
+      "variants": [
+        {
+          "coverage50": null,
+          "coverage90": null,
+          "mean_width90": [
+            1.0516751628258443,
+            0.00013753672553158368
+          ],
+          "rmse": [
+            0.5607304652086522,
+            0.006785936599662111
+          ],
+          "series_left_out": 0,
+          "variant": "matern52 ml",
+          "vs_reference": {
+            "abs_cov50_error": null,
+            "abs_cov90_error": null,
+            "rmse": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "coverage50": null,
+          "coverage90": null,
+          "mean_width90": [
+            1.0837032779383162,
+            0.00011987415156126043
+          ],
+          "rmse": [
+            0.5595596229605566,
+            0.006744938863552286
+          ],
+          "series_left_out": 0,
+          "variant": "matern32 ml",
+          "vs_reference": {
+            "abs_cov50_error": null,
+            "abs_cov90_error": null,
+            "rmse": [
+              -0.0011708422480956049,
+              -0.0012981489257606338,
+              -0.0010484544935033258
+            ]
+          }
+        },
+        {
+          "coverage50": null,
+          "coverage90": null,
+          "mean_width90": [
+            0.9165776107400297,
+            0.0000954994155433003
+          ],
+          "rmse": [
+            0.5567370353293067,
+            0.006699104092104395
+          ],
+          "series_left_out": 0,
+          "variant": "matern72 ml",
+          "vs_reference": {
+            "abs_cov50_error": null,
+            "abs_cov90_error": null,
+            "rmse": [
+              -0.003993429879345478,
+              -0.004231346888366683,
+              -0.0037770908114400648
+            ]
+          }
+        },
+        {
+          "coverage50": null,
+          "coverage90": null,
+          "mean_width90": [
+            0.8288893678655254,
+            0.00008590228449809368
+          ],
+          "rmse": [
+            0.5509939485501104,
+            0.006598088073538364
+          ],
+          "series_left_out": 0,
+          "variant": "se ml",
+          "vs_reference": {
+            "abs_cov50_error": null,
+            "abs_cov90_error": null,
+            "rmse": [
+              -0.009736516658541805,
+              -0.010279703592411482,
+              -0.009238249515943986
+            ]
+          }
+        },
+        {
+          "coverage50": null,
+          "coverage90": null,
+          "mean_width90": [
+            0.6973588442114277,
+            0.005476042804774032
+          ],
+          "rmse": [
+            0.5607304652086522,
+            0.006785936599662111
+          ],
+          "series_left_out": 0,
+          "variant": "matern52 closed_form",
+          "vs_reference": {
+            "abs_cov50_error": null,
+            "abs_cov90_error": null,
+            "rmse": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group": "k=3",
+      "n_series": 12217,
+      "variants": [
+        {
+          "coverage50": null,
+          "coverage90": null,
+          "mean_width90": [
+            1.2642670063025436,
+            0.00009076506491582832
+          ],
+          "rmse": [
+            0.505088190157875,
+            0.005404789218883352
+          ],
+          "series_left_out": 0,
+          "variant": "matern52 ml",
+          "vs_reference": {
+            "abs_cov50_error": null,
+            "abs_cov90_error": null,
+            "rmse": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "coverage50": null,
+          "coverage90": null,
+          "mean_width90": [
+            1.2803296750344078,
+            0.00008604527038358775
+          ],
+          "rmse": [
+            0.5050712370900057,
+            0.005407700135877075
+          ],
+          "series_left_out": 0,
+          "variant": "matern32 ml",
+          "vs_reference": {
+            "abs_cov50_error": null,
+            "abs_cov90_error": null,
+            "rmse": [
+              -0.000016953067869307503,
+              -0.00004469280405061671,
+              0.000010596485441216608
+            ]
+          }
+        },
+        {
+          "coverage50": null,
+          "coverage90": null,
+          "mean_width90": [
+            1.2573638948703034,
+            0.00009247129232156138
+          ],
+          "rmse": [
+            0.5050905622260211,
+            0.005403008340737977
+          ],
+          "series_left_out": 0,
+          "variant": "matern72 ml",
+          "vs_reference": {
+            "abs_cov50_error": null,
+            "abs_cov90_error": null,
+            "rmse": [
+              2.3720681461281146e-6,
+              -0.000012263146275337533,
+              0.00001747282636510583
+            ]
+          }
+        },
+        {
+          "coverage50": null,
+          "coverage90": null,
+          "mean_width90": [
+            1.2407269171999271,
+            0.00009555067617578429
+          ],
+          "rmse": [
+            0.5052136656685686,
+            0.005399235489561862
+          ],
+          "series_left_out": 0,
+          "variant": "se ml",
+          "vs_reference": {
+            "abs_cov50_error": null,
+            "abs_cov90_error": null,
+            "rmse": [
+              0.00012547551069364005,
+              0.0000684574903077051,
+              0.00018236633093893229
+            ]
+          }
+        },
+        {
+          "coverage50": null,
+          "coverage90": null,
+          "mean_width90": [
+            0.9266425314246948,
+            0.006773261915439059
+          ],
+          "rmse": [
+            0.505088190157875,
+            0.005404789218883352
+          ],
+          "series_left_out": 0,
+          "variant": "matern52 closed_form",
+          "vs_reference": {
+            "abs_cov50_error": null,
+            "abs_cov90_error": null,
+            "rmse": [
+              0.0,
+              -5.551115123125783e-17,
+              1.1102230246251565e-16
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group": "k=4",
+      "n_series": 12217,
+      "variants": [
+        {
+          "coverage50": null,
+          "coverage90": null,
+          "mean_width90": [
+            1.4506823741157004,
+            0.00002294574682690491
+          ],
+          "rmse": [
+            0.46411248574500574,
+            0.004731765055586353
+          ],
+          "series_left_out": 0,
+          "variant": "matern52 ml",
+          "vs_reference": {
+            "abs_cov50_error": null,
+            "abs_cov90_error": null,
+            "rmse": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "coverage50": null,
+          "coverage90": null,
+          "mean_width90": [
+            1.4525835920680297,
+            0.000022829226287861687
+          ],
+          "rmse": [
+            0.46440010255590797,
+            0.004733391323554769
+          ],
+          "series_left_out": 0,
+          "variant": "matern32 ml",
+          "vs_reference": {
+            "abs_cov50_error": null,
+            "abs_cov90_error": null,
+            "rmse": [
+              0.0002876168109022248,
+              0.000263253433733901,
+              0.00031272682595517853
+            ]
+          }
+        },
+        {
+          "coverage50": null,
+          "coverage90": null,
+          "mean_width90": [
+            1.4498674943106518,
+            0.000022978021269226664
+          ],
+          "rmse": [
+            0.464008283062044,
+            0.004731326596777171
+          ],
+          "series_left_out": 0,
+          "variant": "matern72 ml",
+          "vs_reference": {
+            "abs_cov50_error": null,
+            "abs_cov90_error": null,
+            "rmse": [
+              -0.0001042026829617404,
+              -0.00011536125991662427,
+              -0.00009318162026489274
+            ]
+          }
+        },
+        {
+          "coverage50": null,
+          "coverage90": null,
+          "mean_width90": [
+            1.4480923965021375,
+            0.00002301651813498251
+          ],
+          "rmse": [
+            0.463833993501489,
+            0.00473112564449556
+          ],
+          "series_left_out": 0,
+          "variant": "se ml",
+          "vs_reference": {
+            "abs_cov50_error": null,
+            "abs_cov90_error": null,
+            "rmse": [
+              -0.00027849224351672586,
+              -0.00031528884952847225,
+              -0.00024220824381421258
+            ]
+          }
+        },
+        {
+          "coverage50": null,
+          "coverage90": null,
+          "mean_width90": [
+            1.1070944520791755,
+            0.007897527009821083
+          ],
+          "rmse": [
+            0.46411248574500574,
+            0.004731765055586354
+          ],
+          "series_left_out": 0,
+          "variant": "matern52 closed_form",
+          "vs_reference": {
+            "abs_cov50_error": null,
+            "abs_cov90_error": null,
+            "rmse": [
+              0.0,
+              -5.551115123125783e-17,
+              5.551115123125783e-17
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "group": "all k",
+      "n_series": 12217,
+      "variants": [
+        {
+          "coverage50": null,
+          "coverage90": null,
+          "mean_width90": [
+            1.3165997485434542,
+            0.0000388517233965199
+          ],
+          "rmse": [
+            0.49604067054200907,
+            0.005442319665266745
+          ],
+          "series_left_out": 0,
+          "variant": "matern52 ml",
+          "vs_reference": {
+            "abs_cov50_error": null,
+            "abs_cov90_error": null,
+            "rmse": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "coverage50": null,
+          "coverage90": null,
+          "mean_width90": [
+            1.328659307107714,
+            0.00003788494379896395
+          ],
+          "rmse": [
+            0.4959578508298799,
+            0.0054375790253875156
+          ],
+          "series_left_out": 0,
+          "variant": "matern32 ml",
+          "vs_reference": {
+            "abs_cov50_error": null,
+            "abs_cov90_error": null,
+            "rmse": [
+              -0.00008281971212914518,
+              -0.00010989506449732289,
+              -0.00005819575655230391
+            ]
+          }
+        },
+        {
+          "coverage50": null,
+          "coverage90": null,
+          "mean_width90": [
+            1.2933130985028616,
+            0.00004102776061832525
+          ],
+          "rmse": [
+            0.495325967555491,
+            0.005427689777667908
+          ],
+          "series_left_out": 0,
+          "variant": "matern72 ml",
+          "vs_reference": {
+            "abs_cov50_error": null,
+            "abs_cov90_error": null,
+            "rmse": [
+              -0.0007147029865180454,
+              -0.0007634082575240786,
+              -0.0006695512090099665
+            ]
+          }
+        },
+        {
+          "coverage50": null,
+          "coverage90": null,
+          "mean_width90": [
+            1.2727753400930713,
+            0.00004244214105915508
+          ],
+          "rmse": [
+            0.49434334872063546,
+            0.005410249170186649
+          ],
+          "series_left_out": 0,
+          "variant": "se ml",
+          "vs_reference": {
+            "abs_cov50_error": null,
+            "abs_cov90_error": null,
+            "rmse": [
+              -0.0016973218213736097,
+              -0.001817248562290652,
+              -0.0015850892590362209
+            ]
+          }
+        },
+        {
+          "coverage50": null,
+          "coverage90": null,
+          "mean_width90": [
+            0.9737956474152959,
+            0.007098034769266439
+          ],
+          "rmse": [
+            0.4960406705420091,
+            0.0054423196652667455
+          ],
+          "series_left_out": 0,
+          "variant": "matern52 closed_form",
+          "vs_reference": {
+            "abs_cov50_error": null,
+            "abs_cov90_error": null,
+            "rmse": [
+              5.551115123125783e-17,
+              -5.551115123125783e-17,
+              1.1102230246251565e-16
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "reference": "matern52 ml"
+}
