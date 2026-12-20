@@ -8,6 +8,7 @@
 //! | `observations.csv` | input row | `site_id, condition, replicate, time, value, sigma, used` (all rows, unchanged; missing values empty) |
 //! | `covariance.csv` (optional) | series × (i ≤ j) | `site_id, condition, time_i, time_j, cov` |
 //! | `samples.csv` (optional) | series × sample × time | `site_id, condition, sample, time, value` |
+//! | `shapes.csv` (optional) | series × reported grid time | `site_id, condition, time, mean, sd, velocity_mean, velocity_sd, w_constant, w_saturating, w_transient` (parametric comparison) |
 //! | `metadata.json` | — | provenance: package version, dataset id, value type, time unit, warp, mean model, hyperparameters and fit, options |
 //!
 //! `interpolated = true` means no observation exists at that time; it never
@@ -201,6 +202,41 @@ pub fn write_bundle(dir: impl AsRef<Path>, ds: &Dataset, res: &SmoothResult) -> 
                             &fmt(*v),
                         ])?;
                     }
+                }
+            }
+        }
+        w.flush()?;
+    }
+
+    if res.options.shapes {
+        let mut w = writer(dir, "shapes.csv")?;
+        w.write_record([
+            "site_id",
+            "condition",
+            "time",
+            "mean",
+            "sd",
+            "velocity_mean",
+            "velocity_sd",
+            "w_constant",
+            "w_saturating",
+            "w_transient",
+        ])?;
+        for s in &res.series {
+            if let Some(p) = &s.shapes {
+                for j in 0..s.time.len() {
+                    w.write_record([
+                        s.key.site_id.as_str(),
+                        &s.key.condition,
+                        &fmt(s.time[j]),
+                        &fmt(p.mean[j]),
+                        &fmt(p.sd[j]),
+                        &fmt(p.velocity_mean[j]),
+                        &fmt(p.velocity_sd[j]),
+                        &fmt(p.family_weights[0]),
+                        &fmt(p.family_weights[1]),
+                        &fmt(p.family_weights[2]),
+                    ])?;
                 }
             }
         }

@@ -75,6 +75,9 @@ enum Cmd {
         /// Fixed hyperparameters "length_scale,signal_var,noise_var" (skips the pooled fit).
         #[arg(long, value_delimiter = ',', num_args = 3)]
         fixed_hyper: Option<Vec<f64>>,
+        /// Also fit parametric shape families (comparison, shapes.csv).
+        #[arg(long)]
+        shapes: bool,
         /// Full-Bayes hierarchical mode with NUTS (needs the `bayes` feature).
         #[arg(long, conflicts_with = "fixed_hyper")]
         hierarchical: bool,
@@ -164,6 +167,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             covariance,
             seed,
             fixed_hyper,
+            shapes,
             hierarchical,
             num_tune,
             num_draws,
@@ -202,6 +206,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 n_samples: samples,
                 keep_covariance: covariance,
                 seed,
+                shapes,
                 ..Default::default()
             };
             let res = smooth(&ds, &opts)?;

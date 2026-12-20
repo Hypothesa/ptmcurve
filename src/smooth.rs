@@ -79,6 +79,9 @@ pub struct SmoothOptions {
     pub seed: u64,
     /// Threshold for the `constrained` flag.
     pub constrained_sd_ratio: f64,
+    /// Also fit the parametric shape families of [`crate::shapes`] (comparison).
+    #[serde(default)]
+    pub shapes: bool,
 }
 
 impl Default for SmoothOptions {
@@ -92,6 +95,7 @@ impl Default for SmoothOptions {
             keep_covariance: false,
             seed: 0,
             constrained_sd_ratio: 0.5,
+            shapes: false,
         }
     }
 }
@@ -135,6 +139,8 @@ pub struct SeriesResult {
     pub covariance: Option<Mat<f64>>,
     /// Posterior samples of the curve (`n_samples` × grid), if requested.
     pub samples: Option<Vec<Vec<f64>>>,
+    /// Parametric model-averaged comparison on the same grid, if requested.
+    pub shapes: Option<crate::shapes::ShapePrediction>,
 }
 
 /// Output of [`smooth`].
@@ -248,6 +254,9 @@ pub fn smooth(ds: &Dataset, opts: &SmoothOptions) -> Result<SmoothResult> {
         }
         None => default_grid(ds),
     };
+    let shape_opts = opts
+        .shapes
+        .then(|| shape_options(ds, &series, hyper, mean_model));
     let results = series
         .par_iter()
         .enumerate()
@@ -260,7 +269,7 @@ pub fn smooth(ds: &Dataset, opts: &SmoothOptions) -> Result<SmoothResult> {
                 }
                 _ => vec![hyper],
             };
-            smooth_series(
+            let mut r = smooth_series(
                 s,
                 ds.meta.warp,
                 &hypers,
@@ -268,7 +277,17 @@ pub fn smooth(ds: &Dataset, opts: &SmoothOptions) -> Result<SmoothResult> {
                 &grid,
                 opts,
                 opts.seed.wrapping_add(i as u64),
-            )
+            )?;
+            if let (Some(so), false) = (&shape_opts, r.not_smoothable) {
+                r.shapes = Some(crate::shapes::fit_shapes(
+                    &s.times,
+                    &s.data.y,
+                    &s.data.obs_var,
+                    &r.time,
+                    so,
+                )?);
+            }
+            Ok(r)
         })
         .collect::<Result<Vec<_>>>()?;
     Ok(SmoothResult {
@@ -281,6 +300,53 @@ pub fn smooth(ds: &Dataset, opts: &SmoothOptions) -> Result<SmoothResult> {
         series: results,
         options: opts.clone(),
     })
+}
+
+/// Priors for the parametric comparison, set from dataset-level quantities:
+/// level ~ N(median value, (5σ_f)²) for a constant mean (N(0, (5σ_f)²) for zero
+/// mean), amplitude ~ N(0, (2σ_f)²), noise σ_n² from the GP hyperparameters,
+/// τ on 30 log-spaced values from half the smallest time step to twice the
+/// largest span.
+fn shape_options(
+    ds: &Dataset,
+    series: &[Series],
+    h: Hyper,
+    mean: MeanModel,
+) -> crate::shapes::ShapeOptions {
+    let mut vals: Vec<f64> = ds
+        .observations
+        .iter()
+        .map(|o| o.value)
+        .filter(|v| v.is_finite())
+        .collect();
+    vals.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let level_mean = match mean {
+        MeanModel::Constant if !vals.is_empty() => vals[vals.len() / 2],
+        _ => 0.0,
+    };
+    let mut min_step = f64::INFINITY;
+    let mut max_span: f64 = 0.0;
+    for s in series {
+        for w in s.times.windows(2) {
+            if w[1] > w[0] {
+                min_step = min_step.min(w[1] - w[0]);
+            }
+        }
+        if let (Some(a), Some(b)) = (s.t_first(), s.t_last()) {
+            max_span = max_span.max(b - a);
+        }
+    }
+    if !min_step.is_finite() {
+        min_step = 1.0;
+    }
+    let sf = h.signal_var.sqrt();
+    crate::shapes::ShapeOptions {
+        level_mean,
+        level_sd: 5.0 * sf,
+        amplitude_sd: 2.0 * sf,
+        noise_var: h.noise_var,
+        tau_grid: crate::shapes::log_grid(0.5 * min_step, 2.0 * max_span.max(min_step), 30),
+    }
 }
 
 /// Posterior of one series under each hyperparameter draw, combined by the
@@ -314,6 +380,7 @@ fn smooth_series(
         interpolated: vec![],
         covariance: None,
         samples: None,
+        shapes: None,
     };
     if out.not_smoothable {
         return Ok(out);
