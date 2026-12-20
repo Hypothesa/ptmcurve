@@ -21,7 +21,7 @@
 //! \\(\mathbb E\[f\] = \mathbb E_\theta\[\mathbb E\[f\mid\theta\]\]\\),
 //! \\(\operatorname{Cov}\[f\] = \mathbb E_\theta\[\operatorname{Cov}\[f\mid\theta\]\] + \operatorname{Cov}_\theta\[\mathbb E\[f\mid\theta\]\]\\)
 //! (the same combination as `BayesianPhosphositeModel.posterior_velocity` in
-//! the Python reference, extended to the full covariance).
+//! the Python package, extended to the full covariance).
 
 use nuts_rs::{
     Chain, CpuLogpFunc, CpuMath, CpuMathError, DiagNutsSettings, HasDims, LogpError, Settings,

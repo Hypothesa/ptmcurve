@@ -9,6 +9,10 @@
 - *(progress)* `Progress` trait in the library (stage, done, total, non-converged starts), reported by `smooth_with_progress` and `fit_pooled_with_progress`; the CLI renders it with indicatif (spinners, a bar with ETA, hidden when stderr is not a terminal), `--progress json` or `--quiet`.
 - *(plot)* `ptmcurve-plot` (figures and a self-contained HTML viewer) and `ptmcurve-wasm` (the GP posterior in WebAssembly for the viewer's length-scale slider), as workspace crates outside the library.
 
+### 🗑️ Removed
+
+- The frozen Python copy under `reference/python/` (parity established; it stays in the git history at commit `a4281e0`, and `tests/fixtures/parity.json` keeps the numbers it produced).
+
 ### 📦 Output
 
 - `observations.csv` gains a last column, `tech_replicate` (empty without a technical level), so a bundle records every input of the posterior.

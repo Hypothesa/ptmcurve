@@ -17,8 +17,8 @@
 //! | \\(\partial k/\partial \log\ell\\) | \\(\sigma_f^2 \frac53 r^2 (1+\sqrt5 r) e^{-\sqrt5 r}\\) |
 //! | \\(\partial k/\partial \log\sigma_f^2\\) | \\(k\\) |
 //!
-//! These are ported from `GPDerivative` in the Python reference and agree with
-//! it to ≤1e-10 relative error (see `tests/parity.rs`).
+//! These are ported from `GPDerivative` in the Python package (≤ 0.2) and
+//! agree with it to ≤1e-10 relative error (see `tests/parity.rs`).
 
 const SQRT5: f64 = 2.236_067_977_499_79;
 

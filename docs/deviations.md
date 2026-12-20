@@ -1,7 +1,9 @@
 Changes from the Python package (≤ 0.2), and why.
 
-The Python code was frozen under `reference/python/` (commit `a4281e0`) and
-used to generate `tests/fixtures/parity.json`. The Rust kernel and
+The Python package was frozen under `reference/python/` in commit `a4281e0`
+and used to generate `tests/fixtures/parity.json`; the frozen copy was
+removed from the tree before the 0.3.0 release and stays available in the
+git history (`git show a4281e0:reference/python/make_fixtures.py`). The Rust kernel and
 zero-mean posterior match it to ≤ 1e-10 relative error (kernel) and ≤ 1e-8
 (posterior); see `tests/parity.rs`. Everything below is a deliberate
 departure from it.
