@@ -17,6 +17,8 @@ include = ["src/**/*", "docs/**/*.md", "docs/katex-header.html", "README.md", "L
 default = []
 # Command-line binary `phospho-velocity`.
 cli = ["dep:clap", "dep:tracing-subscriber"]
+# Full-Bayes hierarchical mode sampled with NUTS (nuts-rs).
+bayes = ["dep:nuts-rs"]
 
 [[bin]]
 name = "phospho-velocity"
@@ -37,6 +39,7 @@ thiserror = "2.0.21"
 tracing = "0.1.45"
 clap = { version = "4.6.10", features = ["derive"], optional = true }
 tracing-subscriber = { version = "0.3.24", features = ["env-filter"], optional = true }
+nuts-rs = { version = "0.19.1", optional = true }
 
 [dev-dependencies]
 approx = "0.7.0"

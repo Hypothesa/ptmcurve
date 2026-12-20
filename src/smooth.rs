@@ -45,6 +45,9 @@ pub enum HyperMode {
     },
     /// Use these values as given (e.g. transferred from a dense reference dataset).
     Fixed(Hyper),
+    /// Full-Bayes hierarchical model sampled with NUTS (feature `bayes`).
+    #[cfg(feature = "bayes")]
+    Hierarchical(crate::bayes::BayesOptions),
 }
 
 impl Default for HyperMode {
@@ -137,10 +140,14 @@ pub struct SeriesResult {
 /// Output of [`smooth`].
 #[derive(Debug, Clone)]
 pub struct SmoothResult {
-    /// Hyperparameters used.
+    /// Hyperparameters used. In hierarchical mode: exp of the posterior mean
+    /// of the global location parameters (a summary only; curves use all draws).
     pub hyper: Hyper,
     /// Fit details (pooled mode only).
     pub hyper_fit: Option<HyperFit>,
+    /// Sampler details (hierarchical mode only).
+    #[cfg(feature = "bayes")]
+    pub bayes_fit: Option<crate::bayes::BayesFit>,
     /// Mean model used.
     pub mean_model: MeanModel,
     /// The grid requested (before per-series range restriction).
@@ -150,6 +157,11 @@ pub struct SmoothResult {
     /// Options used.
     pub options: SmoothOptions,
 }
+
+#[cfg(feature = "bayes")]
+type BayesFitOpt = Option<crate::bayes::BayesFit>;
+#[cfg(not(feature = "bayes"))]
+type BayesFitOpt = Option<()>;
 
 fn default_grid(ds: &Dataset) -> Vec<f64> {
     let (lo, hi) = ds
@@ -189,11 +201,17 @@ pub fn smooth(ds: &Dataset, opts: &SmoothOptions) -> Result<SmoothResult> {
         .mean_model
         .unwrap_or(ds.meta.value_type.default_mean_model());
     let series = ds.series();
-    let data: Vec<&SeriesData> = series
-        .iter()
-        .filter(|s| s.n_distinct_times >= 2)
-        .map(|s| &s.data)
-        .collect();
+    // index into `data` for each smoothable series
+    let mut data_idx = vec![usize::MAX; series.len()];
+    let mut data: Vec<&SeriesData> = Vec::new();
+    for (i, s) in series.iter().enumerate() {
+        if s.n_distinct_times >= 2 {
+            data_idx[i] = data.len();
+            data.push(&s.data);
+        }
+    }
+    #[allow(unused_mut)]
+    let mut bayes_fit: BayesFitOpt = None;
     let (hyper, hyper_fit) = match &opts.hyper {
         HyperMode::Fixed(h) => (*h, None),
         HyperMode::Pooled { prior, max_iters } => {
@@ -207,6 +225,15 @@ pub fn smooth(ds: &Dataset, opts: &SmoothOptions) -> Result<SmoothResult> {
             )?;
             tracing::info!(?fit.hyper, iterations = fit.iterations, "pooled hyperparameters");
             (fit.hyper, Some(fit))
+        }
+        #[cfg(feature = "bayes")]
+        HyperMode::Hierarchical(bo) => {
+            let fit = crate::bayes::fit_hierarchical(&data, mean_model, bo)?;
+            let g = fit.global_mean;
+            tracing::info!(rhat = ?fit.rhat, divergences = fit.divergences, "hierarchical posterior");
+            let h = Hyper::from_log(&[g[0], g[2], g[4]]);
+            bayes_fit = Some(fit);
+            (h, None)
         }
     };
     let grid = match &opts.grid {
@@ -225,10 +252,18 @@ pub fn smooth(ds: &Dataset, opts: &SmoothOptions) -> Result<SmoothResult> {
         .par_iter()
         .enumerate()
         .map(|(i, s)| {
+            let hypers: Vec<Hyper> = match &bayes_fit {
+                #[cfg(feature = "bayes")]
+                Some(f) if data_idx[i] != usize::MAX => {
+                    let f: &crate::bayes::BayesFit = f;
+                    f.draws.iter().map(|d| d[data_idx[i]]).collect()
+                }
+                _ => vec![hyper],
+            };
             smooth_series(
                 s,
                 ds.meta.warp,
-                hyper,
+                &hypers,
                 mean_model,
                 &grid,
                 opts,
@@ -239,6 +274,8 @@ pub fn smooth(ds: &Dataset, opts: &SmoothOptions) -> Result<SmoothResult> {
     Ok(SmoothResult {
         hyper,
         hyper_fit,
+        #[cfg(feature = "bayes")]
+        bayes_fit,
         mean_model,
         grid,
         series: results,
@@ -246,10 +283,12 @@ pub fn smooth(ds: &Dataset, opts: &SmoothOptions) -> Result<SmoothResult> {
     })
 }
 
+/// Posterior of one series under each hyperparameter draw, combined by the
+/// law of total variance. With one draw this is the plain GP posterior.
 fn smooth_series(
     s: &Series,
     warp: Warp,
-    hyper: Hyper,
+    hypers: &[Hyper],
     mean: MeanModel,
     grid: &[f64],
     opts: &SmoothOptions,
@@ -287,43 +326,84 @@ fn smooth_series(
         .copied()
         .filter(|&t| opts.extrapolate || (t >= lo - tol && t <= hi + tol))
         .collect();
-    let post = GpPosterior::fit(&s.data, hyper, mean)?;
+    let m = time.len();
     let u: Vec<f64> = time.iter().map(|&t| warp.apply(t)).collect();
-    let p = post.predict(&u);
-    let sd: Vec<f64> = (0..time.len())
-        .map(|j| p.f_cov[(j, j)].max(0.0).sqrt())
-        .collect();
     let gprime: Vec<f64> = time.iter().map(|&t| warp.derivative(t)).collect();
-    out.velocity_mean = (0..time.len()).map(|j| p.v_mean[j] * gprime[j]).collect();
-    out.velocity_sd = (0..time.len())
-        .map(|j| p.v_var[j].sqrt() * gprime[j].abs())
+    let nd = hypers.len() as f64;
+
+    let mut f_mean = vec![0.0; m];
+    let mut f_cov = Mat::<f64>::zeros(m, m);
+    let mut v_mean = vec![0.0; m];
+    let mut v_var = vec![0.0; m];
+    let mut parts = Vec::with_capacity(hypers.len());
+    for &h in hypers {
+        let post = GpPosterior::fit(&s.data, h, mean)?;
+        let p = post.predict(&u);
+        out.baseline += post.baseline() / nd;
+        out.jitter = out.jitter.max(post.jitter());
+        for j in 0..m {
+            f_mean[j] += p.f_mean[j] / nd;
+            v_mean[j] += p.v_mean[j] / nd;
+            v_var[j] += p.v_var[j] / nd;
+            for i in 0..m {
+                f_cov[(i, j)] += p.f_cov[(i, j)] / nd;
+            }
+        }
+        parts.push(p);
+    }
+    if hypers.len() > 1 {
+        // between-draw terms of the law of total variance
+        for p in &parts {
+            for j in 0..m {
+                let dv = p.v_mean[j] - v_mean[j];
+                v_var[j] += dv * dv / nd;
+                let dj = p.f_mean[j] - f_mean[j];
+                for i in 0..m {
+                    f_cov[(i, j)] += (p.f_mean[i] - f_mean[i]) * dj / nd;
+                }
+            }
+        }
+    }
+    let sd: Vec<f64> = (0..m).map(|j| f_cov[(j, j)].max(0.0).sqrt()).collect();
+    out.velocity_mean = (0..m).map(|j| v_mean[j] * gprime[j]).collect();
+    out.velocity_sd = (0..m)
+        .map(|j| v_var[j].max(0.0).sqrt() * gprime[j].abs())
         .collect();
     out.interpolated = time
         .iter()
         .map(|&t| !s.times.iter().any(|&o| (o - t).abs() <= tol))
         .collect();
+    let sf = (hypers.iter().map(|h| h.signal_var).sum::<f64>() / nd).sqrt();
     out.mean_sd_ratio = if sd.is_empty() {
         f64::NAN
     } else {
-        sd.iter().sum::<f64>() / sd.len() as f64 / hyper.signal_var.sqrt()
+        sd.iter().sum::<f64>() / sd.len() as f64 / sf
     };
     out.constrained = out.mean_sd_ratio <= opts.constrained_sd_ratio;
-    out.baseline = post.baseline();
-    out.jitter = post.jitter();
-    if opts.n_samples > 0 && !time.is_empty() {
-        out.samples = Some(draw_samples(
-            &p.f_mean,
-            &p.f_cov,
-            opts.n_samples,
-            seed,
-            hyper.signal_var,
-        )?);
+    if opts.n_samples > 0 && m > 0 {
+        // exact mixture samples: sample k uses draw k mod D
+        let mut samples = Vec::with_capacity(opts.n_samples);
+        let per = opts.n_samples.div_ceil(parts.len());
+        for (d, p) in parts.iter().enumerate() {
+            let want = per.min(opts.n_samples - samples.len());
+            if want == 0 {
+                break;
+            }
+            samples.extend(draw_samples(
+                &p.f_mean,
+                &p.f_cov,
+                want,
+                seed.wrapping_mul(1_000_003).wrapping_add(d as u64),
+                hypers[d].signal_var,
+            )?);
+        }
+        out.samples = Some(samples);
     }
     if opts.keep_covariance {
-        out.covariance = Some(p.f_cov);
+        out.covariance = Some(f_cov);
     }
     out.time = time;
-    out.mean = p.f_mean;
+    out.mean = f_mean;
     out.sd = sd;
     Ok(out)
 }

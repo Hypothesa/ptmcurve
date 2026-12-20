@@ -45,6 +45,9 @@ pub struct Provenance<'a> {
     pub hyper: Hyper,
     /// Pooled fit details, if fitted.
     pub hyper_fit: Option<&'a HyperFit>,
+    /// Hierarchical sampler summary, if used.
+    #[cfg(feature = "bayes")]
+    pub bayes_fit: Option<&'a crate::bayes::BayesFit>,
     /// Requested grid.
     pub grid: &'a [f64],
     /// Options.
@@ -213,6 +216,8 @@ pub fn write_bundle(dir: impl AsRef<Path>, ds: &Dataset, res: &SmoothResult) -> 
         kernel: "matern52",
         hyper: res.hyper,
         hyper_fit: res.hyper_fit.as_ref(),
+        #[cfg(feature = "bayes")]
+        bayes_fit: res.bayes_fit.as_ref(),
         grid: &res.grid,
         options: &res.options,
         n_series: res.series.len(),

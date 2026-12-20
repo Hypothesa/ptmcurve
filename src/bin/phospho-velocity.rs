@@ -75,6 +75,21 @@ enum Cmd {
         /// Fixed hyperparameters "length_scale,signal_var,noise_var" (skips the pooled fit).
         #[arg(long, value_delimiter = ',', num_args = 3)]
         fixed_hyper: Option<Vec<f64>>,
+        /// Full-Bayes hierarchical mode with NUTS (needs the `bayes` feature).
+        #[arg(long, conflicts_with = "fixed_hyper")]
+        hierarchical: bool,
+        /// NUTS warm-up iterations per chain.
+        #[arg(long, default_value_t = 500)]
+        num_tune: u64,
+        /// NUTS draws per chain.
+        #[arg(long, default_value_t = 500)]
+        num_draws: u64,
+        /// NUTS chains.
+        #[arg(long, default_value_t = 4)]
+        num_chains: u64,
+        /// Posterior draws kept for curve averaging.
+        #[arg(long, default_value_t = 100)]
+        keep_draws: usize,
     },
     /// Convert a MaxQuant Phospho (STY)Sites.txt into a long table using a sample sheet.
     Maxquant {
@@ -94,6 +109,37 @@ enum Cmd {
         #[arg(long)]
         min_localization_prob: Option<f64>,
     },
+}
+
+#[cfg(feature = "bayes")]
+fn hierarchical_mode(
+    num_tune: u64,
+    num_draws: u64,
+    num_chains: u64,
+    keep_draws: usize,
+    seed: u64,
+) -> Result<HyperMode, Box<dyn std::error::Error>> {
+    Ok(HyperMode::Hierarchical(
+        phospho_velocity::bayes::BayesOptions {
+            num_tune,
+            num_draws,
+            num_chains,
+            keep_draws,
+            seed,
+            ..Default::default()
+        },
+    ))
+}
+
+#[cfg(not(feature = "bayes"))]
+fn hierarchical_mode(
+    _: u64,
+    _: u64,
+    _: u64,
+    _: usize,
+    _: u64,
+) -> Result<HyperMode, Box<dyn std::error::Error>> {
+    Err("--hierarchical needs phospho-velocity built with the `bayes` feature".into())
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -118,6 +164,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             covariance,
             seed,
             fixed_hyper,
+            hierarchical,
+            num_tune,
+            num_draws,
+            num_chains,
+            keep_draws,
         } => {
             let meta = DatasetMeta {
                 dataset_id,
@@ -137,13 +188,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     MM::Zero => MeanModel::Zero,
                     MM::Constant => MeanModel::Constant,
                 }),
-                hyper: match fixed_hyper {
-                    Some(v) => HyperMode::Fixed(Hyper {
+                hyper: match (fixed_hyper, hierarchical) {
+                    (Some(v), _) => HyperMode::Fixed(Hyper {
                         length_scale: v[0],
                         signal_var: v[1],
                         noise_var: v[2],
                     }),
-                    None => HyperMode::default(),
+                    (None, true) => {
+                        hierarchical_mode(num_tune, num_draws, num_chains, keep_draws, seed)?
+                    }
+                    (None, false) => HyperMode::default(),
                 },
                 n_samples: samples,
                 keep_covariance: covariance,

@@ -229,3 +229,43 @@ fn bundle_round_trip() {
     );
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[cfg(feature = "bayes")]
+#[test]
+fn hierarchical_mode_runs_converges_and_widens_bands() {
+    use phospho_velocity::bayes::BayesOptions;
+    let truth = Hyper {
+        length_scale: 20.0,
+        signal_var: 1.0,
+        noise_var: 0.05,
+    };
+    let ds = gp_dataset(40, &[0.0, 10.0, 30.0, 60.0], truth, 25.0, 11);
+    let eb = smooth(&ds, &SmoothOptions::default()).unwrap();
+    let opts = SmoothOptions {
+        hyper: HyperMode::Hierarchical(BayesOptions {
+            num_tune: 600,
+            num_draws: 600,
+            num_chains: 2,
+            keep_draws: 40,
+            ..Default::default()
+        }),
+        n_samples: 10,
+        ..Default::default()
+    };
+    let res = smooth(&ds, &opts).unwrap();
+    let f = res.bayes_fit.as_ref().unwrap();
+    eprintln!(
+        "rhat {:?} div {} mean {:?}",
+        f.rhat, f.divergences, f.global_mean
+    );
+    assert_eq!(f.draws.len(), 40);
+    // location parameters should mix well on this easy problem
+    for j in [0, 2, 4] {
+        assert!(f.rhat[j] < 1.1, "rhat {:?}", f.rhat);
+    }
+    // averaging over hyperparameter uncertainty should not shrink bands
+    let sd_eb: f64 = eb.series.iter().flat_map(|s| s.sd.iter()).sum();
+    let sd_hb: f64 = res.series.iter().flat_map(|s| s.sd.iter()).sum();
+    assert!(sd_hb > 0.9 * sd_eb, "{sd_hb} vs {sd_eb}");
+    assert_eq!(res.series[0].samples.as_ref().unwrap().len(), 10);
+}
