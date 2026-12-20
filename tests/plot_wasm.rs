@@ -92,6 +92,7 @@ fn embedded_wasm_matches_native_posterior() {
                 length_scale: l,
                 signal_var: 0.8,
                 noise_var: 0.05,
+                kernel: Default::default(),
             };
             let data = SeriesData {
                 u: u.clone(),

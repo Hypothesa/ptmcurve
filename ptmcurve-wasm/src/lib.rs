@@ -99,6 +99,7 @@ pub unsafe extern "C" fn posterior(
         length_scale: h[0],
         signal_var: h[1],
         noise_var: h[2],
+        kernel: Default::default(),
     };
     let rep = ReplicateNoise {
         bio_var: h[3],

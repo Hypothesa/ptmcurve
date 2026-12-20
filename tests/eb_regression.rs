@@ -48,7 +48,7 @@ fn flat_fold_changes_are_fitted_after_the_line_search_fails() {
     // backtracking restart must find no signal and the noise level.
     let s = fc_series(3000, 0.1, 0.0, 3);
     let r: Vec<&SeriesData> = s.iter().collect();
-    let (init, prior) = initial_guess(&r, MeanModel::Zero);
+    let (init, prior) = initial_guess(&r, MeanModel::Zero, Default::default());
     let f = fit_pooled(&r, MeanModel::Zero, init, prior, 200).unwrap();
     assert_eq!(f.starts.len(), START_FACTORS.len());
     assert!(f.converged && f.grad_norm <= GRAD_TOL);
@@ -67,7 +67,7 @@ fn flat_fold_changes_are_fitted_after_the_line_search_fails() {
 fn capped_fold_changes_never_return_the_starting_values() {
     let s = fc_series(3000, 0.1, 0.05, 3);
     let r: Vec<&SeriesData> = s.iter().collect();
-    let (init, prior) = initial_guess(&r, MeanModel::Zero);
+    let (init, prior) = initial_guess(&r, MeanModel::Zero, Default::default());
     match fit_pooled(&r, MeanModel::Zero, init, prior, 200) {
         Ok(f) => {
             assert!(f.converged && f.grad_norm <= GRAD_TOL);
@@ -107,7 +107,7 @@ fn insulin_series_that_triggered_the_bug() {
             .filter(|s| s.n_distinct_times >= 2)
             .map(|s| &s.data)
             .collect();
-        let (init, prior) = initial_guess(&r, MeanModel::Zero);
+        let (init, prior) = initial_guess(&r, MeanModel::Zero, Default::default());
         fit_pooled(&r, MeanModel::Zero, init, prior, 200)
     };
     let cap = 100f64.log2();

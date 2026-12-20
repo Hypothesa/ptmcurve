@@ -4,7 +4,7 @@
 
 use proptest::prelude::*;
 use ptmcurve::gp::{GpPosterior, Hyper, MeanModel, SeriesData, log_marginal_likelihood};
-use ptmcurve::kernel::Matern52;
+use ptmcurve::kernel::{Kernel, Matern52};
 
 fn series_strategy() -> impl Strategy<Value = SeriesData> {
     (2usize..7).prop_flat_map(|n| {
@@ -30,6 +30,7 @@ fn hyper_strategy() -> impl Strategy<Value = Hyper> {
         length_scale: l,
         signal_var: s,
         noise_var: n,
+        kernel: Default::default(),
     })
 }
 
@@ -83,8 +84,8 @@ proptest! {
             let e = 1e-5;
             let mut pp = p0; pp[j] += e;
             let mut pm = p0; pm[j] -= e;
-            let fp = log_marginal_likelihood(&s, Hyper::from_log(&pp), mm).unwrap().0;
-            let fm = log_marginal_likelihood(&s, Hyper::from_log(&pm), mm).unwrap().0;
+            let fp = log_marginal_likelihood(&s, Hyper::from_log(Default::default(), &pp), mm).unwrap().0;
+            let fm = log_marginal_likelihood(&s, Hyper::from_log(Default::default(), &pm), mm).unwrap().0;
             let fd = (fp - fm) / (2.0 * e);
             prop_assert!((g[j] - fd).abs() <= 1e-5 * (1.0 + fd.abs()), "param {j}: {} vs {}", g[j], fd);
         }
@@ -123,6 +124,7 @@ fn zero_mean_on_absolute_intensities_is_biased_but_constant_mean_is_not() {
         length_scale: 30.0,
         signal_var: 1.0,
         noise_var: 1e-6,
+        kernel: Default::default(),
     };
     let z = GpPosterior::fit(&s, h, MeanModel::Zero)
         .unwrap()
@@ -158,6 +160,7 @@ fn bands_widen_between_points() {
         length_scale: 20.0,
         signal_var: 1.0,
         noise_var: 1e-4,
+        kernel: Default::default(),
     };
     let p = GpPosterior::fit(&s, h, MeanModel::Constant)
         .unwrap()

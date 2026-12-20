@@ -20,6 +20,7 @@ const HYPER: Hyper = Hyper {
     length_scale: 20.0,
     signal_var: 1.0,
     noise_var: 0.1,
+    kernel: ptmcurve::kernel::KernelKind::Matern52,
 };
 
 fn dataset(n_series: usize) -> Dataset {

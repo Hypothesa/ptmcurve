@@ -33,6 +33,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, Result};
 use crate::gp::{Hyper, MeanModel, ReplicateNoise, SeriesData, log_marginal_likelihood_rep};
+use crate::kernel::KernelKind;
 
 /// Independent Normal priors on \\((\log\ell, \log\sigma_f^2, \log\sigma_n^2)\\),
 /// each given as `(mean, sd)`; `None` means flat.
@@ -184,6 +185,7 @@ pub struct HyperFit {
 
 struct Objective<'a> {
     series: &'a [&'a SeriesData],
+    kernel: KernelKind,
     mean: MeanModel,
     prior: HyperPrior,
     levels: ReplicateLevels,
@@ -197,7 +199,7 @@ impl Objective<'_> {
         if p.iter().any(|v| !v.is_finite() || v.abs() > 50.0) {
             return (f64::INFINITY, vec![0.0; dim]);
         }
-        let h = Hyper::from_log(p);
+        let h = Hyper::from_log(self.kernel, p);
         let r = self.levels.unpack(p);
         // Terms in parallel, summed in series order: the result does not
         // depend on the thread schedule.
@@ -252,7 +254,16 @@ impl Gradient for Objective<'_> {
 /// The default prior is \\(\log\ell \sim \mathcal N(\log(\text{median span}/2),\ 1)\\),
 /// flat on the variances. It only matters where the likelihood is flat, e.g.
 /// \\(\ell\\) far beyond the observed span when series have 2–3 points.
-pub fn initial_guess(series: &[&SeriesData], mean: MeanModel) -> (Hyper, HyperPrior) {
+///
+/// The same rule is used for every `kernel`: all kernels in
+/// [`crate::kernel`] scale the lag as \\(\sqrt{2\nu}\,|d|/\ell\\) (SE as the
+/// \\(\nu\to\infty\\) limit), so \\(\ell\\) has a comparable meaning, but the
+/// fitted values are not interchangeable and are stored with the kernel.
+pub fn initial_guess(
+    series: &[&SeriesData],
+    mean: MeanModel,
+    kernel: KernelKind,
+) -> (Hyper, HyperPrior) {
     let mut vars = Vec::new();
     let mut spans = Vec::new();
     let mut rep_ss = 0.0;
@@ -299,6 +310,7 @@ pub fn initial_guess(series: &[&SeriesData], mean: MeanModel) -> (Hyper, HyperPr
         length_scale: 0.5 * span,
         signal_var: sv,
         noise_var: nv,
+        kernel,
     };
     let prior = HyperPrior {
         log_length_scale: Some(((0.5 * span).ln(), 1.0)),
@@ -451,6 +463,7 @@ pub fn fit_pooled_with_progress(
     let levels = ReplicateLevels::detect(&usable);
     let obj = Objective {
         series: &usable,
+        kernel: init.kernel,
         mean,
         prior,
         levels,
@@ -482,6 +495,7 @@ pub fn fit_pooled_with_progress(
     }
     let mk = || Objective {
         series: &usable,
+        kernel: init.kernel,
         mean,
         prior,
         levels,
@@ -509,8 +523,8 @@ pub fn fit_pooled_with_progress(
         }
         let gn = grad_norm(&best);
         Ok(StartResult {
-            start_length_scale: Hyper::from_log(&start).length_scale,
-            length_scale: Hyper::from_log(&best).length_scale,
+            start_length_scale: start[0].exp(),
+            length_scale: best[0].exp(),
             cost: mk().eval(&best).0 * usable.len() as f64,
             grad_norm: gn,
             converged: ok(gn),
@@ -575,7 +589,7 @@ pub fn fit_pooled_with_progress(
     let (cost, _) = obj.eval(&best);
     let cost = cost * usable.len() as f64;
     Ok(HyperFit {
-        hyper: Hyper::from_log(&best),
+        hyper: Hyper::from_log(init.kernel, &best),
         initial: init,
         prior,
         log_objective: -cost,

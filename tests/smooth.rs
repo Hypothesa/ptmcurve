@@ -53,6 +53,7 @@ fn pooled_fit_recovers_hyperparameters_on_dense_design() {
         length_scale: 20.0,
         signal_var: 1.5,
         noise_var: 0.05,
+        kernel: Default::default(),
     };
     let times: Vec<f64> = (0..8).map(|i| i as f64 * 10.0).collect();
     let ds = gp_dataset(1500, &times, truth, 25.0, 1);
@@ -100,6 +101,7 @@ fn missing_values_are_kept_and_counted_not_imputed() {
             length_scale: 30.0,
             signal_var: 1.0,
             noise_var: 0.01,
+            kernel: Default::default(),
         }),
         grid: Some(vec![0.0, 15.0, 30.0, 60.0, 90.0]),
         ..Default::default()
@@ -135,6 +137,7 @@ fn extrapolation_widens_bands_and_log_warp_scales_velocity() {
         length_scale: 1.5,
         signal_var: 1.0,
         noise_var: 1e-4,
+        kernel: Default::default(),
     };
     let opts = SmoothOptions {
         hyper: HyperMode::Fixed(h),
@@ -199,6 +202,7 @@ fn bundle_round_trip() {
         length_scale: 20.0,
         signal_var: 1.0,
         noise_var: 0.05,
+        kernel: Default::default(),
     };
     let ds = gp_dataset(10, &[0.0, 15.0, 60.0], truth, 25.0, 3);
     let opts = SmoothOptions {
@@ -244,6 +248,7 @@ fn hierarchical_mode_runs_converges_and_widens_bands() {
         length_scale: 20.0,
         signal_var: 1.0,
         noise_var: 0.05,
+        kernel: Default::default(),
     };
     let ds = gp_dataset(40, &[0.0, 10.0, 30.0, 60.0], truth, 25.0, 11);
     let eb = smooth(&ds, &SmoothOptions::default()).unwrap();
@@ -284,6 +289,7 @@ fn progress_reports_every_stage_and_every_series() {
         length_scale: 20.0,
         signal_var: 1.0,
         noise_var: 0.05,
+        kernel: Default::default(),
     };
     let ds = gp_dataset(40, &[0.0, 10.0, 30.0, 60.0], truth, 20.0, 7);
     let seen: Mutex<Vec<ProgressUpdate>> = Mutex::new(Vec::new());

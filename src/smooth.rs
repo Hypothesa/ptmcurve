@@ -29,6 +29,7 @@ use crate::data::{Dataset, Series, SeriesKey, Warp};
 use crate::error::{Error, Result};
 use crate::gp::{GpPosterior, Hyper, MeanModel, ReplicateNoise, SeriesData};
 use crate::hyper::{HyperFit, HyperPrior, initial_guess};
+use crate::kernel::KernelKind;
 use crate::linalg::cholesky_jitter;
 
 /// How hyperparameters are chosen.
@@ -82,6 +83,10 @@ pub struct SmoothOptions {
     /// Also fit the parametric shape families of [`crate::shapes`] (comparison).
     #[serde(default)]
     pub shapes: bool,
+    /// Kernel family ([`crate::kernel`]): a run-level setting, never fitted
+    /// per series. [`HyperMode::Fixed`] values must name the same kernel.
+    #[serde(default)]
+    pub kernel: KernelKind,
 }
 
 impl Default for SmoothOptions {
@@ -96,6 +101,7 @@ impl Default for SmoothOptions {
             seed: 0,
             constrained_sd_ratio: 0.5,
             shapes: false,
+            kernel: KernelKind::default(),
         }
     }
 }
@@ -243,6 +249,12 @@ pub fn smooth_with_progress(
     #[allow(unused_mut)]
     let mut bayes_fit: BayesFitOpt = None;
     let (hyper, hyper_fit) = match &opts.hyper {
+        HyperMode::Fixed(h) if h.kernel != opts.kernel => {
+            return Err(Error::InvalidInput(format!(
+                "fixed hyperparameters are for the {} kernel but the run uses {}",
+                h.kernel, opts.kernel
+            )));
+        }
         HyperMode::Fixed(h) => (*h, None),
         HyperMode::Pooled { prior, max_iters } => {
             if series.iter().all(|s| s.n_distinct_times <= 2) {
@@ -253,7 +265,7 @@ pub fn smooth_with_progress(
                      (see the limitations guide)"
                 );
             }
-            let (init, default_prior) = initial_guess(&data, mean_model);
+            let (init, default_prior) = initial_guess(&data, mean_model, opts.kernel);
             let fit = crate::hyper::fit_pooled_with_progress(
                 &data,
                 mean_model,
@@ -276,10 +288,10 @@ pub fn smooth_with_progress(
         }
         #[cfg(feature = "bayes")]
         HyperMode::Hierarchical(bo) => {
-            let fit = crate::bayes::fit_hierarchical(&data, mean_model, bo)?;
+            let fit = crate::bayes::fit_hierarchical(&data, mean_model, opts.kernel, bo)?;
             let g = fit.global_mean;
             tracing::info!(rhat = ?fit.rhat, divergences = fit.divergences, "hierarchical posterior");
-            let h = Hyper::from_log(&[g[0], g[2], g[4]]);
+            let h = Hyper::from_log(opts.kernel, &[g[0], g[2], g[4]]);
             bayes_fit = Some(fit);
             (h, None)
         }

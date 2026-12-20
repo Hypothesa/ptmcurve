@@ -51,12 +51,12 @@ proptest! {
     ) {
         let s = nested_series(&[0.0, 10.0, 30.0], 3, 2, 2, |k| ys[k]);
         let mm = if constant { MeanModel::Constant } else { MeanModel::Zero };
-        let h = Hyper { length_scale: l, signal_var: sf, noise_var: sn };
+        let h = Hyper { length_scale: l, signal_var: sf, noise_var: sn, kernel: Default::default() };
         let r = ReplicateNoise { bio_var: sb, tech_var: se };
         let (_, g) = log_marginal_likelihood_rep(&s, h, r, mm).unwrap();
         let p0 = [l.ln(), sf.ln(), sn.ln(), sb.ln(), se.ln()];
         let f = |p: [f64; 5]| {
-            let h = Hyper::from_log(&p[..3]);
+            let h = Hyper::from_log(Default::default(), &p[..3]);
             let r = ReplicateNoise { bio_var: p[3].exp(), tech_var: p[4].exp() };
             log_marginal_likelihood_rep(&s, h, r, mm).unwrap().0
         };
@@ -79,6 +79,7 @@ fn zero_replicate_variances_are_the_independent_model() {
         length_scale: 15.0,
         signal_var: 0.8,
         noise_var: 0.05,
+        kernel: Default::default(),
     };
     let mut plain = s.clone();
     plain.bio.clear();
@@ -108,6 +109,7 @@ fn shared_biological_effect_widens_the_curve_band() {
         length_scale: 15.0,
         signal_var: 1.0,
         noise_var: 0.05,
+        kernel: Default::default(),
     };
     let iid = GpPosterior::fit_rep(&s, h, ReplicateNoise::default(), MeanModel::Constant)
         .unwrap()
@@ -133,6 +135,7 @@ fn pooled_fit_recovers_nested_variances() {
         length_scale: 20.0,
         signal_var: 1.0,
         noise_var: 0.04,
+        kernel: Default::default(),
     };
     let (sb, se): (f64, f64) = (0.25, 0.09);
     let k = truth.kernel();
@@ -170,7 +173,7 @@ fn pooled_fit_recovers_nested_variances() {
             tech: true
         }
     );
-    let (init, prior) = initial_guess(&refs, MeanModel::Constant);
+    let (init, prior) = initial_guess(&refs, MeanModel::Constant, Default::default());
     let fit = fit_pooled(&refs, MeanModel::Constant, init, prior, 200).unwrap();
     let r = fit.replicate_noise;
     let rel = |a: f64, b: f64| (a - b).abs() / b;

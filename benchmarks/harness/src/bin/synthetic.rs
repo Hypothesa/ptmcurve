@@ -76,6 +76,7 @@ fn draw(truth: Truth, n: usize, t: &[f64], rng: &mut StdRng) -> Vec<Vec<f64>> {
                 length_scale: l,
                 signal_var: 1.0,
                 noise_var: 0.0,
+                kernel: Default::default(),
             }
             .kernel();
             let m = t.len();

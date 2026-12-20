@@ -18,6 +18,19 @@ pub enum Error {
     /// The experimental design could not be resolved.
     #[error("experimental design: {0}")]
     Design(String),
+    /// A derivative of the GP was requested that the kernel's process does
+    /// not have (e.g. acceleration under Matérn 3/2).
+    #[error(
+        "the {kernel} kernel's process is {available} time(s) mean-square differentiable; derivative of order {order} is not defined"
+    )]
+    NotDifferentiable {
+        /// Kernel name.
+        kernel: &'static str,
+        /// Requested derivative order.
+        order: u32,
+        /// Number of derivatives the process has.
+        available: u32,
+    },
     /// Hyperparameter optimisation failed.
     #[error("hyperparameter optimisation failed: {0}")]
     Optimisation(String),

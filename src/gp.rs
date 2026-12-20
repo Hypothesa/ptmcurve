@@ -66,7 +66,7 @@ use faer::Mat;
 use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, Result};
-use crate::kernel::Matern52;
+use crate::kernel::{AnyKernel, KernelKind};
 use crate::linalg::{cholesky_jitter, col, gemm, solve_lower, solve_lower_transpose};
 
 const LN_2PI: f64 = 1.837_877_066_409_345_3;
@@ -74,19 +74,24 @@ const LN_2PI: f64 = 1.837_877_066_409_345_3;
 /// GP hyperparameters, shared or pooled across the series of a dataset.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Hyper {
-    /// Matérn 5/2 length-scale \\(\ell\\) in warped-time units.
+    /// Length-scale \\(\ell\\) in warped-time units. Not comparable across
+    /// kernels: always read it together with [`Hyper::kernel`].
     pub length_scale: f64,
     /// Signal variance \\(\sigma_f^2\\).
     pub signal_var: f64,
     /// Extra homoscedastic noise variance \\(\sigma_n^2\\), added to any
     /// per-observation variance.
     pub noise_var: f64,
+    /// Kernel family: a run-level setting, never fitted. Absent in bundles
+    /// written before ptmcurve 0.4 (= Matérn 5/2).
+    #[serde(default)]
+    pub kernel: KernelKind,
 }
 
 impl Hyper {
     /// The kernel these hyperparameters define.
-    pub fn kernel(&self) -> Matern52 {
-        Matern52::new(self.length_scale, self.signal_var)
+    pub fn kernel(&self) -> AnyKernel {
+        self.kernel.with(self.length_scale, self.signal_var)
     }
 
     /// Hyperparameters on the log scale: \\((\log\ell, \log\sigma_f^2, \log\sigma_n^2)\\).
@@ -98,12 +103,13 @@ impl Hyper {
         ]
     }
 
-    /// Inverse of [`Hyper::to_log`].
-    pub fn from_log(p: &[f64]) -> Self {
+    /// Inverse of [`Hyper::to_log`], for kernel `kernel`.
+    pub fn from_log(kernel: KernelKind, p: &[f64]) -> Self {
         Self {
             length_scale: p[0].exp(),
             signal_var: p[1].exp(),
             noise_var: p[2].exp(),
+            kernel,
         }
     }
 }
@@ -270,7 +276,7 @@ impl GpPosterior {
     /// ```
     /// use ptmcurve::gp::{GpPosterior, Hyper, MeanModel, SeriesData};
     /// let s = SeriesData { u: vec![0.0, 15.0, 60.0], y: vec![20.0, 21.0, 20.5], obs_var: vec![0.0; 3], ..Default::default() };
-    /// let h = Hyper { length_scale: 20.0, signal_var: 1.0, noise_var: 0.05 };
+    /// let h = Hyper { length_scale: 20.0, signal_var: 1.0, noise_var: 0.05, kernel: Default::default() };
     /// let post = GpPosterior::fit(&s, h, MeanModel::Constant).unwrap();
     /// let p = post.predict(&[0.0, 30.0]);
     /// assert!(p.f_mean[0] > 19.0 && p.f_mean[0] < 21.0); // not pulled toward 0

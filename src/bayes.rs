@@ -34,6 +34,7 @@ use serde::{Deserialize, Serialize};
 use crate::error::{Error, Result};
 use crate::gp::{Hyper, MeanModel, SeriesData, log_marginal_likelihood};
 use crate::hyper::initial_guess;
+use crate::kernel::KernelKind;
 
 /// Sampler options.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -108,6 +109,7 @@ impl LogpError for HierLogpError {
 #[derive(Clone)]
 struct HierModel {
     series: Vec<SeriesData>,
+    kernel: KernelKind,
     mean: MeanModel,
     m: [f64; 3],
 }
@@ -130,6 +132,7 @@ impl HierModel {
             length_scale: (x[0] + x[1].exp() * x[5 + s]).exp(),
             signal_var: (x[2] + x[3].exp() * x[5 + n + s]).exp(),
             noise_var: x[4].exp(),
+            kernel: self.kernel,
         }
     }
 
@@ -239,15 +242,17 @@ fn split_rhat(chains: &[Vec<f64>]) -> f64 {
 pub fn fit_hierarchical(
     series: &[&SeriesData],
     mean: MeanModel,
+    kernel: KernelKind,
     opts: &BayesOptions,
 ) -> Result<BayesFit> {
     if series.is_empty() {
         return Err(Error::Optimisation("no series to sample".into()));
     }
-    let (init, _) = initial_guess(series, mean);
+    let (init, _) = initial_guess(series, mean, kernel);
     let m = init.to_log();
     let model = HierModel {
         series: series.iter().map(|s| (*s).clone()).collect(),
+        kernel,
         mean,
         m,
     };
@@ -348,6 +353,7 @@ mod tests {
         ];
         let model = HierModel {
             series,
+            kernel: KernelKind::default(),
             mean: MeanModel::Constant,
             m: [3.0, 0.0, -2.0],
         };

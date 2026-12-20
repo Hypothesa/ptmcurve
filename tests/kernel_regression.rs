@@ -30,6 +30,7 @@ fn hyper(l: f64, sf2: f64, sn2: f64) -> Hyper {
         length_scale: l,
         signal_var: sf2,
         noise_var: sn2,
+        kernel: Default::default(),
     }
 }
 
@@ -45,7 +46,7 @@ fn series(bio: bool) -> SeriesData {
         y,
         obs_var: vec![0.0, 0.0, 0.02, 0.0, 0.0, 0.0, 0.0, 0.05],
         bio: if bio {
-            vec![0, 1, 2, 3, 4, 5, 6, 7]
+            [0, 1, 2, 3, 4, 5, 6, 7]
                 .iter()
                 .map(|&i: &u32| i % 2 + 2 * (i / 2))
                 .collect()
@@ -66,7 +67,7 @@ fn dataset(warp: Warp) -> Dataset {
                 for &t in &times {
                     c += 1;
                     // Drop a few values so series have 2, 3 or 4 distinct times.
-                    let missing = (site + c as usize) % 11 == 0;
+                    let missing = (site + c as usize).is_multiple_of(11);
                     let amp = 0.5 + (site % 5) as f64 * 0.3;
                     let v = 20.0 + amp * (t / (10.0 + site as f64)).sin() + 0.2 * noise(c);
                     obs.push(Observation {

@@ -354,6 +354,7 @@ fn run_cmd(cmd: Cmd, reporter: &progress::Reporter) -> BoxResult<()> {
                         length_scale: v[0],
                         signal_var: v[1],
                         noise_var: v[2],
+                        kernel: Default::default(),
                     }),
                     (None, true) => {
                         hierarchical_mode(num_tune, num_draws, num_chains, keep_draws, seed)?

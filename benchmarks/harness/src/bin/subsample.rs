@@ -293,7 +293,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 eb_idx.truncate(m);
             }
             let eb: Vec<_> = eb_idx.iter().map(|&i| &series[i].data).collect();
-            let (init, prior) = initial_guess(&eb, mean_model);
+            let (init, prior) = initial_guess(&eb, mean_model, Default::default());
             let fit =
                 match fit_pooled_with_progress(&eb, mean_model, init, prior, a.max_iters, &bars) {
                     Ok(f) => f,

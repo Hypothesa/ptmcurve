@@ -6,7 +6,7 @@
 //! and variances (absolute floor for values near zero).
 
 use ptmcurve::gp::{GpPosterior, Hyper, MeanModel, SeriesData};
-use ptmcurve::kernel::Matern52;
+use ptmcurve::kernel::{Kernel, Matern52};
 use serde_json::Value;
 
 fn fixtures() -> Value {
@@ -76,6 +76,7 @@ fn zero_mean_posterior_matches_python() {
             length_scale: case["length_scale"].as_f64().unwrap(),
             signal_var: case["signal_var"].as_f64().unwrap(),
             noise_var: case["noise_var"].as_f64().unwrap(),
+            kernel: Default::default(),
         };
         let sig = vecf(&case["sigma_obs"]);
         let s = SeriesData {
