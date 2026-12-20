@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### 🚀 Features
+
+- Kernels: `--kernel {matern52,matern32,matern72,se}` (library: `SmoothOptions::kernel`, `Hyper::kernel`, `kernel::KernelKind`). Matérn 5/2 stays the default and its numbers are unchanged. Matérn 3/2 is once differentiable: velocity is defined, acceleration is an explicit error. The squared exponential is a reference, outside theory. The kernel is a run-level choice, never fitted per series.
+- Experimental `--scale closed_form` (library: `smooth::ScaleMode`): ℓ and every noise-to-signal ratio come from the pooled fit, and each series gets its own signal variance in closed form. With 2–3 points that variance rests on 1–2 degrees of freedom and is very noisy; no shrinkage is applied; the noise then scales with each series, a different noise model from the default. Known per-observation SDs are an error. Default `ml` is unchanged.
+
+### 📦 Bundle format 2
+
+- `metadata.json`: `format_version` 2; `kernel` now names the kernel used; new `kernel_label`, `scale` and `prior`; `hyper.kernel`. `series.csv` gains `signal_var` under `closed_form` only. Readers treat missing fields as Matérn 5/2 and `ml`; 0.3.0 bundles load and plot unchanged (migration note in `bundle`).
+- Figures: the title names the kernel. The HTML slider's WebAssembly module takes the kernel (C ABI change; pages written by 0.3.0 carry their own module and keep working). Closed-form bundles get no slider.
+
 ## [0.3.0] - 2026-12-20
 
 First release of the Rust crate `ptmcurve`. It replaces the Python package

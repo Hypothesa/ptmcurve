@@ -73,9 +73,11 @@
 //! \\(\partial^2k/\partial t\partial t' = \frac{\sigma_f^2}{\ell^2}(1-q)e^{-q/2}\\),
 //! \\(\partial^4k/\partial t^2\partial t'^2 = \frac{\sigma_f^2}{\ell^4}(3-6q+q^2)e^{-q/2}\\),
 //! \\(\partial k/\partial\log\ell = \sigma_f^2 q\,e^{-q/2}\\).
-//! Its sample paths are analytic, which Stein (1999, §1.7) argues is
-//! unrealistically smooth for physical processes; it is offered only as a
-//! reference to compare against, never as a default.
+//! It is infinitely mean-square differentiable; Stein (1999) argues that
+//! such strong smoothness is unrealistic for many physical processes and
+//! recommends the Matérn class (as summarised by Rasmussen & Williams 2006,
+//! §4.2.1). It is offered only as a reference to compare against ("reference,
+//! outside theory"), never as a default.
 
 use serde::{Deserialize, Serialize};
 

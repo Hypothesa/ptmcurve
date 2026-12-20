@@ -19,6 +19,8 @@ sessions*/
 
 # ...except inputs and assets that belong in the repository
 !tests/fixtures/real/**
+!tests/fixtures/bundle_v030/**
+!tests/fixtures/bundle_v030_input.csv
 !benchmarks/designs/*.csv
 !benchmarks/results/*.log
 !docs/assets/brand/**

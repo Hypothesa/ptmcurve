@@ -16,6 +16,10 @@ pub struct View<'a> {
     pub log_time: Option<f64>,
     pub value_label: &'a str,
     pub conditions: &'a [String],
+    /// Index of the kernel in `KernelKind::ALL`, for the WebAssembly module.
+    pub kernel: u32,
+    /// Kernel label, shown on the page.
+    pub kernel_label: &'a str,
     pub mean_constant: bool,
     pub warp_offset: f64,
     /// `[length_scale, signal_var, noise_var, bio_var, tech_var]` as fitted.

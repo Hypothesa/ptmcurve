@@ -20,6 +20,23 @@
 //! (NUTS; see `bayes_fit` in `metadata.json`). Every start is recorded under
 //! `hyper_fit.starts` in `metadata.json`.
 //!
+//! Under `--scale closed_form` (experimental), `series.csv` gains a last
+//! column `signal_var`: that series' own closed-form signal variance.
+//!
+//! ## Format versions
+//!
+//! | `format_version` | written by | change |
+//! |---|---|---|
+//! | 1 | ≤ 0.3.0 | first format; `kernel` was always `"matern52"` |
+//! | 2 | 0.4.0 | `kernel` names the kernel used (`matern52`, `matern32`, `matern72`, `se`); new `kernel_label`, `scale` (`ml` or `closed_form`) and `prior`; `hyper.kernel`; `series.csv` column `signal_var` only under `closed_form` |
+//!
+//! **Migration.** Nothing in a version-1 bundle changes meaning. A reader of
+//! version 2 that meets version 1 must take a missing `kernel_label`,
+//! `scale`, `prior` or `hyper.kernel` as Matérn 5/2, `ml` and the
+//! `hyper_fit.prior` respectively; this crate does so
+//! ([`crate::gp::Hyper`] and [`crate::smooth::SmoothOptions`] default the
+//! fields). The CSV tables of an `ml` run are unchanged.
+//!
 //! `interpolated = true` means no observation exists at that time; it never
 //! means the value is an observation. Observations are only in
 //! `observations.csv`.
@@ -34,7 +51,12 @@ use crate::data::{Dataset, DatasetMeta};
 use crate::error::Result;
 use crate::gp::{Hyper, MeanModel};
 use crate::hyper::HyperFit;
-use crate::smooth::{SmoothOptions, SmoothResult};
+use crate::hyper::HyperPrior;
+use crate::smooth::{ScaleMode, SmoothOptions, SmoothResult};
+
+/// Bundle format version written by this crate. See the module docs for the
+/// history and what a reader of an older version must assume.
+pub const FORMAT_VERSION: u32 = 2;
 
 /// Contents of `metadata.json`.
 #[derive(Debug, Serialize)]
@@ -49,8 +71,17 @@ pub struct Provenance<'a> {
     pub dataset: &'a DatasetMeta,
     /// Mean model.
     pub mean_model: MeanModel,
-    /// Kernel name.
+    /// Kernel name ([`crate::kernel::KernelKind`]; absent before format 2,
+    /// which means `"matern52"`).
     pub kernel: &'static str,
+    /// Human-readable kernel label, for plots and reports.
+    pub kernel_label: &'static str,
+    /// Per-series scale mode (absent before format 2, which means `ml`).
+    pub scale: ScaleMode,
+    /// Pooled prior on the hyperparameters, as fitted for this kernel
+    /// (also inside `hyper_fit`; repeated here so a reader finds it next to
+    /// the kernel). `None` when no pooled fit was made.
+    pub prior: Option<&'a HyperPrior>,
     /// Hyperparameters used (warped-time units for the length-scale).
     pub hyper: Hyper,
     /// Pooled fit details, if fitted.
@@ -136,7 +167,7 @@ pub fn write_bundle_with_input(
     w.flush()?;
 
     let mut w = writer(dir, "series.csv")?;
-    w.write_record([
+    let header = [
         "site_id",
         "condition",
         "n_rows",
@@ -152,7 +183,14 @@ pub fn write_bundle_with_input(
         "fit_converged",
         "fit_iterations",
         "fit_grad_norm",
-    ])?;
+    ];
+    // Only under the closed_form scale: each series' own signal variance.
+    let closed_form = res.options.scale == ScaleMode::ClosedForm;
+    let mut header = header.to_vec();
+    if closed_form {
+        header.push("signal_var");
+    }
+    w.write_record(&header)?;
     for s in &res.series {
         let (a, b) = s.t_range.unwrap_or((f64::NAN, f64::NAN));
         // Status of the (pooled) hyperparameter fit this series was smoothed
@@ -166,23 +204,27 @@ pub fn write_bundle_with_input(
             ),
             None => (String::new(), String::new(), String::new()),
         };
-        w.write_record([
-            s.key.site_id.as_str(),
-            &s.key.condition,
-            &s.n_rows.to_string(),
-            &s.n_missing.to_string(),
-            &s.n_distinct_times.to_string(),
-            &fmt(a),
-            &fmt(b),
-            &s.not_smoothable.to_string(),
-            &s.constrained.to_string(),
-            &fmt(s.mean_sd_ratio),
-            &fmt(s.baseline),
-            &fmt(s.jitter),
-            &fc,
-            &fi,
-            &fg,
-        ])?;
+        let mut row = vec![
+            s.key.site_id.clone(),
+            s.key.condition.clone(),
+            s.n_rows.to_string(),
+            s.n_missing.to_string(),
+            s.n_distinct_times.to_string(),
+            fmt(a),
+            fmt(b),
+            s.not_smoothable.to_string(),
+            s.constrained.to_string(),
+            fmt(s.mean_sd_ratio),
+            fmt(s.baseline),
+            fmt(s.jitter),
+            fc,
+            fi,
+            fg,
+        ];
+        if closed_form {
+            row.push(s.signal_var.map(fmt).unwrap_or_default());
+        }
+        w.write_record(&row)?;
     }
     w.flush()?;
 
@@ -291,10 +333,13 @@ pub fn write_bundle_with_input(
     let prov = Provenance {
         package: env!("CARGO_PKG_NAME"),
         version: env!("CARGO_PKG_VERSION"),
-        format_version: 1,
+        format_version: FORMAT_VERSION,
         dataset: &ds.meta,
         mean_model: res.mean_model,
-        kernel: "matern52",
+        kernel: res.hyper.kernel.name(),
+        kernel_label: res.hyper.kernel.label(),
+        scale: res.options.scale,
+        prior: res.hyper_fit.as_ref().map(|f| &f.prior),
         hyper: res.hyper,
         hyper_fit: res.hyper_fit.as_ref(),
         #[cfg(feature = "bayes")]

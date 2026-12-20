@@ -3,7 +3,7 @@ What this package does not do, and where its numbers need care.
 # Data
 
 * **Two or three points per series is very little.** The curve between two
-  observations is mostly the prior: a smooth Matérn 5/2 path with the pooled
+  observations is mostly the prior: a smooth path of the chosen kernel (Matérn 5/2 by default) with the pooled
   length-scale. The bands say so. Read `constrained = false` as "the shape
   here is the model's, not the data's".
 * **With only two time points, the length-scale is not identified.**

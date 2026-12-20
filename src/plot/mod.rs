@@ -36,6 +36,8 @@ mod html;
 
 use crate::data::{Dataset, DatasetMeta, Observation, Series, SeriesKey, ValueType, Warp};
 use crate::gp::{GpPosterior, Hyper, MeanModel, ReplicateNoise, log_marginal_likelihood_rep};
+use crate::kernel::KernelKind;
+use crate::smooth::ScaleMode;
 use crate::{Error, Result};
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
@@ -179,6 +181,10 @@ struct Bundle {
     mean: MeanModel,
     /// Normal prior on log length-scale (mean, SD), if the fit used one.
     prior: Option<(f64, f64)>,
+    /// Scale mode of the run (`ml` when the bundle predates format 2).
+    scale: ScaleMode,
+    /// Per-series signal variance under the closed_form scale (series.csv).
+    series_scale: BTreeMap<SeriesKey, f64>,
     curves: BTreeMap<SeriesKey, Vec<Pt>>,
 }
 
@@ -199,6 +205,34 @@ fn read_bundle(dir: &Path) -> BoxResult<Bundle> {
         serde_json::Value::Null => ReplicateNoise::default(),
         v => serde_json::from_value(v)?,
     };
+    let scale: ScaleMode = match m["scale"].clone() {
+        serde_json::Value::Null => ScaleMode::Ml,
+        v => serde_json::from_value(v)?,
+    };
+    let mut series_scale = BTreeMap::new();
+    if scale == ScaleMode::ClosedForm {
+        let mut rd = csv::Reader::from_path(dir.join("series.csv"))?;
+        let h = rd.headers()?.clone();
+        let col = |name: &str| {
+            h.iter()
+                .position(|c| c == name)
+                .ok_or_else(|| format!("series.csv has no column {name}"))
+        };
+        let (cs, cc, cv) = (col("site_id")?, col("condition")?, col("signal_var")?);
+        for r in rd.records() {
+            let r = r?;
+            let v = num(&r[cv])?;
+            if v.is_finite() {
+                series_scale.insert(
+                    SeriesKey {
+                        site_id: r[cs].to_string(),
+                        condition: r[cc].to_string(),
+                    },
+                    v,
+                );
+            }
+        }
+    }
     let prior = m["hyper_fit"]["prior"]["log_length_scale"]
         .as_array()
         .and_then(|a| Some((a.first()?.as_f64()?, a.get(1)?.as_f64()?)));
@@ -282,13 +316,47 @@ fn read_bundle(dir: &Path) -> BoxResult<Bundle> {
         rep,
         mean,
         prior,
+        scale,
+        series_scale,
         curves,
     })
 }
 
+/// Hyperparameters one series was smoothed with, at length-scale `l`: the
+/// pooled ones, or under the closed_form scale the series' own signal
+/// variance with every noise term at the pooled ratio.
+fn series_hyper(b: &Bundle, k: &SeriesKey, l: f64) -> BoxResult<(Hyper, ReplicateNoise)> {
+    let h = Hyper {
+        length_scale: l,
+        ..b.hyper
+    };
+    if b.scale == ScaleMode::Ml {
+        return Ok((h, b.rep));
+    }
+    let s2 = *b.series_scale.get(k).ok_or_else(|| {
+        format!(
+            "closed_form bundle: no signal_var for site {} in condition {}",
+            k.site_id, k.condition
+        )
+    })?;
+    let f = s2 / h.signal_var;
+    Ok((
+        Hyper {
+            signal_var: s2,
+            noise_var: h.noise_var * f,
+            ..h
+        },
+        ReplicateNoise {
+            bio_var: b.rep.bio_var * f,
+            tech_var: b.rep.tech_var * f,
+        },
+    ))
+}
+
 /// Posterior mean and SD of one series at times `t`, as `ptmcurve smooth` computes them.
-fn curve(b: &Bundle, s: &Series, h: Hyper, t: &[f64]) -> BoxResult<Vec<Pt>> {
-    let post = GpPosterior::fit_rep(&s.data, h, b.rep, b.mean)?;
+fn curve(b: &Bundle, s: &Series, l: f64, t: &[f64]) -> BoxResult<Vec<Pt>> {
+    let (h, rep) = series_hyper(b, &s.key, l)?;
+    let post = GpPosterior::fit_rep(&s.data, h, rep, b.mean)?;
     let u: Vec<f64> = t.iter().map(|&t| b.meta.warp.apply(t)).collect();
     let p = post.predict(&u);
     Ok(t.iter()
@@ -478,21 +546,13 @@ fn run(dir: &Path, out: &Path, opts: &PlotOptions) -> BoxResult<PlotReport> {
                     format!("no curve for site {site} in condition {c} (not smoothable?)")
                 })?;
                 let t: Vec<f64> = table.iter().map(|p| p.t).collect();
-                let fit = curve(&b, s, b.hyper, &t)?;
+                let fit = curve(&b, s, fitted, &t)?;
                 for (x, y) in table.iter().zip(&fit) {
                     worst = worst.max((x.mean - y.mean).abs()).max((x.sd - y.sd).abs());
                 }
                 let cu = match ls {
                     None => table.clone(),
-                    Some(l) => curve(
-                        &b,
-                        s,
-                        Hyper {
-                            length_scale: l,
-                            ..b.hyper
-                        },
-                        &t,
-                    )?,
+                    Some(l) => curve(&b, s, l, &t)?,
                 };
                 p.curves.insert(c.clone(), cu);
                 p.obs.insert(
@@ -532,7 +592,19 @@ fn run(dir: &Path, out: &Path, opts: &PlotOptions) -> BoxResult<PlotReport> {
         .into());
     }
 
-    let title = format!("{}: fitted ℓ = {fitted:.3} {ell_unit}", b.meta.dataset_id);
+    let kernel = b.hyper.kernel;
+    let title = match b.scale {
+        ScaleMode::Ml => format!(
+            "{}: {}, fitted ℓ = {fitted:.3} {ell_unit}",
+            b.meta.dataset_id,
+            kernel.label()
+        ),
+        ScaleMode::ClosedForm => format!(
+            "{}: {}, fitted ℓ = {fitted:.3} {ell_unit}, closed-form scale per series (experimental)",
+            b.meta.dataset_id,
+            kernel.label()
+        ),
+    };
     let columns = if multi { scales.len() } else { opts.columns };
     if let Some(off) = log_time {
         let first = panels
@@ -569,7 +641,9 @@ fn run(dir: &Path, out: &Path, opts: &PlotOptions) -> BoxResult<PlotReport> {
         (&svg, &pdf),
     )?;
 
-    let slider = opts.slider && !multi;
+    // The slider's pooled profile and refit assume the pooled scale; a
+    // closed_form bundle gets the static figure only.
+    let slider = opts.slider && !multi && b.scale == ScaleMode::Ml;
     let prof = if slider {
         Some(profile(&b, &series)?)
     } else {
@@ -582,6 +656,11 @@ fn run(dir: &Path, out: &Path, opts: &PlotOptions) -> BoxResult<PlotReport> {
         log_time,
         value_label: &labels.y,
         conditions: &conditions,
+        kernel: KernelKind::ALL
+            .iter()
+            .position(|&k| k == kernel)
+            .expect("kind is in ALL") as u32,
+        kernel_label: kernel.label(),
         mean_constant: b.mean == MeanModel::Constant,
         warp_offset: match b.meta.warp {
             Warp::Log { offset } => offset,

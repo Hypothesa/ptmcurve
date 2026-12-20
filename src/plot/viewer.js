@@ -145,7 +145,7 @@
   function put(a) { const p = W.alloc(a.length); new Float64Array(W.memory.buffer, p, a.length).set(a); return [p, a.length]; }
   function posterior(s, h, t) {
     const bufs = [put(s.u), put(s.y), put(s.v), put(s.b), put(s.e), put(h), put(t), put(t), put(t)];
-    const rc = W.posterior(s.u.length, bufs[0][0], bufs[1][0], bufs[2][0], bufs[3][0], bufs[4][0], bufs[5][0],
+    const rc = W.posterior(s.u.length, bufs[0][0], bufs[1][0], bufs[2][0], bufs[3][0], bufs[4][0], bufs[5][0], D.kernel,
       D.mean_constant ? 1 : 0, D.warp_offset, t.length, bufs[6][0], bufs[7][0], bufs[8][0]);
     const m = Array.from(new Float64Array(W.memory.buffer, bufs[7][0], t.length));
     const sd = Array.from(new Float64Array(W.memory.buffer, bufs[8][0], t.length));

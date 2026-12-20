@@ -23,9 +23,32 @@ observations \\(y_i\\) at times \\(t_i\\), \\(i = 1..n\\), typically
 \\[ y_i = \beta + f(u_i) + \varepsilon_i,\qquad f\sim\mathcal{GP}(0,k_\theta),\qquad
 \varepsilon_i\sim\mathcal N(0,\ \sigma_n^2 + s_i^2), \\]
 
-* **Kernel.** \\(k_\theta\\) is Matérn 5/2 ([`crate::kernel`]; Stein 1999). Its sample paths
-  are twice mean-square differentiable (Rasmussen & Williams 2006, §4.2.1),
-  so the velocity \\(f'\\) is itself a Gaussian process.
+* **Kernel.** \\(k_\theta\\) is stationary in \\(u\\), with \\(r = |u-u'|\\),
+  length-scale \\(\ell\\) and signal variance \\(\sigma_f^2\\)
+  ([`crate::kernel`]). It is chosen once per run (`--kernel`), never fitted
+  per series:
+
+  | `--kernel` | \\(k(r)/\sigma_f^2\\), \\(z = \sqrt{2\nu}\,r/\ell\\) | mean-square derivatives |
+  |---|---|---|
+  | `matern52` (default) | \\((1 + z + z^2/3)e^{-z}\\) | 2: curve, velocity, acceleration |
+  | `matern32` | \\((1 + z)e^{-z}\\) | 1: curve and velocity; acceleration is an error ([`crate::Error::NotDifferentiable`]) |
+  | `matern72` | \\((1 + z + 2z^2/5 + z^3/15)e^{-z}\\) | 3 |
+  | `se` | \\(\exp(-r^2/2\ell^2)\\) | all; **reference, outside theory** |
+
+  A Matérn-\\(\nu\\) process with half-integer \\(\nu\\) has \\(\nu - 1/2\\)
+  mean-square derivatives (Rasmussen & Williams 2006, §4.2.1), so the
+  velocity \\(f'\\) is itself a Gaussian process for all four kernels. The
+  squared exponential is infinitely differentiable; Stein (1999) argues that
+  such smoothness is unrealistic for many physical processes and recommends
+  the Matérn class (as summarised by Rasmussen & Williams 2006, §4.2.1). It
+  is included only as a reference point. No kernel is claimed to be better
+  at 2–3 points; the benchmark guide reports how they compare. With the
+  default Matérn 5/2 every number is the same as in 0.3.0.
+
+  All four use the same prior on \\(\log\ell\\) (centred at half the median
+  span, SD 1): it is set from the time design, not from the kernel. The
+  pooled fit is made for the kernel of the run, and the bundle stores the
+  fitted hyperparameters and prior with the kernel's name.
 * **Time warp.** \\(u = t\\), or \\(u = \log(t + c)\\) with
   [`crate::data::Warp::Log`]. Under the warp, velocities are reported in
   original time units by the chain rule.
@@ -65,6 +88,36 @@ Two or three points cannot identify a length-scale. Three modes:
 | pooled (default) | one \\(\theta\\) (and \\(\sigma_b^2, \sigma_e^2\\) when identified) for all series | type-II maximum likelihood / MAP with a weak Normal prior on \\(\log\ell\\), L-BFGS (Liu & Nocedal 1989) with Moré–Thuente line search (1994), falling back to backtracking (Armijo 1966); analytic gradient; three starts (ℓ × 1, 1/10, 10), keeping the best converged one, because the pooled likelihood of sparse series can have several optima; converged means gradient norm ≤ 1e-4, and an unconverged fit is an error ([`crate::hyper`]) |
 | fixed | user-supplied \\(\theta\\) | none |
 | hierarchical (feature `bayes`) | per-series \\(\ell_s, \sigma^2_{f,s}\\) partially pooled, shared \\(\sigma_n^2\\) | NUTS (Hoffman & Gelman 2014) via `nuts-rs`, split-\\(\hat R\\) diagnostics (Gelman et al. 2013, §11.4). Curves are combined over draws by the law of total variance (module `bayes`, feature `bayes`) |
+
+## Experimental: closed-form scale per series (`--scale closed_form`)
+
+The default (`--scale ml`) gives every series the pooled
+\\(\sigma_f^2, \sigma_n^2, \sigma_b^2, \sigma_e^2\\). `--scale closed_form`
+keeps \\(\ell\\) and the noise-to-signal ratios
+\\(\eta_n = \sigma_n^2/\sigma_f^2,\ \eta_b,\ \eta_e\\) of the pooled fit and gives
+each series its own scale \\(s^2\\):
+\\[ K = s^2 K_\eta,\qquad K_\eta = R + \eta_n I + \eta_b B + \eta_e E, \\]
+with \\(R\\) the kernel's correlation matrix and \\(B, E\\) the replicate
+indicator matrices. Then \\(\log|K| = n\log s^2 + \log|K_\eta|\\), and the
+maximiser of the (restricted) marginal likelihood over \\(s^2\\) is
+\\[ \hat s^2 = \frac{y^\top K_\eta^{-1} y}{n}\ \text{(zero mean)},\qquad
+\hat s^2 = \frac{(y-\hat\beta\mathbf 1)^\top K_\eta^{-1}(y-\hat\beta\mathbf 1)}{n-1}\ \text{(constant mean)}, \\]
+where \\(\hat\beta = \mathbf 1^\top K_\eta^{-1}y / \mathbf 1^\top K_\eta^{-1}\mathbf 1\\) does
+not depend on \\(s^2\\); the divisor is \\(n - 1\\) because integrating out the
+flat-prior baseline adds \\(-\tfrac12\log a = +\tfrac12\log s^2 + \text{const}\\)
+([`crate::gp::closed_form_signal_var`]). Caveats:
+
+* **Experimental.** It is not the default and has not been shown to help.
+* **Very noisy at 2–3 points.** \\(\hat s^2\\) rests on \\(n - p\\) degrees of
+  freedom, 1–2 for most series, and **no shrinkage** towards the pooled
+  value is applied.
+* **A different noise model.** The noise variances scale with each
+  series' \\(s^2\\); under `ml` they are shared.
+* **Not with known per-observation SDs** (`sigma`), which are absolute and
+  do not scale with \\(s^2\\): that is an error, never a silent fallback.
+  Not in hierarchical mode.
+* The bundle's `series.csv` gains a `signal_var` column; the HTML figure
+  has no length-scale slider (its pooled profile assumes the `ml` scale).
 
 # 4. Optional comparison: parametric shapes
 

@@ -16,6 +16,7 @@
 
 use ptmcurve::data::Warp;
 use ptmcurve::gp::{GpPosterior, Hyper, MeanModel, ReplicateNoise, SeriesData};
+use ptmcurve::kernel::KernelKind;
 
 /// Allocates `n` zeroed `f64`s and returns the pointer.
 #[unsafe(no_mangle)]
@@ -50,10 +51,13 @@ fn labels(l: &[f64]) -> Vec<u32> {
 /// `y`, `obs_var` (known variance, 0 if none), `bio` and `tech` (biological
 /// and technical unit labels as numbers; all negative = no labels). `hyper` holds
 /// `[length_scale, signal_var, noise_var, bio_var, tech_var]`;
+/// `kernel` is the index of the kernel in `KernelKind::ALL` (the page and
+/// this module are written together, so the order agrees);
 /// `mean_constant` is 1 for the constant mean model, 0 for zero mean;
 /// `warp_offset` ≤ 0 means no warp, else `u = ln(1 + t / offset)`.
 /// Outputs: `m` values each in `out_mean` and `out_sd`.
-/// Returns 0 on success, 1 if the posterior could not be formed.
+/// Returns 0 on success, 1 if the posterior could not be formed, 2 for an
+/// unknown kernel index.
 ///
 /// # Safety
 /// Every pointer must point to a buffer of the stated length.
@@ -67,6 +71,7 @@ pub unsafe extern "C" fn posterior(
     bio: *const f64,
     tech: *const f64,
     hyper: *const f64,
+    kernel: u32,
     mean_constant: u32,
     warp_offset: f64,
     m: usize,
@@ -74,6 +79,9 @@ pub unsafe extern "C" fn posterior(
     out_mean: *mut f64,
     out_sd: *mut f64,
 ) -> i32 {
+    let Some(&kernel) = KernelKind::ALL.get(kernel as usize) else {
+        return 2;
+    };
     let s = |p: *const f64, k: usize| unsafe { std::slice::from_raw_parts(p, k) };
     let h = s(hyper, 5);
     let data = SeriesData {
@@ -99,7 +107,7 @@ pub unsafe extern "C" fn posterior(
         length_scale: h[0],
         signal_var: h[1],
         noise_var: h[2],
-        kernel: Default::default(),
+        kernel,
     };
     let rep = ReplicateNoise {
         bio_var: h[3],

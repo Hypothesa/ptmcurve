@@ -24,8 +24,9 @@ Smooth curves with calibrated uncertainty for **sparse PTM time series**:
 
 Formerly phospho-velocity.
 
-For every (site, condition) series, `ptmcurve` fits a Gaussian process with
-a Matérn 5/2 kernel and reports on a time grid:
+For every (site, condition) series, `ptmcurve` fits a Gaussian process
+(Matérn 5/2 kernel by default; `--kernel` also offers Matérn 3/2, Matérn 7/2
+and a squared-exponential reference) and reports on a time grid:
 
 - **the curve:** posterior mean and SD, with flags that say where an
   estimate rests on data and where on the prior;
