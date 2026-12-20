@@ -100,7 +100,7 @@ Run `ptmcurve smooth --help` for the full list.
 |---|---|
 | `curves.csv` | per series × grid time: `mean, sd, velocity_mean, velocity_sd, interpolated` |
 | `series.csv` | per series: counts, observed range, `not_smoothable`, `constrained`, baseline |
-| `observations.csv` | every input observation, unchanged, and whether it was used |
+| `observations.csv` | every input observation, unchanged, whether it was used, and its technical replicate (if the design has one) |
 | `covariance.csv`, `samples.csv`, `shapes.csv` | optional |
 | `metadata.json` | provenance |
 

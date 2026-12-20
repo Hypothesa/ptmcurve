@@ -5,7 +5,7 @@
 //! |---|---|---|
 //! | `curves.csv` | series × reported grid time | `site_id, condition, time, mean, sd, velocity_mean, velocity_sd, interpolated` |
 //! | `series.csv` | series | `site_id, condition, n_rows, n_missing, n_distinct_times, t_first, t_last, not_smoothable, constrained, mean_sd_ratio, baseline, jitter, fit_converged, fit_iterations, fit_grad_norm` |
-//! | `observations.csv` | input row | `site_id, condition, replicate, time, value, sigma, used` (all rows, unchanged; missing values empty) |
+//! | `observations.csv` | input row | `site_id, condition, replicate, time, value, sigma, used, tech_replicate` (all rows, unchanged; missing values empty; `tech_replicate` empty without a technical level) |
 //! | `covariance.csv` (optional) | series × (i ≤ j) | `site_id, condition, time_i, time_j, cov` |
 //! | `samples.csv` (optional) | series × sample × time | `site_id, condition, sample, time, value` |
 //! | `shapes.csv` (optional) | series × reported grid time | `site_id, condition, time, mean, sd, velocity_mean, velocity_sd, w_constant, w_saturating, w_transient` (parametric comparison) |
@@ -194,6 +194,7 @@ pub fn write_bundle_with_input(
         "value",
         "sigma",
         "used",
+        "tech_replicate",
     ])?;
     for o in &ds.observations {
         w.write_record([
@@ -204,6 +205,7 @@ pub fn write_bundle_with_input(
             &fmt(o.value),
             &o.sigma.map(fmt).unwrap_or_default(),
             if o.value.is_finite() { "true" } else { "false" },
+            o.tech_replicate.as_deref().unwrap_or_default(),
         ])?;
     }
     w.flush()?;

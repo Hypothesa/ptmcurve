@@ -4,6 +4,10 @@
 
 - Renamed from phospho-velocity to ptmcurve: crate, library (`ptmcurve`), binary and GitHub repository (bibymaths/ptmcurve). No change to the model or the output format.
 
+### 📦 Output
+
+- `observations.csv` gains a last column, `tech_replicate` (empty without a technical level), so a bundle records every input of the posterior.
+
 ### 🚀 Features
 
 - Implement production-grade phospho-velocity Python package
