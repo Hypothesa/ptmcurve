@@ -24,8 +24,10 @@ use std::path::PathBuf;
 
 use clap::Parser;
 use ptmcurve::data::{Dataset, DatasetMeta, Observation, ValueType, Warp};
-use ptmcurve::gp::{GpPosterior, MeanModel, ReplicateNoise};
+use ptmcurve::gp::{GpPosterior, Hyper, MeanModel, ReplicateNoise, closed_form_signal_var};
 use ptmcurve::hyper::{fit_pooled_with_progress, initial_guess};
+use ptmcurve::kernel::KernelKind;
+use ptmcurve::smooth::ScaleMode;
 use ptmcurve::{design, ingest};
 use ptmcurve_bench::progress::Bars;
 use ptmcurve_bench::{combinations, linear, pchip};
@@ -83,9 +85,25 @@ struct Args {
     max_iters: u64,
     #[arg(long, default_value_t = 1)]
     seed: u64,
+    /// Kernel (run-level): matern52, matern32, matern72 or se.
+    #[arg(long, default_value = "matern52")]
+    kernel: KernelKind,
+    /// Per-series scale: ml (pooled) or closed_form (experimental).
+    #[arg(long, default_value = "ml", value_parser = parse_scale)]
+    scale: ScaleMode,
+    /// Also write per-series score sums (TSV: k, site_id, condition,
+    /// n_units, sq_gp, in50, in90, w50, w90; summed over the subsets of each k), for
+    /// the paired bootstrap of `compare`.
+    #[arg(long)]
+    series_out: Option<PathBuf>,
     /// JSON report.
     #[arg(long)]
     out: PathBuf,
+}
+
+fn parse_scale(s: &str) -> Result<ScaleMode, String> {
+    serde_json::from_value(serde_json::json!(s))
+        .map_err(|_| format!("unknown scale {s:?}; valid: ml, closed_form"))
 }
 
 #[derive(Default, Clone, Serialize)]
@@ -97,6 +115,9 @@ struct Score {
     sq_pchip: f64,
     in50: usize,
     in90: usize,
+    /// Sum of the widths of the central 50 % / 90 % predictive intervals.
+    w50: f64,
+    w90: f64,
 }
 
 impl Score {
@@ -108,6 +129,8 @@ impl Score {
         self.sq_pchip += o.sq_pchip;
         self.in50 += o.in50;
         self.in90 += o.in90;
+        self.w50 += o.w50;
+        self.w90 += o.w90;
     }
     fn summary(&self, coverage: bool) -> serde_json::Value {
         let n = self.n_units as f64;
@@ -126,6 +149,8 @@ impl Score {
             "rmse_pchip": (self.sq_pchip / n).sqrt(),
             "coverage50": cov(self.in50),
             "coverage90": cov(self.in90),
+            "mean_width50": self.w50 / n,
+            "mean_width90": self.w90 / n,
         })
     }
 }
@@ -170,6 +195,8 @@ fn unit_mean_var(m: &[(f64, Option<String>, f64)], r: ReplicateNoise, noise: f64
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let a = Args::parse();
+    let started = std::time::Instant::now();
+    let mut per_series_rows: Vec<String> = Vec::new();
     let warp = a
         .log_warp
         .map_or(Warp::Identity, |c| Warp::Log { offset: c });
@@ -271,6 +298,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let mut per_k = Vec::new();
     for &k in &a.k {
+        let mut per_series: BTreeMap<ptmcurve::data::SeriesKey, Score> = BTreeMap::new();
         let mut total = Score::default();
         let mut subsets = Vec::new();
         for (_, train, held) in plan.iter().filter(|p| p.0 == k) {
@@ -293,7 +321,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 eb_idx.truncate(m);
             }
             let eb: Vec<_> = eb_idx.iter().map(|&i| &series[i].data).collect();
-            let (init, prior) = initial_guess(&eb, mean_model, Default::default());
+            let (init, prior) = initial_guess(&eb, mean_model, a.kernel);
             let fit =
                 match fit_pooled_with_progress(&eb, mean_model, init, prior, a.max_iters, &bars) {
                     Ok(f) => f,
@@ -312,9 +340,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 };
             let (h, r) = (fit.hyper, fit.replicate_noise);
             usable.sort();
-            let score = usable
+            let scored: Vec<(usize, Score)> = usable
                 .par_iter()
-                .map(|&i| -> Result<Score, String> {
+                .map(|&i| -> Result<(usize, Score), String> {
                     let s = &series[i];
                     let (slo, shi) = (s.t_first().unwrap(), s.t_last().unwrap());
                     let tu = units(&dtrain, &s.rows);
@@ -336,8 +364,30 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         .collect();
                     let mut sc = Score::default();
                     if ht.is_empty() {
-                        return Ok(sc);
+                        return Ok((i, sc));
                     }
+                    // Closed-form scale: this series' s², noise at the pooled ratios
+                    // (as ptmcurve::smooth does).
+                    let (h, r) = match a.scale {
+                        ScaleMode::Ml => (h, r),
+                        ScaleMode::ClosedForm => {
+                            let s2 = closed_form_signal_var(&s.data, h, r, mean_model)
+                                .map_err(|e| e.to_string())?
+                                .max(ptmcurve::smooth::CLOSED_FORM_FLOOR * h.signal_var);
+                            let f = s2 / h.signal_var;
+                            (
+                                Hyper {
+                                    signal_var: s2,
+                                    noise_var: h.noise_var * f,
+                                    ..h
+                                },
+                                ReplicateNoise {
+                                    bio_var: r.bio_var * f,
+                                    tech_var: r.tech_var * f,
+                                },
+                            )
+                        }
+                    };
                     let post = GpPosterior::fit_rep(&s.data, h, r, mean_model)
                         .map_err(|e| e.to_string())?;
                     let u: Vec<f64> = ht.iter().map(|&t| warp.apply(t)).collect();
@@ -356,14 +406,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             sc.sq_pchip += (y - pch).powi(2);
                             sc.in50 += usize::from(z <= 0.674_489_750_196_081_7);
                             sc.in90 += usize::from(z <= 1.644_853_626_951_472_2);
+                            sc.w50 += 2.0 * 0.674_489_750_196_081_7 * sd;
+                            sc.w90 += 2.0 * 1.644_853_626_951_472_2 * sd;
                         }
                     }
-                    Ok(sc)
+                    Ok((i, sc))
                 })
-                .try_reduce(Score::default, |mut x, y| {
-                    x.add(&y);
-                    Ok(x)
-                })?;
+                .collect::<Result<_, String>>()?;
+            let mut score = Score::default();
+            for (i, sc) in &scored {
+                score.add(sc);
+                if sc.n_units > 0 {
+                    let e = per_series.entry(series[*i].key.clone()).or_default();
+                    e.add(sc);
+                }
+            }
             let cov90 = if coverage {
                 format!("{:.3}", score.in90 as f64 / score.n_units as f64)
             } else {
@@ -401,6 +458,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .iter()
             .filter(|s| s["fit_status"]["converged"] == false)
             .count();
+        for (key, sc) in &per_series {
+            per_series_rows.push(format!(
+                "{k}\t{}\t{}\t{}\t{:?}\t{}\t{}\t{:?}\t{:?}",
+                key.site_id, key.condition, sc.n_units, sc.sq_gp, sc.in50, sc.in90, sc.w50, sc.w90
+            ));
+        }
         per_k.push(serde_json::json!({
             "k": k,
             "n_subsets": subsets.len(),
@@ -416,12 +479,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "k": a.k, "exclude_condition": a.exclude_condition, "anchor": a.anchor,
             "warp": warp, "center_samples": a.center_samples, "eb_series": a.eb_series,
             "max_iters": a.max_iters, "seed": a.seed, "mean_model": mean_model,
+            "kernel": a.kernel, "scale": a.scale,
         },
+        "runtime_s": started.elapsed().as_secs_f64(),
         "times": times,
         "n_series": full_series.len(),
         "coverage_assessable": coverage,
         "per_k": per_k,
     });
+    if let Some(p) = &a.series_out {
+        let mut t = String::from("k\tsite_id\tcondition\tn_units\tsq_gp\tin50\tin90\tw50\tw90\n");
+        for r in &per_series_rows {
+            t.push_str(r);
+            t.push('\n');
+        }
+        std::fs::write(p, t)?;
+    }
+    // Written last: its presence marks a finished (dataset, variant).
     std::fs::write(&a.out, serde_json::to_string_pretty(&report)?)?;
     Ok(())
 }
