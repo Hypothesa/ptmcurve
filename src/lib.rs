@@ -75,6 +75,7 @@ pub mod hyper;
 pub mod ingest;
 pub mod kernel;
 mod linalg;
+pub mod progress;
 pub mod sdrf;
 pub mod shapes;
 pub mod smooth;

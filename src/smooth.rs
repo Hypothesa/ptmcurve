@@ -28,7 +28,7 @@ use serde::{Deserialize, Serialize};
 use crate::data::{Dataset, Series, SeriesKey, Warp};
 use crate::error::{Error, Result};
 use crate::gp::{GpPosterior, Hyper, MeanModel, ReplicateNoise, SeriesData};
-use crate::hyper::{HyperFit, HyperPrior, fit_pooled, initial_guess};
+use crate::hyper::{HyperFit, HyperPrior, initial_guess};
 use crate::linalg::cholesky_jitter;
 
 /// How hyperparameters are chosen.
@@ -205,6 +205,28 @@ fn default_grid(ds: &Dataset) -> Vec<f64> {
 /// assert!(!res.series[0].not_smoothable);
 /// ```
 pub fn smooth(ds: &Dataset, opts: &SmoothOptions) -> Result<SmoothResult> {
+    smooth_with_progress(ds, opts, &crate::progress::NoProgress)
+}
+
+/// [`smooth`], reporting progress: [`Stage::Setup`], then the pooled fit
+/// ([`Stage::HyperFit`]), then one [`Stage::Smooth`] unit per series.
+///
+/// [`Stage::Setup`]: crate::progress::Stage::Setup
+/// [`Stage::HyperFit`]: crate::progress::Stage::HyperFit
+/// [`Stage::Smooth`]: crate::progress::Stage::Smooth
+pub fn smooth_with_progress(
+    ds: &Dataset,
+    opts: &SmoothOptions,
+    progress: &dyn crate::progress::Progress,
+) -> Result<SmoothResult> {
+    use crate::progress::{ProgressUpdate, Stage};
+    use std::sync::atomic::AtomicU64;
+    progress.update(&ProgressUpdate {
+        stage: Stage::Setup,
+        done: 0,
+        total: None,
+        non_converged: 0,
+    });
     let mean_model = opts
         .mean_model
         .unwrap_or(ds.meta.value_type.default_mean_model());
@@ -224,12 +246,13 @@ pub fn smooth(ds: &Dataset, opts: &SmoothOptions) -> Result<SmoothResult> {
         HyperMode::Fixed(h) => (*h, None),
         HyperMode::Pooled { prior, max_iters } => {
             let (init, default_prior) = initial_guess(&data, mean_model);
-            let fit = fit_pooled(
+            let fit = crate::hyper::fit_pooled_with_progress(
                 &data,
                 mean_model,
                 init,
                 prior.unwrap_or(default_prior),
                 *max_iters,
+                progress,
             )?;
             tracing::info!(?fit.hyper, iterations = fit.iterations, "pooled hyperparameters");
             (fit.hyper, Some(fit))
@@ -272,10 +295,19 @@ pub fn smooth(ds: &Dataset, opts: &SmoothOptions) -> Result<SmoothResult> {
     let shape_opts = opts
         .shapes
         .then(|| shape_options(ds, &series, hyper, mean_model));
+    let n_series = series.len() as u64;
+    let done = AtomicU64::new(0);
+    progress.update(&ProgressUpdate {
+        stage: Stage::Smooth,
+        done: 0,
+        total: Some(n_series),
+        non_converged: 0,
+    });
     let results = series
         .par_iter()
         .enumerate()
         .map(|(i, s)| {
+            let _tick = Tick(&done, progress, n_series);
             let hypers: Vec<Hyper> = match &bayes_fit {
                 #[cfg(feature = "bayes")]
                 Some(f) if data_idx[i] != usize::MAX => {
@@ -513,4 +545,23 @@ fn draw_samples(
                 .collect()
         })
         .collect())
+}
+
+/// Reports one finished series when dropped (also on early return).
+struct Tick<'a>(
+    &'a std::sync::atomic::AtomicU64,
+    &'a dyn crate::progress::Progress,
+    u64,
+);
+
+impl Drop for Tick<'_> {
+    fn drop(&mut self) {
+        let d = self.0.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+        self.1.update(&crate::progress::ProgressUpdate {
+            stage: crate::progress::Stage::Smooth,
+            done: d,
+            total: Some(self.2),
+            non_converged: 0,
+        });
+    }
 }

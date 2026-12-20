@@ -275,3 +275,40 @@ fn hierarchical_mode_runs_converges_and_widens_bands() {
     assert!(sd_hb > 0.9 * sd_eb, "{sd_hb} vs {sd_eb}");
     assert_eq!(res.series[0].samples.as_ref().unwrap().len(), 10);
 }
+
+#[test]
+fn progress_reports_every_stage_and_every_series() {
+    use ptmcurve::progress::{ProgressUpdate, Stage};
+    use std::sync::Mutex;
+    let truth = Hyper {
+        length_scale: 20.0,
+        signal_var: 1.0,
+        noise_var: 0.05,
+    };
+    let ds = gp_dataset(40, &[0.0, 10.0, 30.0, 60.0], truth, 20.0, 7);
+    let seen: Mutex<Vec<ProgressUpdate>> = Mutex::new(Vec::new());
+    let record = |u: &ProgressUpdate| seen.lock().unwrap().push(*u);
+    let res =
+        ptmcurve::smooth::smooth_with_progress(&ds, &SmoothOptions::default(), &record).unwrap();
+    let seen = seen.into_inner().unwrap();
+    let stages: Vec<Stage> = seen.iter().map(|u| u.stage).collect();
+    assert_eq!(stages.first(), Some(&Stage::Setup));
+    let fit: Vec<_> = seen.iter().filter(|u| u.stage == Stage::HyperFit).collect();
+    let starts = res.hyper_fit.as_ref().unwrap().starts.len() as u64;
+    assert_eq!(fit.last().unwrap().done, starts);
+    assert!(fit.iter().all(|u| u.total == Some(3)));
+    let sm: Vec<_> = seen.iter().filter(|u| u.stage == Stage::Smooth).collect();
+    // one report at the start of the stage, then one per series
+    assert_eq!(sm.len(), res.series.len() + 1);
+    assert_eq!(
+        sm.iter().map(|u| u.done).max(),
+        Some(res.series.len() as u64)
+    );
+    assert!(sm.iter().all(|u| u.total == Some(res.series.len() as u64)));
+    // stages arrive in order
+    let first = |s| stages.iter().position(|&x| x == s).unwrap();
+    assert!(
+        first(Stage::Setup) < first(Stage::HyperFit)
+            && first(Stage::HyperFit) < first(Stage::Smooth)
+    );
+}

@@ -1,5 +1,7 @@
 //! Baseline interpolants and subset enumeration for the subsample benchmark.
 
+pub mod progress;
+
 /// Piecewise-linear interpolation through `(x, y)` (sorted, distinct `x`) at
 /// `t` in `[x[0], x[n-1]]`.
 pub fn linear(x: &[f64], y: &[f64], t: f64) -> f64 {

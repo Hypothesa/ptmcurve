@@ -25,8 +25,9 @@ use std::path::PathBuf;
 use clap::Parser;
 use ptmcurve::data::{Dataset, DatasetMeta, Observation, ValueType, Warp};
 use ptmcurve::gp::{GpPosterior, MeanModel, ReplicateNoise};
-use ptmcurve::hyper::{fit_pooled, initial_guess};
+use ptmcurve::hyper::{fit_pooled_with_progress, initial_guess};
 use ptmcurve::{design, ingest};
+use ptmcurve_bench::progress::Bars;
 use ptmcurve_bench::{combinations, linear, pchip};
 use rand::SeedableRng;
 use rand::rngs::StdRng;
@@ -247,10 +248,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         None => ds.meta.value_type.default_mean_model(),
     };
 
-    let mut per_k = Vec::new();
+    // Every scored subset up front, so the progress bar has a total.
+    let mut plan: Vec<(usize, Vec<f64>, Vec<f64>)> = Vec::new();
     for &k in &a.k {
-        let mut total = Score::default();
-        let mut subsets = Vec::new();
         for comb in combinations(times.len(), k) {
             let train: Vec<f64> = comb.iter().map(|&i| times[i]).collect();
             if a.anchor.is_some_and(|t0| !train.contains(&t0)) {
@@ -262,9 +262,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .copied()
                 .filter(|t| *t > lo && *t < hi && !train.contains(t))
                 .collect();
-            if held.is_empty() {
-                continue;
+            if !held.is_empty() {
+                plan.push((k, train, held));
             }
+        }
+    }
+    let bars = Bars::new(plan.len() as u64);
+
+    let mut per_k = Vec::new();
+    for &k in &a.k {
+        let mut total = Score::default();
+        let mut subsets = Vec::new();
+        for (_, train, held) in plan.iter().filter(|p| p.0 == k) {
+            let (train, held) = (train.clone(), held.clone());
+            bars.subset(&format!("k={k} train={train:?}"));
             let obs: Vec<Observation> = ds
                 .observations
                 .iter()
@@ -283,18 +294,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             let eb: Vec<_> = eb_idx.iter().map(|&i| &series[i].data).collect();
             let (init, prior) = initial_guess(&eb, mean_model);
-            let fit = match fit_pooled(&eb, mean_model, init, prior, a.max_iters) {
-                Ok(f) => f,
-                Err(e) => {
-                    eprintln!("k={k} train={train:?}: hyperparameter fit FAILED: {e}");
-                    subsets.push(serde_json::json!({
-                        "train_times": train,
-                        "held_out_times": held,
-                        "fit_status": {"converged": false, "error": e.to_string()},
-                    }));
-                    continue;
-                }
-            };
+            let fit =
+                match fit_pooled_with_progress(&eb, mean_model, init, prior, a.max_iters, &bars) {
+                    Ok(f) => f,
+                    Err(e) => {
+                        bars.say(&format!(
+                            "k={k} train={train:?}: hyperparameter fit FAILED: {e}"
+                        ));
+                        bars.done_one();
+                        subsets.push(serde_json::json!({
+                            "train_times": train,
+                            "held_out_times": held,
+                            "fit_status": {"converged": false, "error": e.to_string()},
+                        }));
+                        continue;
+                    }
+                };
             let (h, r) = (fit.hyper, fit.replicate_noise);
             usable.sort();
             let score = usable
@@ -354,7 +369,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             } else {
                 "not assessable".into()
             };
-            eprintln!(
+            bars.done_one();
+            bars.say(&format!(
                 "k={k} train={train:?} held={held:?}: {} units, rmse gp {:.4} lin {:.4} pchip {:.4}, cov90 {cov90}; fit {} it, |g| {:.1e}",
                 score.n_units,
                 (score.sq_gp / score.n_units as f64).sqrt(),
@@ -362,7 +378,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 (score.sq_pchip / score.n_units as f64).sqrt(),
                 fit.iterations,
                 fit.grad_norm
-            );
+            ));
             total.add(&score);
             subsets.push(serde_json::json!({
                 "train_times": train,

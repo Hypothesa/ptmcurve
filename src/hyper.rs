@@ -408,6 +408,36 @@ pub fn fit_pooled(
     prior: HyperPrior,
     max_iters: u64,
 ) -> Result<HyperFit> {
+    fit_pooled_with_progress(
+        series,
+        mean,
+        init,
+        prior,
+        max_iters,
+        &crate::progress::NoProgress,
+    )
+}
+
+/// [`fit_pooled`], reporting one [`crate::progress::Stage::HyperFit`] unit
+/// per finished start.
+pub fn fit_pooled_with_progress(
+    series: &[&SeriesData],
+    mean: MeanModel,
+    init: Hyper,
+    prior: HyperPrior,
+    max_iters: u64,
+    progress: &dyn crate::progress::Progress,
+) -> Result<HyperFit> {
+    use crate::progress::{ProgressUpdate, Stage};
+    let report = |done: usize, bad: usize| {
+        progress.update(&ProgressUpdate {
+            stage: Stage::HyperFit,
+            done: done as u64,
+            total: Some(START_FACTORS.len() as u64),
+            non_converged: bad as u64,
+        })
+    };
+    report(0, 0);
     let usable: Vec<&SeriesData> = series
         .iter()
         .copied()
@@ -514,6 +544,7 @@ pub fn fit_pooled(
             );
         }
         starts.push(r);
+        report(starts.len(), starts.iter().filter(|r| !r.converged).count());
     }
     let Some(win) = starts
         .iter()

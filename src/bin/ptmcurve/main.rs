@@ -2,10 +2,12 @@
 
 use std::path::{Path, PathBuf};
 
+mod progress;
+
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use ptmcurve::data::{Dataset, DatasetMeta, ValueType, Warp};
 use ptmcurve::gp::{Hyper, MeanModel};
-use ptmcurve::smooth::{HyperMode, SmoothOptions, smooth};
+use ptmcurve::smooth::{HyperMode, SmoothOptions, smooth_with_progress};
 use ptmcurve::{design, ingest};
 
 type BoxResult<T> = Result<T, Box<dyn std::error::Error>>;
@@ -18,6 +20,12 @@ type BoxResult<T> = Result<T, Box<dyn std::error::Error>>;
 struct Cli {
     #[command(subcommand)]
     cmd: Cmd,
+    /// Only warnings and errors; no progress display (`RUST_LOG` still overrides the log level).
+    #[arg(long, short, global = true)]
+    quiet: bool,
+    /// Progress display on stderr: bars (only when stderr is a terminal), JSON lines, or none.
+    #[arg(long, value_enum, default_value = "auto", global = true)]
+    progress: progress::Mode,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -188,16 +196,32 @@ fn main() -> std::process::ExitCode {
 }
 
 fn run() -> BoxResult<()> {
+    let cli = Cli::parse();
+    let reporter = std::sync::Arc::new(progress::Reporter::new(cli.progress, cli.quiet));
+    let logs = reporter.clone();
     tracing_subscriber::fmt()
         .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
+            tracing_subscriber::EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| (if cli.quiet { "warn" } else { "info" }).into()),
         )
-        .with_writer(std::io::stderr)
+        .with_writer(move || logs.log_writer())
+        .with_ansi(std::io::IsTerminal::is_terminal(&std::io::stderr()))
         .init();
-    match Cli::parse().cmd {
+    let reporter = &*reporter;
+    let result = run_cmd(cli.cmd, reporter);
+    reporter.finish();
+    result
+}
+
+fn run_cmd(cmd: Cmd, reporter: &progress::Reporter) -> BoxResult<()> {
+    match cmd {
         Cmd::Inspect { file, design } => inspect(&file, design.design.as_deref())?,
         Cmd::Convert { file, out } => {
+            let spin = reporter.spinner(&format!("reading {}", file.display()));
             let ing = ingest::read(&file)?;
+            if let Some(s) = spin {
+                s.finish_and_clear();
+            }
             ingest::write_canonical(&out, &ing)?;
             let mut p = out.clone().into_os_string();
             p.push(".provenance.json");
@@ -254,7 +278,11 @@ fn run() -> BoxResult<()> {
                 if value_type.is_some() || time_unit.is_some() {
                     return Err("--value-type/--time-unit apply only to a plain long table; for tool output they come from the file and the design".into());
                 }
+                let spin = reporter.spinner(&format!("reading {}", input.display()));
                 let ing = ingest::read(&input)?;
+                if let Some(s) = spin {
+                    s.finish_and_clear();
+                }
                 let d = design::resolve(&ing.samples, &input, design.design.as_deref())?;
                 tracing::info!(tool = ing.source.tool, variant = ing.source.variant, design = ?d.source, "ingested");
                 (
@@ -286,7 +314,8 @@ fn run() -> BoxResult<()> {
                 shapes,
                 ..Default::default()
             };
-            let res = smooth(&ds, &opts)?;
+            let res = smooth_with_progress(&ds, &opts, reporter)?;
+            reporter.finish();
             ptmcurve::bundle::write_bundle_with_input(&out, &ds, &res, Some(&input_prov))?;
             tracing::info!(
                 series = res.series.len(),

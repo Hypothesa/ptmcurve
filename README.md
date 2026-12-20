@@ -94,6 +94,13 @@ Useful `smooth` options:
 
 Run `ptmcurve smooth --help` for the full list.
 
+Progress goes to stderr. A terminal shows spinners while the input is read
+and the hyperparameters are fitted, then a bar with ETA over the series.
+Nothing is drawn when stderr is not a terminal. `--progress json` writes
+one JSON object per line instead, and `--quiet` shows only warnings and
+errors. Library users get the same reports through
+`ptmcurve::progress::Progress` and `smooth::smooth_with_progress`.
+
 ### Output (`--out` directory)
 
 | file | content |

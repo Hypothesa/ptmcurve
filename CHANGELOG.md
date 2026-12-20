@@ -4,6 +4,11 @@
 
 - Renamed from phospho-velocity to ptmcurve: crate, library (`ptmcurve`), binary and GitHub repository (bibymaths/ptmcurve). No change to the model or the output format.
 
+### 🚀 Features
+
+- *(progress)* `Progress` trait in the library (stage, done, total, non-converged starts), reported by `smooth_with_progress` and `fit_pooled_with_progress`; the CLI renders it with indicatif (spinners, a bar with ETA, hidden when stderr is not a terminal), `--progress json` or `--quiet`.
+- *(plot)* `ptmcurve-plot` (figures and a self-contained HTML viewer) and `ptmcurve-wasm` (the GP posterior in WebAssembly for the viewer's length-scale slider), as workspace crates outside the library.
+
 ### 📦 Output
 
 - `observations.csv` gains a last column, `tech_replicate` (empty without a technical level), so a bundle records every input of the posterior.
