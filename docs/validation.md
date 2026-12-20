@@ -36,7 +36,7 @@ on each training subset.
 
 - **Point accuracy** is compared with linear and PCHIP interpolation
   (Fritsch & Carlson 1980).
-- **Coverage** is the share of held-out measurements inside the central
+- **Coverage** is the share of held-out values (replicate means) inside the central
   50 % and 90 % predictive intervals.
 
 All fits converged, except 3 of 38 on PXD043599 as deposited (capped fold
@@ -50,13 +50,15 @@ changes, below).
 | PXD043599 (capped values missing) | 2 / 3 / 4 | 0.561 / 0.516 · 0.505 / 0.489 · 0.464 / 0.480 | not assessable |
 | PXD058852 | 2 / 3 | 0.258 / 0.253 · 0.253 / 0.288 | not assessable |
 
-- **90 % intervals are close to nominal** on every dataset (0.87–0.93).
+- **90 % intervals are close to nominal** on every dataset where coverage
+  can be assessed (0.87–0.93).
 - **50 % intervals are too wide** (0.55–0.66), because the errors are
   heavier-tailed than Gaussian.
 - **Point accuracy:** the GP beats linear interpolation by 1–7 % on
   PXD000293 and PXD054441 (8 % with a log time warp on PXD054441). On
   PXD043370 it is equal at k = 2 and 2 % better at k = 3. On the pooled
-  fold changes it is slightly worse than linear at k = 2. At k = 3 it is
+  fold changes it is worse than linear at k = 2 (by 9 % on PXD043599, 2 %
+  on PXD058852). At k = 3 it is
   worse on PXD043599 but 12 % better on the no-insulin control
   PXD058852. At
   k = 4 it is 3 % better on PXD043599.

@@ -87,12 +87,14 @@ true curves
   - the 90 % intervals cover 87–93 % of held-out measurements;
   - the 50 % intervals cover 55–66 %, because real errors are
     heavier-tailed than Gaussian;
-  - point predictions beat linear interpolation by 1–8 % on PXD000293 and
-    PXD054441, and are about equal on PXD043370.
-- **Synthetic data with three or more time points:**
+  - point predictions beat linear interpolation by 1–7 % on PXD000293 and
+    PXD054441 (8 % with a log time warp), and are about equal on PXD043370.
+- **Synthetic data drawn from the model, with three or more time points:**
   - the bands cover the true curve at nominal rates (50 %: 0.47–0.51;
     90 %: 0.87–0.91);
-  - the length-scale is recovered.
+  - the length-scale is recovered;
+  - for truths outside the model (sigmoids, short pulses) the bands are
+    conservative.
 - **With only two time points:**
   - the length-scale is set by its prior, and the bands are calibrated
     only if the true dynamics happen to match it;
@@ -141,7 +143,7 @@ EGF_15_1,EGF,1,15,min
 EGF_60_1,EGF,1,60,min
 ```
 
-Every design file uses one time unit (s, min, h, d or week); times are converted
+Every design file uses one time unit (for example s, min, h or d); times are converted
 to minutes. An optional `tech_replicate` column marks repeated measurements
 of one sample, such as separate enrichments.
 

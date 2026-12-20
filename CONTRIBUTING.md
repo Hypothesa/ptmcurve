@@ -13,8 +13,9 @@ welcome. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
   needs a source: a real file, vendor documentation, or the paper itself.
   Say in the code which one it was.
 * **Small commits** with [Conventional Commit](https://www.conventionalcommits.org)
-  messages (`feat:`, `fix:`, `docs:`, …). The changelog is generated from
-  them with `git cliff`.
+  messages (`feat:`, `fix:`, `docs:`, …). `git cliff` drafts the changelog
+  from them; edit the draft into a readable release section before a
+  release.
 
 ## Development
 
@@ -31,6 +32,20 @@ RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features
 
 CI runs the same commands on Linux, macOS and Windows. It also checks that
 everything builds with Rust 1.89, and runs `cargo deny`.
+
+The repository is a workspace. Plain `cargo` commands in the root build only
+the library. The two tools are separate members, so the library keeps no
+plotting dependencies and its MSRV:
+
+```sh
+cargo clippy -p ptmcurve-plot --all-targets -- -D warnings      # needs Rust ≥ 1.92
+cargo clippy -p ptmcurve-wasm --target wasm32-unknown-unknown -- -D warnings
+cargo build -p ptmcurve-wasm --target wasm32-unknown-unknown --profile wasm
+```
+
+The pages in `docs/gallery/` are generated; `docs/gallery/README.md` lists
+the commands. Regenerate them when the posterior, the plotter or the viewer
+changes.
 
 ## Adding a tool or a new version of one
 

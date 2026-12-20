@@ -1,65 +1,53 @@
-## [unreleased]
+# Changelog
+
+## [0.3.0] - not yet released
+
+First release of the Rust crate `ptmcurve`. It replaces the Python package
+phospho-velocity (≤ 0.2). The model is the same; what changed and which bugs
+were fixed are listed in the deviations guide (`guide::deviations`).
 
 ### 🏷️ Rename
 
-- Renamed from phospho-velocity to ptmcurve: crate, library (`ptmcurve`), binary and GitHub repository (bibymaths/ptmcurve). No change to the model or the output format.
+- Renamed from phospho-velocity to ptmcurve: crate, library (`ptmcurve`), binary and GitHub repository (bibymaths/ptmcurve).
 
 ### 🚀 Features
 
-- *(progress)* `Progress` trait in the library (stage, done, total, non-converged starts), reported by `smooth_with_progress` and `fit_pooled_with_progress`; the CLI renders it with indicatif (spinners, a bar with ETA, hidden when stderr is not a terminal), `--progress json` or `--quiet`.
-- *(plot)* `ptmcurve-plot` (figures and a self-contained HTML viewer, optional log time axis) and `ptmcurve-wasm` (the GP posterior in WebAssembly for the viewer's length-scale slider), as workspace crates outside the library.
-- *(docs)* Interactive gallery (`docs/gallery/`): one page with a live length-scale slider per benchmarked dataset (PXD000293, PXD054441, PXD043370, PXD043599, PXD058852), with the commands that made it and the dataset references.
-- *(docs)* Validation guide (`guide::validation`): benchmark and synthetic results, speed, dataset references.
-
-### 🔬 Validation
-
-- Synthetic recovery study (`benchmarks/reports/SYNTHETIC.md`): with ≥ 3 time points and a well-specified model the 50 %/90 % bands cover the true curve 0.47–0.51 / 0.87–0.91 and ℓ is recovered; with 2 time points ℓ is set by its prior and coverage depends on whether the truth matches it.
-- `smooth` warns when no series has more than 2 distinct time points.
-
-### 🗑️ Removed
-
-- The frozen Python copy under `reference/python/` (parity established; it stays in the git history at commit `a4281e0`, and `tests/fixtures/parity.json` keeps the numbers it produced).
+- Pure-Rust Gaussian-process smoothing: Matérn 5/2 kernel, posterior mean and SD of the curve and of its time derivative (velocity), optional full covariance and posterior sample curves, flags for where an estimate rests on data and where on the prior. Parity with the Python package: ≤ 1e-10 for kernels, ≤ 1e-8 for posteriors.
+- Pooled empirical-Bayes hyperparameters by L-BFGS with an analytic gradient and three starts; an unconverged fit is an error, never a silent fallback. Nested replicate noise (biological and technical levels) when the design identifies it.
+- *(bayes)* Hierarchical full-Bayes mode sampled with nuts-rs.
+- *(shapes)* Optional parametric comparison (constant, saturating, transient) with Bayesian model averaging.
+- *(ingest)* Automatic readers for MaxQuant, FragPipe, Spectronaut, DIA-NN, Proteome Discoverer, PEAKS, Skyline and mzTab site reports, with tool and version detected from the columns; design from SDRF, a design table or unambiguous sample names; any PTM through the canonical long table.
+- *(cli)* `ptmcurve inspect`, `convert` and `smooth` (feature `cli`).
+- *(progress)* `Progress` trait in the library (stage, done, total, non-converged starts), reported by `smooth_with_progress` and `fit_pooled_with_progress`. The CLI renders it with indicatif (spinners, a bar with ETA, hidden when stderr is not a terminal), as `--progress json`, or not at all with `--quiet`.
+- *(plot)* `ptmcurve-plot` (SVG/PDF figures and a self-contained HTML viewer, optional log time axis) and `ptmcurve-wasm` (the GP posterior in WebAssembly for the viewer's live length-scale slider), as workspace crates outside the library.
 
 ### 📦 Output
 
-- `observations.csv` gains a last column, `tech_replicate` (empty without a technical level), so a bundle records every input of the posterior.
-
-### 🚀 Features
-
-- Implement production-grade phospho-velocity Python package
-- Rust crate with Matérn 5/2 kernel and GP posterior for curve and velocity
-- Long-table input, pooled empirical-Bayes hyperparameters, smoothing driver and output bundle
-- MaxQuant adapter driven by an explicit sample sheet, and a clap CLI
-- *(bayes)* Hierarchical full-Bayes mode sampled with nuts-rs
-- *(shapes)* Parametric constant/saturating/transient families with Bayesian model averaging
-- *(ingest)* Auto-detected tool readers, canonical schema, design resolution
-- *(cli)* Inspect, convert and smooth via automatic ingestion
-- *(ingest)* FragPipe, Spectronaut, DIA-NN, Proteome Discoverer, PEAKS, Skyline and mzTab normalisers
+- Output bundle: `curves.csv`, `series.csv`, `observations.csv` (every input observation, unchanged, with whether it was used and its technical replicate), optional `covariance.csv`, `samples.csv` and `shapes.csv`, and `metadata.json` with full provenance (input SHA-256, tool, design source, hyperparameters, fit status per start, options, seed).
 
 ### 🐛 Bug Fixes
 
-- Address code review issues
-- Address code review issues - NaN guard in run_bayesian_velocity, improved interpolation test, docstring spelling
-- *(cli)* Accept --fixed-hyper L,SF2,SN2; readable errors; input provenance in metadata.json
+- *(hyper)* A failed pooled fit never returns its starting values as if they were fitted.
+- *(cli)* `--fixed-hyper L,SF2,SN2` is accepted; errors are readable.
+- Bugs of the Python package fixed in the rewrite are listed in `guide::deviations`.
 
-### 💼 Other
+### 🔬 Validation
 
-- Adjust indentation for readability in hierarchical Bayesian model instantiation and GP inference typing annotations
-- Remove finite-diff, gp_fd, rbf, and method/kernel_type config options
-- MSRV 1.89, calamine 0.40, faer without npy
+- Subsample benchmark on five public PRIDE time courses (PXD000293, PXD054441, PXD043370, PXD043599, PXD058852): 90 % predictive intervals cover 0.87–0.93 of held-out measurements (`benchmarks/reports/RESULTS.md`).
+- Synthetic recovery study (`benchmarks/reports/SYNTHETIC.md`): with ≥ 3 time points and a well-specified model, the 50 %/90 % bands cover the true curve 0.47–0.51 / 0.87–0.91 and ℓ is recovered; with 2 time points ℓ is set by its prior and coverage depends on whether the truth matches it.
+- `smooth` warns when no series has more than 2 distinct time points.
+- Criterion benchmarks and run times (`benchmarks/reports/SPEED.md`).
 
 ### 📚 Documentation
 
-- Drop mkdocs site in favour of rustdoc with KaTeX header
-- Crate front page, model / limitations / deviations guide in rustdoc
-- Contributing guide, code of conduct, security policy, issue/PR templates
-- README for the Rust crate, CITATION.cff with verified references
+- rustdoc guide: model (with references), limitations, validation, deviations.
+- Interactive gallery (`docs/gallery/`): one page with a live length-scale slider per benchmarked dataset, with the commands that made it and the dataset references.
+- README, contributing guide, code of conduct, security policy, issue and PR templates, CITATION.cff with verified references.
 
-### 🎨 Styling
+### 🗑️ Removed
 
-- Apply ruff formatting
+- The Python package. The frozen Python copy used for the parity fixtures stays in the git history at commit `a4281e0`; `tests/fixtures/parity.json` keeps the numbers it produced.
 
-### ⚙️ Miscellaneous Tasks
+### ⚙️ CI
 
-- Freeze Python implementation under reference/python and add parity fixtures
-- Fmt, clippy, tests on 3 OSes, docs, MSRV, cargo-deny, package dry run
+- fmt, clippy, tests on Linux, macOS and Windows, rustdoc with `-D warnings`, MSRV 1.89, cargo-deny, package dry run; clippy and a wasm32 build for the workspace tools.

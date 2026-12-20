@@ -85,12 +85,12 @@ shows what the same data would look like under other values of ℓ:
 - **Curves:** each slider move recomputes every curve in the browser. The
   calculation is the library's `GpPosterior`, compiled to WebAssembly
   (`ptmcurve-wasm`); it is not a copy written in JavaScript. It agrees with
-  the native build to within 1e-13.
+  the native build to within 2e-14 on the gallery pages.
 - **Plausibility of ℓ:** the chart under the slider shows the pooled log
   posterior of ℓ, relative to the fitted value. It is computed over every
   series in the fit, with the other hyperparameters fixed. A drop of more
-  than a few units means the data reject that ℓ. For example, in PXD054441
-  restricted to 0, 10 and 45 min, ℓ = 30 min scores −1,989.
+  than a few units means the data reject that ℓ. For example, on the
+  PXD000293 gallery page (fitted ℓ = 8.4 min), ℓ = 30 min scores −1,696.6.
 - **Fixed axes:** the y axes do not rescale, so curves can leave the panel.
 
 ### Why the module needs no JavaScript glue

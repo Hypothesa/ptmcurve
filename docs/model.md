@@ -23,7 +23,7 @@ observations \\(y_i\\) at times \\(t_i\\), \\(i = 1..n\\), typically
 \\[ y_i = \beta + f(u_i) + \varepsilon_i,\qquad f\sim\mathcal{GP}(0,k_\theta),\qquad
 \varepsilon_i\sim\mathcal N(0,\ \sigma_n^2 + s_i^2), \\]
 
-* **Kernel.** \\(k_\theta\\) is Matérn 5/2 ([`crate::kernel`]). Its sample paths
+* **Kernel.** \\(k_\theta\\) is Matérn 5/2 ([`crate::kernel`]; Stein 1999). Its sample paths
   are twice mean-square differentiable (Rasmussen & Williams 2006, §4.2.1),
   so the velocity \\(f'\\) is itself a Gaussian process.
 * **Time warp.** \\(u = t\\), or \\(u = \log(t + c)\\) with
@@ -62,7 +62,7 @@ Two or three points cannot identify a length-scale. Three modes:
 
 | mode | what is shared | method |
 |---|---|---|
-| pooled (default) | one \\(\theta\\) (and \\(\sigma_b^2, \sigma_e^2\\) when identified) for all series | type-II maximum likelihood / MAP with a weak Normal prior on \\(\log\ell\\), L-BFGS (Liu & Nocedal 1989) with Moré–Thuente line search (1994), falling back to backtracking (Armijo); analytic gradient; three starts (ℓ × 1, 1/10, 10), keeping the best converged one, because the pooled likelihood of sparse series can have several optima; converged means gradient norm ≤ 1e-4, and an unconverged fit is an error ([`crate::hyper`]) |
+| pooled (default) | one \\(\theta\\) (and \\(\sigma_b^2, \sigma_e^2\\) when identified) for all series | type-II maximum likelihood / MAP with a weak Normal prior on \\(\log\ell\\), L-BFGS (Liu & Nocedal 1989) with Moré–Thuente line search (1994), falling back to backtracking (Armijo 1966); analytic gradient; three starts (ℓ × 1, 1/10, 10), keeping the best converged one, because the pooled likelihood of sparse series can have several optima; converged means gradient norm ≤ 1e-4, and an unconverged fit is an error ([`crate::hyper`]) |
 | fixed | user-supplied \\(\theta\\) | none |
 | hierarchical (feature `bayes`) | per-series \\(\ell_s, \sigma^2_{f,s}\\) partially pooled, shared \\(\sigma_n^2\\) | NUTS (Hoffman & Gelman 2014) via `nuts-rs`, split-\\(\hat R\\) diagnostics (Gelman et al. 2013, §11.4). Curves are combined over draws by the law of total variance (module `bayes`, feature `bayes`) |
 
@@ -92,9 +92,14 @@ SHA-256, detected tool, design source, hyperparameters, options and seed.
 * Liu, D. C. & Nocedal, J. (1989). On the limited memory BFGS method for
   large scale optimization. *Mathematical Programming* 45, 503–528.
   doi:10.1007/BF01589116
+* Armijo, L. (1966). Minimization of functions having Lipschitz continuous
+  first partial derivatives. *Pacific J. Math.* 16(1), 1–3.
+  doi:10.2140/pjm.1966.16.1
 * Moré, J. J. & Thuente, D. J. (1994). Line search algorithms with
   guaranteed sufficient decrease. *ACM Trans. Math. Softw.* 20(3), 286–307.
   doi:10.1145/192115.192132
+* Stein, M. L. (1999). *Interpolation of Spatial Data: Some Theory for
+  Kriging.* Springer. doi:10.1007/978-1-4612-1494-6
 * Hoffman, M. D. & Gelman, A. (2014). The No-U-Turn Sampler: adaptively
   setting path lengths in Hamiltonian Monte Carlo. *JMLR* 15, 1593–1623.
 * Gelman, A., Carlin, J. B., Stern, H. S., Dunson, D. B., Vehtari, A. &
