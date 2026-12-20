@@ -12,6 +12,7 @@ data (PRIDE). SHA-256 sums are listed so that any later change shows up.
 | `maxquant/galaxy_2.0.3.0_evidence.txt` | MaxQuant evidence.txt | 2.0.3.0 (`parameters.txt`) | no (BSA) | github.com/galaxyproteomics/tools-galaxyp `tools/maxquant/test-data/mqpar/txt/` (master) | MIT | c89dda0a |
 | `maxquant/galaxy_2.0.3.0_parameters.txt` | MaxQuant parameters.txt (version evidence) | 2.0.3.0 | – | same directory | MIT | 02fe0606 |
 | `fragpipe/combined_site_STY_79.9663.tsv` | FragPipe IonQuant site report | FragPipe 21–24 layout, not recorded | yes | github.com/prolfqua/prolfquappPTMreaders @5e866ce `inst/extdata/FP_combined_STY/` | MIT | 432d7104 |
+| `fragpipe/pxd054441/STY_79.9663.tsv` | FragPipe site table without `Protein ID` (header + first 3 rows) | FragPipe 18/19.1 per the paper, not recorded | yes | PRIDE PXD054441 `STY_79.9663.tsv` (Maher et al. 2024) | CC0 (PRIDE) | d2efb370 |
 | `spectronaut/Report_test.tsv` | Spectronaut PTM site report, Normal format | not recorded (SN 20 columns) | yes | prolfqua/prolfquappPTMreaders @5e866ce `inst/extdata/BGS_site/` | MIT | 9be1968a |
 | `diann/pwiz_diann2.0_rep.parquet` | DIA-NN main report (parquet) | 2.0 (per the commit adding it) | no | github.com/ProteoWizard/pwiz `pwiz_tools/BiblioSpec/tests/inputs/diann2-parquet/rep.parquet` (master) | Apache-2.0 | 6ccbaf4a |
 | `diann/alphabase_diann_1.8.1_report_head.tsv` | DIA-NN main report (tsv), first 100 rows, re-saved by pandas | 1.8.1 (file name) | no | github.com/MannLabs/alphabase `tests/integration/input_data/` (main) | Apache-2.0 | 5c916d12 |

@@ -118,7 +118,7 @@ bundle::write_bundle("out", &ds, &res)?;
 | tool | file | tested on a real export |
 |---|---|---|
 | MaxQuant | `Phospho (STY)Sites.txt`, `evidence.txt` | yes |
-| FragPipe (IonQuant) | `combined_site_<mod>.tsv` (21–24) | yes |
+| FragPipe (IonQuant) | `combined_site_<mod>.tsv` (21–24); `<mod>.tsv` without `Protein ID` (18/19) | yes |
 | Spectronaut | PTM site report, Normal format | yes |
 | DIA-NN | main report (`.parquet` 2.x / `.tsv` ≤ 1.9), `phosphosites_90/99.tsv` | yes / header only |
 | Proteome Discoverer | PeptideGroups (2.4, 3.1) | yes |

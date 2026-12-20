@@ -19,7 +19,7 @@
 //! |---|---|---|---|
 //! | MaxQuant | `Phospho (STY)Sites.txt` | protein position | yes (phospho) |
 //! | MaxQuant | `evidence.txt` | peptide position | yes (no phospho in it) |
-//! | FragPipe | IonQuant `combined_site_<mod>.tsv` (21–24) | protein position | yes (phospho) |
+//! | FragPipe | IonQuant `combined_site_<mod>.tsv` (21–24); site table without `Protein ID` (18/19) | protein position | yes (phospho) |
 //! | Spectronaut | PTM site report, Normal format | protein position | yes (phospho) |
 //! | DIA-NN | `*.phosphosites_90/99.tsv` | protein position | header only |
 //! | DIA-NN | main report (`.parquet` 2.x, `.tsv` ≤ 1.9) | peptide position | yes (no phospho in it) |

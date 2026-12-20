@@ -74,6 +74,31 @@ fn fragpipe_combined_site() {
 }
 
 #[test]
+fn fragpipe_18_19_site_table_without_protein_id() {
+    // First 3 data rows of PRIDE PXD054441 STY_79.9663.tsv (CC0), unchanged.
+    let ing = read(fx("fragpipe/pxd054441/STY_79.9663.tsv")).unwrap();
+    assert_eq!(ing.source.tool, "FragPipe");
+    assert_eq!(
+        ing.source.variant,
+        "site table without `Protein ID` (FragPipe 18/19)"
+    );
+    assert_eq!((ing.n_sites, ing.samples.len()), (3, 220));
+    let s = "220724kw_SMaherNBLsTRK_Phos29_S1-A9_1_10689";
+    let r = ing
+        .rows
+        .iter()
+        .find(|r| r.site_id == "A0A2Z4LIS9_S15" && r.sample == s)
+        .unwrap();
+    assert_eq!((r.residue, r.position), (Some('S'), Some(15)));
+    assert_eq!(r.protein, "A0A2Z4LIS9");
+    assert!((r.value - 13200.83f64.log2()).abs() < 1e-12);
+    assert_eq!(r.localization_prob, Some(0.331));
+    // 654 of 660 intensities are 0 → missing, not dropped
+    assert_eq!(ing.rows.len(), 660);
+    assert_eq!(ing.rows.iter().filter(|r| r.value.is_nan()).count(), 654);
+}
+
+#[test]
 fn spectronaut_long_site_report() {
     let ing = read(fx("spectronaut/Report_test.tsv")).unwrap();
     assert_eq!(ing.source.tool, "Spectronaut");
