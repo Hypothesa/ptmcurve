@@ -1,7 +1,27 @@
 [package]
 name = "phospho-velocity"
-version = "0.1.0"
+version = "0.3.0"
 edition = "2024"
+rust-version = "1.85"
+license = "BSD-3-Clause"
+authors = ["Abhinav Mishra"]
+description = "Gaussian-process smoothing with honest uncertainty for sparse phosphoproteomics time series (2–6 time points), with velocity from the same posterior"
+repository = "https://github.com/bibymaths/phospho-velocity"
+documentation = "https://docs.rs/phospho-velocity"
+readme = "README.md"
+keywords = ["phosphoproteomics", "gaussian-process", "time-series", "proteomics", "bioinformatics"]
+categories = ["science", "mathematics", "command-line-utilities"]
+include = ["src/**/*", "docs/**/*.md", "docs/katex-header.html", "README.md", "LICENSE", "CHANGELOG.md", "CITATION.cff"]
+
+[features]
+default = []
+# Command-line binary `phospho-velocity`.
+cli = ["dep:clap", "dep:tracing-subscriber"]
+
+[[bin]]
+name = "phospho-velocity"
+path = "src/bin/phospho-velocity.rs"
+required-features = ["cli"]
 
 [dependencies]
 argmin = "0.11.0"
@@ -15,8 +35,18 @@ serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 thiserror = "2.0.21"
 tracing = "0.1.45"
+clap = { version = "4.6.10", features = ["derive"], optional = true }
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"], optional = true }
 
 [dev-dependencies]
 approx = "0.7.0"
 criterion = "0.8.2"
 proptest = "1.12.0"
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--html-in-header", "docs/katex-header.html"]

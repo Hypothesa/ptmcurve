@@ -8,6 +8,7 @@ pub mod gp;
 pub mod hyper;
 pub mod kernel;
 mod linalg;
+pub mod maxquant;
 pub mod smooth;
 
 pub use error::{Error, Result};

@@ -225,7 +225,7 @@ sessions*/
 !tests/data/
 !tests/data/**
 
-data/
-results/
+/data/
+/results/
 # Rust
 /target/
