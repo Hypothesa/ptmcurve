@@ -1,12 +1,14 @@
 //! Command-line interface (feature `cli`).
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use clap::{Parser, Subcommand, ValueEnum};
+use clap::{Args, Parser, Subcommand, ValueEnum};
 use phospho_velocity::data::{Dataset, DatasetMeta, ValueType, Warp};
 use phospho_velocity::gp::{Hyper, MeanModel};
-use phospho_velocity::maxquant::{self, AdapterOptions, ValueTransform};
 use phospho_velocity::smooth::{HyperMode, SmoothOptions, smooth};
+use phospho_velocity::{design, ingest};
+
+type BoxResult<T> = Result<T, Box<dyn std::error::Error>>;
 
 #[derive(Parser)]
 #[command(
@@ -32,29 +34,55 @@ enum MM {
     Constant,
 }
 
+#[derive(Args)]
+struct DesignArgs {
+    /// Design file: SDRF-Proteomics, or a table with sample, condition, replicate, time[, time_unit].
+    /// Default: an *.sdrf.tsv next to the input, else inferred from unambiguous sample names.
+    #[arg(long)]
+    design: Option<PathBuf>,
+}
+
 #[derive(Subcommand)]
 enum Cmd {
-    /// Smooth a long table and write an output bundle.
+    /// Report the detected tool and version, sites and samples, dropped rows and the design.
+    Inspect {
+        /// Quantified output of any supported tool.
+        file: PathBuf,
+        #[command(flatten)]
+        design: DesignArgs,
+    },
+    /// Convert a quantified file to the canonical long table (+ <out>.provenance.json).
+    Convert {
+        /// Quantified output of any supported tool.
+        file: PathBuf,
+        /// Output CSV.
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Smooth and write an output bundle.
     Smooth {
-        /// Long table (CSV, or TSV for .tsv/.txt): site_id, condition, replicate, time, value[, sigma].
+        /// Quantified output of any supported tool, or a long table with
+        /// site_id, condition, replicate, time, value[, sigma] (needs --value-type, --time-unit).
         #[arg(long)]
         input: PathBuf,
+        #[command(flatten)]
+        design: DesignArgs,
         /// Output bundle directory.
         #[arg(long)]
         out: PathBuf,
-        /// What the value column is.
+        /// Value type, only for a plain long table.
         #[arg(long, value_enum)]
-        value_type: VT,
-        /// Unit of the time column.
+        value_type: Option<VT>,
+        /// Time unit, only for a plain long table.
         #[arg(long)]
-        time_unit: String,
+        time_unit: Option<String>,
         /// Dataset identifier recorded in the provenance.
         #[arg(long, default_value = "unnamed")]
         dataset_id: String,
         /// Apply u = ln(t + OFFSET) before the GP.
         #[arg(long)]
         log_warp_offset: Option<f64>,
-        /// Override the mean model implied by --value-type.
+        /// Override the mean model implied by the value type.
         #[arg(long, value_enum)]
         mean_model: Option<MM>,
         /// Comma-separated grid times; default 50 points over the observed range.
@@ -69,15 +97,15 @@ enum Cmd {
         /// Write the full posterior covariance of each curve.
         #[arg(long)]
         covariance: bool,
+        /// Also fit parametric shape families (comparison, shapes.csv).
+        #[arg(long)]
+        shapes: bool,
         /// RNG seed.
         #[arg(long, default_value_t = 0)]
         seed: u64,
         /// Fixed hyperparameters "length_scale,signal_var,noise_var" (skips the pooled fit).
         #[arg(long, value_delimiter = ',', num_args = 3)]
         fixed_hyper: Option<Vec<f64>>,
-        /// Also fit parametric shape families (comparison, shapes.csv).
-        #[arg(long)]
-        shapes: bool,
         /// Full-Bayes hierarchical mode with NUTS (needs the `bayes` feature).
         #[arg(long, conflicts_with = "fixed_hyper")]
         hierarchical: bool,
@@ -94,24 +122,6 @@ enum Cmd {
         #[arg(long, default_value_t = 100)]
         keep_draws: usize,
     },
-    /// Convert a MaxQuant Phospho (STY)Sites.txt into a long table using a sample sheet.
-    Maxquant {
-        /// MaxQuant sites table.
-        #[arg(long)]
-        input: PathBuf,
-        /// Sample sheet with columns: column, condition, replicate, time.
-        #[arg(long)]
-        sample_sheet: PathBuf,
-        /// Output long table (.csv or .tsv). A <out>.report.json is written next to it.
-        #[arg(long)]
-        out: PathBuf,
-        /// Use values as is instead of log2.
-        #[arg(long)]
-        no_log2: bool,
-        /// Drop sites with Localization prob below this value.
-        #[arg(long)]
-        min_localization_prob: Option<f64>,
-    },
 }
 
 #[cfg(feature = "bayes")]
@@ -121,7 +131,7 @@ fn hierarchical_mode(
     num_chains: u64,
     keep_draws: usize,
     seed: u64,
-) -> Result<HyperMode, Box<dyn std::error::Error>> {
+) -> BoxResult<HyperMode> {
     Ok(HyperMode::Hierarchical(
         phospho_velocity::bayes::BayesOptions {
             num_tune,
@@ -135,17 +145,41 @@ fn hierarchical_mode(
 }
 
 #[cfg(not(feature = "bayes"))]
-fn hierarchical_mode(
-    _: u64,
-    _: u64,
-    _: u64,
-    _: usize,
-    _: u64,
-) -> Result<HyperMode, Box<dyn std::error::Error>> {
+fn hierarchical_mode(_: u64, _: u64, _: u64, _: usize, _: u64) -> BoxResult<HyperMode> {
     Err("--hierarchical needs phospho-velocity built with the `bayes` feature".into())
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn is_plain_long_table(path: &Path) -> BoxResult<bool> {
+    let t = ingest::read_raw(path)?;
+    Ok(["site_id", "condition", "replicate", "time", "value"]
+        .iter()
+        .all(|c| t.has(c)))
+}
+
+fn inspect(file: &Path, design_path: Option<&Path>) -> BoxResult<()> {
+    let ing = ingest::read(file)?;
+    let design = design::resolve(&ing.samples, file, design_path);
+    let n_missing = ing.rows.iter().filter(|r| r.value.is_nan()).count();
+    let report = serde_json::json!({
+        "detected": ing.source,
+        "value_type": ing.value_type,
+        "n_sites": ing.n_sites,
+        "n_samples": ing.samples.len(),
+        "samples": ing.samples,
+        "n_values": ing.rows.len(),
+        "n_missing_values": n_missing,
+        "rows_dropped": ing.dropped,
+        "notes": ing.notes,
+        "design": match &design {
+            Ok(d) => serde_json::to_value(d)?,
+            Err(e) => serde_json::json!({ "error": e.to_string() }),
+        },
+    });
+    println!("{}", serde_json::to_string_pretty(&report)?);
+    Ok(())
+}
+
+fn main() -> BoxResult<()> {
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
@@ -153,8 +187,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .with_writer(std::io::stderr)
         .init();
     match Cli::parse().cmd {
+        Cmd::Inspect { file, design } => inspect(&file, design.design.as_deref())?,
+        Cmd::Convert { file, out } => {
+            let ing = ingest::read(&file)?;
+            ingest::write_canonical(&out, &ing)?;
+            let mut p = out.clone().into_os_string();
+            p.push(".provenance.json");
+            serde_json::to_writer_pretty(std::fs::File::create(&p)?, &ing)?;
+            tracing::info!(
+                tool = ing.source.tool,
+                sites = ing.n_sites,
+                samples = ing.samples.len(),
+                "wrote {}",
+                out.display()
+            );
+        }
         Cmd::Smooth {
             input,
+            design,
             out,
             value_type,
             time_unit,
@@ -165,26 +215,38 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             extrapolate,
             samples,
             covariance,
+            shapes,
             seed,
             fixed_hyper,
-            shapes,
             hierarchical,
             num_tune,
             num_draws,
             num_chains,
             keep_draws,
         } => {
-            let meta = DatasetMeta {
-                dataset_id,
-                time_unit,
-                value_type: match value_type {
-                    VT::Log2Intensity => ValueType::Log2Intensity,
-                    VT::Log2Ratio => ValueType::Log2Ratio,
-                    VT::Log2Fc => ValueType::Log2Fc,
-                },
-                warp: log_warp_offset.map_or(Warp::Identity, |offset| Warp::Log { offset }),
+            let warp = log_warp_offset.map_or(Warp::Identity, |offset| Warp::Log { offset });
+            let ds = if is_plain_long_table(&input)? {
+                let vt = value_type.ok_or("a plain long table needs --value-type")?;
+                let meta = DatasetMeta {
+                    dataset_id,
+                    time_unit: time_unit.ok_or("a plain long table needs --time-unit")?,
+                    value_type: match vt {
+                        VT::Log2Intensity => ValueType::Log2Intensity,
+                        VT::Log2Ratio => ValueType::Log2Ratio,
+                        VT::Log2Fc => ValueType::Log2Fc,
+                    },
+                    warp,
+                };
+                Dataset::read_table(&input, meta)?
+            } else {
+                if value_type.is_some() || time_unit.is_some() {
+                    return Err("--value-type/--time-unit apply only to a plain long table; for tool output they come from the file and the design".into());
+                }
+                let ing = ingest::read(&input)?;
+                let d = design::resolve(&ing.samples, &input, design.design.as_deref())?;
+                tracing::info!(tool = ing.source.tool, variant = ing.source.variant, design = ?d.source, "ingested");
+                ingest::to_dataset(&ing, &d, &dataset_id, warp)?
             };
-            let ds = Dataset::read_table(&input, meta)?;
             let opts = SmoothOptions {
                 grid,
                 extrapolate,
@@ -211,45 +273,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             };
             let res = smooth(&ds, &opts)?;
             phospho_velocity::bundle::write_bundle(&out, &ds, &res)?;
-            let n_ns = res.series.iter().filter(|s| s.not_smoothable).count();
-            let n_c = res.series.iter().filter(|s| s.constrained).count();
             tracing::info!(
                 series = res.series.len(),
-                not_smoothable = n_ns,
-                constrained = n_c,
+                not_smoothable = res.series.iter().filter(|s| s.not_smoothable).count(),
+                constrained = res.series.iter().filter(|s| s.constrained).count(),
                 hyper = ?res.hyper,
                 "wrote bundle to {}",
-                out.display()
-            );
-        }
-        Cmd::Maxquant {
-            input,
-            sample_sheet,
-            out,
-            no_log2,
-            min_localization_prob,
-        } => {
-            let sheet = maxquant::read_sample_sheet(&sample_sheet)?;
-            let opts = AdapterOptions {
-                transform: if no_log2 {
-                    ValueTransform::Identity
-                } else {
-                    ValueTransform::Log2
-                },
-                min_localization_prob,
-            };
-            let (obs, report) = maxquant::read_sites(&input, &sheet, &opts)?;
-            maxquant::write_long_table(&out, &obs)?;
-            let mut rp = out.clone().into_os_string();
-            rp.push(".report.json");
-            serde_json::to_writer_pretty(std::fs::File::create(&rp)?, &report)?;
-            tracing::info!(
-                sites = report.n_sites,
-                observations = report.n_observations,
-                missing = report.n_missing,
-                contaminant = report.n_contaminant,
-                reverse = report.n_reverse,
-                "wrote {}",
                 out.display()
             );
         }
