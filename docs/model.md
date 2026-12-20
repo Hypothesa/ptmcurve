@@ -62,7 +62,7 @@ Two or three points cannot identify a length-scale. Three modes:
 
 | mode | what is shared | method |
 |---|---|---|
-| pooled (default) | one \\(\theta\\) (and \\(\sigma_b^2, \sigma_e^2\\) when identified) for all series | type-II maximum likelihood / MAP with a weak Normal prior on \\(\log\ell\\), L-BFGS (Liu & Nocedal 1989) with Moré–Thuente line search (1994), analytic gradient ([`crate::hyper`]) |
+| pooled (default) | one \\(\theta\\) (and \\(\sigma_b^2, \sigma_e^2\\) when identified) for all series | type-II maximum likelihood / MAP with a weak Normal prior on \\(\log\ell\\), L-BFGS (Liu & Nocedal 1989) with Moré–Thuente line search (1994), falling back to backtracking (Armijo); analytic gradient; three starts (ℓ × 1, 1/10, 10), keeping the best converged one, because the pooled likelihood of sparse series can have several optima; converged means gradient norm ≤ 1e-4, and an unconverged fit is an error ([`crate::hyper`]) |
 | fixed | user-supplied \\(\theta\\) | none |
 | hierarchical (feature `bayes`) | per-series \\(\ell_s, \sigma^2_{f,s}\\) partially pooled, shared \\(\sigma_n^2\\) | NUTS (Hoffman & Gelman 2014) via `nuts-rs`, split-\\(\hat R\\) diagnostics (Gelman et al. 2013, §11.4). Curves are combined over draws by the law of total variance (module `bayes`, feature `bayes`) |
 

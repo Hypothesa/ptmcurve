@@ -25,7 +25,8 @@
 //! fixed at 0. Both get flat priors on the log scale.
 
 use argmin::core::{CostFunction, Executor, Gradient, State};
-use argmin::solver::linesearch::MoreThuenteLineSearch;
+use argmin::solver::linesearch::condition::ArmijoCondition;
+use argmin::solver::linesearch::{BacktrackingLineSearch, MoreThuenteLineSearch};
 use argmin::solver::quasinewton::LBFGS;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -154,8 +155,25 @@ pub struct HyperFit {
     pub iterations: u64,
     /// Number of series contributing to the objective.
     pub n_series: usize,
-    /// Termination reason reported by the optimiser.
+    /// Termination reason reported by the optimiser (the last run).
     pub termination: String,
+    /// Whether the fit converged: the gradient norm at the optimum is at most
+    /// [`GRAD_TOL`] (a stop on a small change in cost alone does not count).
+    /// [`fit_pooled`] returns an error instead of an unconverged fit.
+    #[serde(default)]
+    pub converged: bool,
+    /// Euclidean norm of the gradient of the per-series objective at the
+    /// optimum (log-hyperparameter scale).
+    #[serde(default)]
+    pub grad_norm: f64,
+    /// Line searches used, in order (`more_thuente`, then `backtracking` if
+    /// the first did not converge).
+    #[serde(default)]
+    pub line_searches: Vec<String>,
+    /// Every start tried ([`fit_pooled`] keeps the converged one with the
+    /// lowest cost).
+    #[serde(default)]
+    pub starts: Vec<FitStart>,
     /// Fitted replicate-noise variances (0 for levels not estimated).
     #[serde(default)]
     pub replicate_noise: ReplicateNoise,
@@ -181,17 +199,19 @@ impl Objective<'_> {
         }
         let h = Hyper::from_log(p);
         let r = self.levels.unpack(p);
-        let add = |a: [f64; 5], b: [f64; 5]| std::array::from_fn(|j| a[j] + b[j]);
-        let (v, g) = self
+        // Terms in parallel, summed in series order: the result does not
+        // depend on the thread schedule.
+        let terms: Result<Vec<(f64, [f64; 5])>> = self
             .series
             .par_iter()
             .map(|s| log_marginal_likelihood_rep(s, h, r, self.mean))
-            .try_fold(
-                || (0.0, [0.0; 5]),
-                |acc, res| res.map(|(v, g)| (acc.0 + v, add(acc.1, g))),
-            )
-            .try_reduce(|| (0.0, [0.0; 5]), |a, b| Ok((a.0 + b.0, add(a.1, b.1))))
-            .unwrap_or((f64::NEG_INFINITY, [0.0; 5]));
+            .collect();
+        let (v, g) = match terms {
+            Ok(t) => t.iter().fold((0.0, [0.0; 5]), |acc, (v, g)| {
+                (acc.0 + v, std::array::from_fn(|j| acc.1[j] + g[j]))
+            }),
+            Err(_) => (f64::NEG_INFINITY, [0.0; 5]),
+        };
         let (pv, pg) = self.prior.log_density(p);
         let n = self.series.len() as f64;
         let mut grad: Vec<f64> = (0..3).map(|j| -(g[j] + pg[j]) / n).collect();
@@ -301,7 +321,86 @@ fn median(v: &mut [f64]) -> Option<f64> {
     })
 }
 
+/// Gradient-norm threshold for [`HyperFit::converged`].
+pub const GRAD_TOL: f64 = 1e-4;
+
+/// Multipliers of the initial length-scale used as starts by [`fit_pooled`].
+pub const START_FACTORS: [f64; 3] = [1.0, 0.1, 10.0];
+
+/// One start of [`fit_pooled`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FitStart {
+    /// Initial length-scale of this start.
+    pub start_length_scale: f64,
+    /// Length-scale reached.
+    pub length_scale: f64,
+    /// Negative log posterior reached (lower is better).
+    pub cost: f64,
+    /// Gradient norm reached.
+    pub grad_norm: f64,
+    /// `grad_norm <= GRAD_TOL`.
+    pub converged: bool,
+    /// L-BFGS iterations over both line searches.
+    pub iterations: u64,
+}
+
+struct StartResult {
+    start_length_scale: f64,
+    length_scale: f64,
+    cost: f64,
+    grad_norm: f64,
+    converged: bool,
+    iterations: u64,
+    line_searches: Vec<String>,
+    termination: String,
+    param: Vec<f64>,
+}
+
+impl From<&StartResult> for FitStart {
+    fn from(r: &StartResult) -> Self {
+        FitStart {
+            start_length_scale: r.start_length_scale,
+            length_scale: r.length_scale,
+            cost: r.cost,
+            grad_norm: r.grad_norm,
+            converged: r.converged,
+            iterations: r.iterations,
+        }
+    }
+}
+
+/// One L-BFGS run with the given line search; returns (best, iterations,
+/// termination).
+macro_rules! lbfgs_run {
+    ($obj:expr, $ls:expr, $p0:expr, $iters:expr) => {{
+        let solver = LBFGS::new($ls, 7)
+            .with_tolerance_grad(1e-6)
+            // A stop on a small change in cost only ends the run early;
+            // convergence is judged on the gradient (`HyperFit::converged`).
+            .and_then(|s| s.with_tolerance_cost(1e-12))
+            .map_err(|e| Error::Optimisation(e.to_string()))?;
+        let res = Executor::new($obj, solver)
+            .configure(|st| st.param($p0.clone()).max_iters($iters))
+            .run()
+            .map_err(|e| Error::Optimisation(e.to_string()))?;
+        let st = res.state();
+        (
+            st.get_best_param().cloned().unwrap_or_else(|| $p0.clone()),
+            st.get_iter(),
+            st.get_termination_reason().cloned(),
+        )
+    }};
+}
+
 /// Fit pooled hyperparameters by L-BFGS from `init`.
+///
+/// L-BFGS is run from the initial length-scale times each of
+/// [`START_FACTORS`]. Each run uses the Moré–Thuente line search first; if it
+/// stops without converging (e.g. a trial step leaves the region where the
+/// objective is finite, which Moré–Thuente cannot recover from), L-BFGS is
+/// restarted from the best point with a backtracking (Armijo) line search.
+/// The converged run with the lowest cost is returned; if no run converged,
+/// the result is an error, never the starting values.
 pub fn fit_pooled(
     series: &[&SeriesData],
     mean: MeanModel,
@@ -351,23 +450,97 @@ pub fn fit_pooled(
             "objective is not finite at the initial point".into(),
         ));
     }
-    let ls = MoreThuenteLineSearch::new();
-    let solver = LBFGS::new(ls, 7)
-        .with_tolerance_grad(1e-6)
-        .and_then(|s| s.with_tolerance_cost(1e-12))
-        .map_err(|e| Error::Optimisation(e.to_string()))?;
-    let res = Executor::new(obj, solver)
-        .configure(|st| st.param(p0.clone()).max_iters(max_iters))
-        .run()
-        .map_err(|e| Error::Optimisation(e.to_string()))?;
-    let st = res.state();
-    let best = st.get_best_param().cloned().unwrap_or(p0);
-    let obj = Objective {
+    let mk = || Objective {
         series: &usable,
         mean,
         prior,
         levels,
     };
+    let grad_norm = |p: &[f64]| -> f64 { mk().eval(p).1.iter().map(|g| g * g).sum::<f64>().sqrt() };
+    let ok = |g: f64| g <= GRAD_TOL;
+    // One start: Moré–Thuente, then backtracking from the best point if
+    // that did not converge.
+    let run = |start: Vec<f64>| -> Result<StartResult> {
+        let mut line_searches = vec!["more_thuente".to_string()];
+        let (mut best, mut iterations, mut term) =
+            lbfgs_run!(mk(), MoreThuenteLineSearch::new(), start, max_iters);
+        if !ok(grad_norm(&best)) {
+            let ls = BacktrackingLineSearch::new(
+                ArmijoCondition::new(1e-4).map_err(|e| Error::Optimisation(e.to_string()))?,
+            );
+            let restart = best.clone();
+            let (b2, i2, t2) = lbfgs_run!(mk(), ls, restart, max_iters);
+            line_searches.push("backtracking".into());
+            if mk().eval(&b2).0 <= mk().eval(&best).0 {
+                best = b2;
+            }
+            iterations += i2;
+            term = t2;
+        }
+        let gn = grad_norm(&best);
+        Ok(StartResult {
+            start_length_scale: Hyper::from_log(&start).length_scale,
+            length_scale: Hyper::from_log(&best).length_scale,
+            cost: mk().eval(&best).0 * usable.len() as f64,
+            grad_norm: gn,
+            converged: ok(gn),
+            iterations,
+            line_searches,
+            termination: term
+                .as_ref()
+                .map(|r| format!("{r:?}"))
+                .unwrap_or_else(|| "unknown".into()),
+            param: best,
+        })
+    };
+    // The pooled likelihood of sparse series can have several optima (e.g.
+    // ℓ below the sampling interval, treating points as unrelated, and ℓ
+    // beyond the span, a smooth trend), and which one a single run reaches
+    // depends on its path. Start from ℓ × {1, 1/10, 10}; keep the converged
+    // result with the lowest cost.
+    let mut starts = Vec::new();
+    for f in START_FACTORS {
+        let mut p = p0.clone();
+        p[0] += f.ln();
+        if !mk().eval(&p).0.is_finite() {
+            continue;
+        }
+        let r = run(p)?;
+        if !r.converged {
+            tracing::warn!(
+                start = r.start_length_scale,
+                gn = r.grad_norm,
+                "start did not converge"
+            );
+        }
+        starts.push(r);
+    }
+    let Some(win) = starts
+        .iter()
+        .filter(|r| r.converged)
+        .min_by(|a, b| a.cost.total_cmp(&b.cost))
+    else {
+        return Err(Error::Optimisation(format!(
+            "pooled hyperparameter fit did not converge from any of {} starts \
+             (gradient-norm threshold {GRAD_TOL:e}): {}; the starting values are not used",
+            starts.len(),
+            starts
+                .iter()
+                .map(|r| format!(
+                    "start ℓ {:.4} → ℓ {:.4}, {} iterations, line searches {:?}, last termination {}, gradient norm {:.3e}",
+                    r.start_length_scale, r.length_scale, r.iterations, r.line_searches, r.termination, r.grad_norm
+                ))
+                .collect::<Vec<_>>()
+                .join("; ")
+        )));
+    };
+    let best = win.param.clone();
+    let gn = win.grad_norm;
+    let iterations = starts.iter().map(|r| r.iterations).sum();
+    let termination = win.termination.clone();
+    let line_searches = win.line_searches.clone();
+    let start_log: Vec<FitStart> = starts.iter().map(FitStart::from).collect();
+    let obj = mk();
     let (cost, _) = obj.eval(&best);
     let cost = cost * usable.len() as f64;
     Ok(HyperFit {
@@ -375,12 +548,13 @@ pub fn fit_pooled(
         initial: init,
         prior,
         log_objective: -cost,
-        iterations: st.get_iter(),
+        iterations,
         n_series: usable.len(),
-        termination: st
-            .get_termination_reason()
-            .map(|r| format!("{r:?}"))
-            .unwrap_or_else(|| "unknown".into()),
+        termination,
+        converged: true,
+        grad_norm: gn,
+        line_searches,
+        starts: start_log,
         replicate_noise: levels.unpack(&best),
         replicate_levels: levels,
     })

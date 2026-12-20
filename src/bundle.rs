@@ -4,12 +4,20 @@
 //! | file | one row per | columns |
 //! |---|---|---|
 //! | `curves.csv` | series × reported grid time | `site_id, condition, time, mean, sd, velocity_mean, velocity_sd, interpolated` |
-//! | `series.csv` | series | `site_id, condition, n_rows, n_missing, n_distinct_times, t_first, t_last, not_smoothable, constrained, mean_sd_ratio, baseline, jitter` |
+//! | `series.csv` | series | `site_id, condition, n_rows, n_missing, n_distinct_times, t_first, t_last, not_smoothable, constrained, mean_sd_ratio, baseline, jitter, fit_converged, fit_iterations, fit_grad_norm` |
 //! | `observations.csv` | input row | `site_id, condition, replicate, time, value, sigma, used` (all rows, unchanged; missing values empty) |
 //! | `covariance.csv` (optional) | series × (i ≤ j) | `site_id, condition, time_i, time_j, cov` |
 //! | `samples.csv` (optional) | series × sample × time | `site_id, condition, sample, time, value` |
 //! | `shapes.csv` (optional) | series × reported grid time | `site_id, condition, time, mean, sd, velocity_mean, velocity_sd, w_constant, w_saturating, w_transient` (parametric comparison) |
 //! | `metadata.json` | — | provenance: package version, dataset id, value type, time unit, warp, mean model, hyperparameters and fit, options; for ingested files also `input` (tool, variant, file, SHA-256, rows dropped, notes, design and its source) |
+//!
+//! Hyperparameters are fitted once for all series (pooled), so the `fit_*`
+//! columns repeat the status of that one fit for every smoothed series:
+//! `fit_converged` (gradient norm at most [`crate::hyper::GRAD_TOL`]),
+//! `fit_iterations` (L-BFGS iterations over all starts) and `fit_grad_norm`.
+//! They are empty for series that were not smoothed and in hierarchical mode
+//! (NUTS; see `bayes_fit` in `metadata.json`). Every start is recorded under
+//! `hyper_fit.starts` in `metadata.json`.
 //!
 //! `interpolated = true` means no observation exists at that time; it never
 //! means the value is an observation. Observations are only in
@@ -140,9 +148,23 @@ pub fn write_bundle_with_input(
         "mean_sd_ratio",
         "baseline",
         "jitter",
+        "fit_converged",
+        "fit_iterations",
+        "fit_grad_norm",
     ])?;
     for s in &res.series {
         let (a, b) = s.t_range.unwrap_or((f64::NAN, f64::NAN));
+        // Status of the (pooled) hyperparameter fit this series was smoothed
+        // with; empty if it was not smoothed or no L-BFGS fit was made.
+        let fit = res.hyper_fit.as_ref().filter(|_| !s.not_smoothable);
+        let (fc, fi, fg) = match fit {
+            Some(f) => (
+                f.converged.to_string(),
+                f.iterations.to_string(),
+                fmt(f.grad_norm),
+            ),
+            None => (String::new(), String::new(), String::new()),
+        };
         w.write_record([
             s.key.site_id.as_str(),
             &s.key.condition,
@@ -156,6 +178,9 @@ pub fn write_bundle_with_input(
             &fmt(s.mean_sd_ratio),
             &fmt(s.baseline),
             &fmt(s.jitter),
+            &fc,
+            &fi,
+            &fg,
         ])?;
     }
     w.flush()?;
