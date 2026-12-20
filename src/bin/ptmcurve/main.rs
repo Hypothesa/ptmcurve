@@ -7,6 +7,7 @@ mod progress;
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use ptmcurve::data::{Dataset, DatasetMeta, ValueType, Warp};
 use ptmcurve::gp::{Hyper, MeanModel};
+use ptmcurve::kernel::KernelKind;
 use ptmcurve::smooth::{HyperMode, SmoothOptions, smooth_with_progress};
 use ptmcurve::{design, ingest};
 
@@ -111,6 +112,11 @@ enum Cmd {
         /// RNG seed.
         #[arg(long, default_value_t = 0)]
         seed: u64,
+        /// Kernel: matern52 (default), matern32 (once differentiable: velocity
+        /// only), matern72, or se (squared exponential: reference, outside
+        /// theory). A run-level setting; never fitted per series.
+        #[arg(long, default_value = "matern52", value_parser = parse_kernel)]
+        kernel: KernelKind,
         /// Fixed hyperparameters "length_scale,signal_var,noise_var" (skips the pooled fit).
         #[arg(long, value_name = "L,SF2,SN2", value_parser = parse_hyper3)]
         fixed_hyper: Option<[f64; 3]>,
@@ -302,6 +308,7 @@ fn run_cmd(cmd: Cmd, reporter: &progress::Reporter) -> BoxResult<()> {
             seed,
             fixed_hyper,
             hierarchical,
+            kernel,
             num_tune,
             num_draws,
             num_chains,
@@ -354,7 +361,7 @@ fn run_cmd(cmd: Cmd, reporter: &progress::Reporter) -> BoxResult<()> {
                         length_scale: v[0],
                         signal_var: v[1],
                         noise_var: v[2],
-                        kernel: Default::default(),
+                        kernel,
                     }),
                     (None, true) => {
                         hierarchical_mode(num_tune, num_draws, num_chains, keep_draws, seed)?
@@ -365,6 +372,7 @@ fn run_cmd(cmd: Cmd, reporter: &progress::Reporter) -> BoxResult<()> {
                 keep_covariance: covariance,
                 seed,
                 shapes,
+                kernel,
                 ..Default::default()
             };
             let res = smooth_with_progress(&ds, &opts, reporter)?;
@@ -458,6 +466,11 @@ fn draw(
         r.html.display()
     );
     Ok(())
+}
+
+/// Parse a kernel name; the error lists the valid ones.
+fn parse_kernel(s: &str) -> std::result::Result<KernelKind, String> {
+    s.parse::<KernelKind>().map_err(|e| e.to_string())
 }
 
 /// Parse "a,b,c" into three positive numbers.

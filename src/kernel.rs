@@ -48,12 +48,42 @@
 //!
 //! These are ported from `GPDerivative` in the Python package (≤ 0.2) and
 //! agree with it to ≤1e-10 relative error (see `tests/parity.rs`).
+//!
+//! # Matérn 3/2 and 7/2
+//!
+//! With \\(a = \sqrt{2\nu}/\ell\\) and \\(z = a|d|\\) (Rasmussen & Williams
+//! 2006, eq. 4.17; Stein 1999):
+//!
+//! | | Matérn 3/2 (\\(a=\sqrt3/\ell\\)) | Matérn 7/2 (\\(a=\sqrt7/\ell\\)) |
+//! |---|---|---|
+//! | \\(k\\) | \\(\sigma_f^2(1+z)e^{-z}\\) | \\(\sigma_f^2(1+z+\frac25 z^2+\frac1{15}z^3)e^{-z}\\) |
+//! | \\(\partial k/\partial t\\) | \\(-\sigma_f^2a^2\,d\,e^{-z}\\) | \\(-\frac{\sigma_f^2a^2}{15}d(3+3z+z^2)e^{-z}\\) |
+//! | \\(\partial^2k/\partial t\partial t'\\) | \\(\sigma_f^2a^2(1-z)e^{-z}\\) | \\(\frac{\sigma_f^2a^2}{15}(3+3z-z^3)e^{-z}\\) |
+//! | \\(\partial^4k/\partial t^2\partial t'^2\\) | not defined (once differentiable) | \\(\frac{\sigma_f^2a^4}{15}(3+3z-6z^2+z^3)e^{-z}\\) |
+//! | \\(\partial k/\partial\log\ell\\) | \\(\sigma_f^2z^2e^{-z}\\) | \\(\frac{\sigma_f^2}{15}z^2(3+3z+z^2)e^{-z}\\) |
+//!
+//! Matérn 3/2 is once mean-square differentiable: the velocity is defined,
+//! the acceleration is not. Matérn 7/2 is three times differentiable.
+//!
+//! # Squared exponential: a reference, outside theory
+//!
+//! \\(k = \sigma_f^2 e^{-q/2}\\) with \\(q = d^2/\ell^2\\); infinitely
+//! differentiable (the \\(\nu\to\infty\\) limit of the Matérn family).
+//! \\(\partial k/\partial t = -\sigma_f^2\frac{d}{\ell^2}e^{-q/2}\\),
+//! \\(\partial^2k/\partial t\partial t' = \frac{\sigma_f^2}{\ell^2}(1-q)e^{-q/2}\\),
+//! \\(\partial^4k/\partial t^2\partial t'^2 = \frac{\sigma_f^2}{\ell^4}(3-6q+q^2)e^{-q/2}\\),
+//! \\(\partial k/\partial\log\ell = \sigma_f^2 q\,e^{-q/2}\\).
+//! Its sample paths are analytic, which Stein (1999, §1.7) argues is
+//! unrealistically smooth for physical processes; it is offered only as a
+//! reference to compare against, never as a default.
 
 use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, Result};
 
+const SQRT3: f64 = 1.732_050_807_568_877_2;
 const SQRT5: f64 = 2.236_067_977_499_79;
+const SQRT7: f64 = 2.645_751_311_064_590_7;
 
 /// A stationary covariance kernel \\(k(t,t') = \varphi(t - t')\\) with
 /// length-scale \\(\ell\\) and signal variance \\(\sigma_f^2\\). See the module docs.
@@ -106,7 +136,6 @@ pub trait Kernel: Copy {
 }
 
 /// The error for a derivative of order `order` that kernel `name` lacks.
-#[allow(dead_code)] // used by kernels without a second derivative
 fn not_differentiable(name: &'static str, order: u32, has: u32) -> Error {
     Error::NotDifferentiable {
         kernel: name,
@@ -181,6 +210,171 @@ impl Kernel for Matern52 {
     fn dk_dlog_length_scale(&self, d: f64) -> f64 {
         let r = d.abs() / self.length_scale;
         self.signal_var * (5.0 / 3.0) * r * r * (1.0 + SQRT5 * r) * (-SQRT5 * r).exp()
+    }
+}
+
+/// Matérn 3/2 kernel: once mean-square differentiable (velocity defined,
+/// acceleration not). See the module docs.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Matern32 {
+    /// Length-scale \\(\ell > 0\\), in (warped) time units.
+    pub length_scale: f64,
+    /// Signal variance \\(\sigma_f^2 > 0\\).
+    pub signal_var: f64,
+}
+
+impl Kernel for Matern32 {
+    const NAME: &'static str = "matern32";
+    const LABEL: &'static str = "Matérn 3/2";
+    const DIFF_ORDER: u32 = 1;
+
+    fn new(length_scale: f64, signal_var: f64) -> Self {
+        Self {
+            length_scale,
+            signal_var,
+        }
+    }
+
+    #[inline]
+    fn k(&self, d: f64) -> f64 {
+        let z = SQRT3 * d.abs() / self.length_scale;
+        self.signal_var * (1.0 + z) * (-z).exp()
+    }
+
+    #[inline]
+    fn dk_dt(&self, d: f64) -> f64 {
+        let a = SQRT3 / self.length_scale;
+        -self.signal_var * a * a * d * (-a * d.abs()).exp()
+    }
+
+    #[inline]
+    fn d2k_dtdtp(&self, d: f64) -> f64 {
+        let a = SQRT3 / self.length_scale;
+        let z = a * d.abs();
+        self.signal_var * a * a * (1.0 - z) * (-z).exp()
+    }
+
+    fn d4k_dt2dtp2(&self, _d: f64) -> Result<f64> {
+        Err(not_differentiable(Self::NAME, 2, Self::DIFF_ORDER))
+    }
+
+    #[inline]
+    fn dk_dlog_length_scale(&self, d: f64) -> f64 {
+        let z = SQRT3 * d.abs() / self.length_scale;
+        self.signal_var * z * z * (-z).exp()
+    }
+}
+
+/// Matérn 7/2 kernel: three times mean-square differentiable. See the module docs.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Matern72 {
+    /// Length-scale \\(\ell > 0\\), in (warped) time units.
+    pub length_scale: f64,
+    /// Signal variance \\(\sigma_f^2 > 0\\).
+    pub signal_var: f64,
+}
+
+impl Kernel for Matern72 {
+    const NAME: &'static str = "matern72";
+    const LABEL: &'static str = "Matérn 7/2";
+    const DIFF_ORDER: u32 = 3;
+
+    fn new(length_scale: f64, signal_var: f64) -> Self {
+        Self {
+            length_scale,
+            signal_var,
+        }
+    }
+
+    #[inline]
+    fn k(&self, d: f64) -> f64 {
+        let z = SQRT7 * d.abs() / self.length_scale;
+        self.signal_var * (1.0 + z + 0.4 * z * z + z * z * z / 15.0) * (-z).exp()
+    }
+
+    #[inline]
+    fn dk_dt(&self, d: f64) -> f64 {
+        let a = SQRT7 / self.length_scale;
+        let z = a * d.abs();
+        -self.signal_var * (a * a / 15.0) * d * (3.0 + 3.0 * z + z * z) * (-z).exp()
+    }
+
+    #[inline]
+    fn d2k_dtdtp(&self, d: f64) -> f64 {
+        let a = SQRT7 / self.length_scale;
+        let z = a * d.abs();
+        self.signal_var * (a * a / 15.0) * (3.0 + 3.0 * z - z * z * z) * (-z).exp()
+    }
+
+    #[inline]
+    fn d4k_dt2dtp2(&self, d: f64) -> Result<f64> {
+        let a = SQRT7 / self.length_scale;
+        let z = a * d.abs();
+        Ok(self.signal_var
+            * (a.powi(4) / 15.0)
+            * (3.0 + 3.0 * z - 6.0 * z * z + z * z * z)
+            * (-z).exp())
+    }
+
+    #[inline]
+    fn dk_dlog_length_scale(&self, d: f64) -> f64 {
+        let z = SQRT7 * d.abs() / self.length_scale;
+        self.signal_var * (z * z / 15.0) * (3.0 + 3.0 * z + z * z) * (-z).exp()
+    }
+}
+
+/// Squared-exponential kernel: a **reference, outside theory** (infinitely
+/// differentiable, unrealistically smooth; never a default). See the module docs.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SquaredExponential {
+    /// Length-scale \\(\ell > 0\\), in (warped) time units.
+    pub length_scale: f64,
+    /// Signal variance \\(\sigma_f^2 > 0\\).
+    pub signal_var: f64,
+}
+
+impl Kernel for SquaredExponential {
+    const NAME: &'static str = "se";
+    const LABEL: &'static str = "squared exponential (reference, outside theory)";
+    const DIFF_ORDER: u32 = u32::MAX;
+
+    fn new(length_scale: f64, signal_var: f64) -> Self {
+        Self {
+            length_scale,
+            signal_var,
+        }
+    }
+
+    #[inline]
+    fn k(&self, d: f64) -> f64 {
+        let q = (d / self.length_scale).powi(2);
+        self.signal_var * (-0.5 * q).exp()
+    }
+
+    #[inline]
+    fn dk_dt(&self, d: f64) -> f64 {
+        let l2 = self.length_scale * self.length_scale;
+        -self.signal_var * (d / l2) * (-0.5 * d * d / l2).exp()
+    }
+
+    #[inline]
+    fn d2k_dtdtp(&self, d: f64) -> f64 {
+        let l2 = self.length_scale * self.length_scale;
+        let q = d * d / l2;
+        self.signal_var / l2 * (1.0 - q) * (-0.5 * q).exp()
+    }
+
+    #[inline]
+    fn d4k_dt2dtp2(&self, d: f64) -> Result<f64> {
+        let l2 = self.length_scale * self.length_scale;
+        let q = d * d / l2;
+        Ok(self.signal_var / (l2 * l2) * (3.0 - 6.0 * q + q * q) * (-0.5 * q).exp())
+    }
+
+    #[inline]
+    fn dk_dlog_length_scale(&self, d: f64) -> f64 {
+        let q = (d / self.length_scale).powi(2);
+        self.signal_var * q * (-0.5 * q).exp()
     }
 }
 
@@ -305,6 +499,12 @@ kernels! {
     /// Matérn 5/2 (the default).
     #[default]
     Matern52 => Matern52, "matern52",
+    /// Matérn 3/2: once differentiable (no acceleration).
+    Matern32 => Matern32, "matern32",
+    /// Matérn 7/2.
+    Matern72 => Matern72, "matern72",
+    /// Squared exponential: a reference, outside theory.
+    SquaredExponential => SquaredExponential, "se",
 }
 
 const fn const_str_eq(a: &str, b: &str) -> bool {
