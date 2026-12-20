@@ -7,7 +7,9 @@
 ### 🚀 Features
 
 - *(progress)* `Progress` trait in the library (stage, done, total, non-converged starts), reported by `smooth_with_progress` and `fit_pooled_with_progress`; the CLI renders it with indicatif (spinners, a bar with ETA, hidden when stderr is not a terminal), `--progress json` or `--quiet`.
-- *(plot)* `ptmcurve-plot` (figures and a self-contained HTML viewer) and `ptmcurve-wasm` (the GP posterior in WebAssembly for the viewer's length-scale slider), as workspace crates outside the library.
+- *(plot)* `ptmcurve-plot` (figures and a self-contained HTML viewer, optional log time axis) and `ptmcurve-wasm` (the GP posterior in WebAssembly for the viewer's length-scale slider), as workspace crates outside the library.
+- *(docs)* Interactive gallery (`docs/gallery/`): one page with a live length-scale slider per benchmarked dataset (PXD000293, PXD054441, PXD043370, PXD043599, PXD058852), with the commands that made it and the dataset references.
+- *(docs)* Validation guide (`guide::validation`): benchmark and synthetic results, speed, dataset references.
 
 ### 🔬 Validation
 

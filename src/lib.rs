@@ -35,12 +35,19 @@
 //! ```
 //!
 //! The same pipeline is available as the `ptmcurve` command (feature
-//! `cli`): `inspect`, `convert` and `smooth`.
+//! `cli`): `inspect`, `convert` and `smooth`. Long runs report progress
+//! through [`progress::Progress`] ([`smooth::smooth_with_progress`]).
+//! Figures and an interactive HTML viewer come from the separate
+//! `ptmcurve-plot` tool in the repository; it is not a dependency of this
+//! library.
 //!
 //! # Guide
 //!
 //! * [`guide::model`]: the statistical model, end to end, with references;
 //! * [`guide::limitations`]: what the numbers do and do not mean;
+//! * [`guide::validation`]: benchmarks on five public time courses, a
+//!   synthetic study with known curves, interactive result pages, and the
+//!   dataset references;
 //! * [`guide::deviations`]: changes from the Python package and the bugs fixed.
 //!
 //! # Features
@@ -50,7 +57,7 @@
 //! | `xlsx` | yes | reading `.xlsx` / `.xls` / `.ods` (calamine) |
 //! | `parquet` | yes | reading `.parquet` (arrow / parquet, pure Rust) |
 //! | `bayes` | no | hierarchical full-Bayes mode, NUTS via `nuts-rs` (module `bayes`) |
-//! | `cli` | no | the `ptmcurve` binary (clap) |
+//! | `cli` | no | the `ptmcurve` binary (clap, tracing-subscriber, indicatif) |
 #![deny(missing_docs)]
 #![deny(rustdoc::broken_intra_doc_links)]
 
@@ -60,6 +67,8 @@ pub mod guide {
     pub mod model {}
     #[doc = include_str!("../docs/limitations.md")]
     pub mod limitations {}
+    #[doc = include_str!("../docs/validation.md")]
+    pub mod validation {}
     #[doc = include_str!("../docs/deviations.md")]
     pub mod deviations {}
 }

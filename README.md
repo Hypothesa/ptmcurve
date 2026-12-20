@@ -16,38 +16,91 @@ Smooth curves with calibrated uncertainty for **sparse PTM time series**:
 Formerly phospho-velocity.
 
 For every (site, condition) series, `ptmcurve` fits a Gaussian process with
-a Matérn 5/2 kernel and reports, on a time grid:
-- the curve: posterior mean and SD, with flags saying where an estimate
-  rests on data and where on the prior;
-- optionally, the full covariance and sample curves;
-- as a by-product, the time derivative (velocity) from the same posterior.
+a Matérn 5/2 kernel and reports on a time grid:
 
-The model knows nothing specific to phosphorylation: it works for any PTM
+- **the curve:** posterior mean and SD, with flags that say where an
+  estimate rests on data and where on the prior;
+- **optionally,** the full covariance and sample curves;
+- **as a by-product,** the time derivative (velocity), from the same
+  posterior.
+
+Hyperparameters are shared across all series of a dataset (pooled
+empirical Bayes) or partially pooled (hierarchical, NUTS). This makes it
+possible to fit series with only a few time points each.
+
+The model knows nothing specific to phosphorylation. It works for any PTM
 site time series (phosphorylation, acetylation, ubiquitination, …) given
-as a long table (`site_id, condition, replicate, time, value[, sigma]`,
-passed to `ptmcurve smooth --input` with `--value-type` and `--time-unit`).
-The automatic file readers below currently recognise phospho site reports
-only; with them you supply only the experimental design.
+as a long table: `site_id, condition, replicate, time, value[, sigma,
+tech_replicate]`, passed to `ptmcurve smooth --input` with `--value-type`
+and `--time-unit`. The automatic file readers recognise phospho site
+reports; with them you supply only the experimental design.
 
-> **Status:** pre-release (0.3.0, not yet on crates.io). The Python package
-> (≤ 0.2) is replaced by this Rust crate. See
+> **Status:** 0.3.0, the first release of the Rust crate. It replaces the
+> Python package (≤ 0.2). See
 > [deviations](https://docs.rs/ptmcurve/latest/ptmcurve/guide/deviations/index.html)
 > for what changed and which bugs were fixed.
+
+## See it on real data
+
+Each page below is a live interactive view of one public time course:
+
+- selected sites with curves, 50 % and 90 % bands and raw observations;
+- values on hover;
+- a **length-scale slider** that recomputes every curve in your browser
+  with the library's own posterior, compiled to WebAssembly.
+
+| dataset | what | page |
+|---|---|---|
+| PXD000293 | Jurkat T cells + PGE2, 6 time points (de Graaf et al. 2014) | [open](https://bibymaths.github.io/ptmcurve/gallery/PXD000293.html) |
+| PXD054441 | neuroblastoma NTRK signalling, 4 time points (Maher et al. 2024) | [open](https://bibymaths.github.io/ptmcurve/gallery/PXD054441.html) |
+| PXD043370 | CML cells under 4 kinase inhibitors, 4 time points (Oliinyk et al. 2024) | [open](https://bibymaths.github.io/ptmcurve/gallery/PXD043370.html) |
+| PXD043599 | insulin in human myotubes, 7 time points (Turewicz et al. 2025) | [open](https://bibymaths.github.io/ptmcurve/gallery/PXD043599.html) |
+| PXD058852 | the same without insulin, 4 time points (Turewicz et al. 2025) | [open](https://bibymaths.github.io/ptmcurve/gallery/PXD058852.html) |
+
+The same self-contained files are in [`docs/gallery/`](docs/gallery/);
+download one and open it in a browser, with no network needed.
 
 ## What it does and doesn't do
 
 * ✅ Reads phospho site reports from MaxQuant, FragPipe, Spectronaut, DIA-NN,
   Proteome Discoverer, PEAKS, Skyline and mzTab output. The tool and its
   version are detected from the columns, with no configuration.
-* ✅ Fits hyperparameters across all series: pooled empirical Bayes by
-  default, or hierarchical full Bayes with NUTS (feature `bayes`).
+* ✅ Fits hyperparameters across all series: pooled empirical Bayes
+  (multi-start L-BFGS, with an error, never a silent fallback, if it does
+  not converge), or hierarchical full Bayes with NUTS (feature `bayes`).
 * ✅ Never imputes or silently drops observations. Missing values stay
   missing and are counted, and every filter is reported.
 * ✅ Records full provenance in `metadata.json`: input file SHA-256, tool,
-  design source, hyperparameters, options and seed.
+  design source, hyperparameters, fit status per start, options and seed.
 * ❌ No normalisation, mechanistic modelling, kinase networks or unified
   time grids. Those are out of scope.
 * ❌ No extrapolation beyond a series' observed range unless asked for.
+
+## How good are the curves?
+
+Validated on five public time courses and on synthetic data with known
+true curves
+([validation guide](https://docs.rs/ptmcurve/latest/ptmcurve/guide/validation/index.html),
+[`benchmarks/`](benchmarks/)):
+
+- **Real data, held-out time points:**
+  - the 90 % intervals cover 87–93 % of held-out measurements;
+  - the 50 % intervals cover 55–66 %, because real errors are
+    heavier-tailed than Gaussian;
+  - point predictions beat linear interpolation by 1–8 % on PXD000293 and
+    PXD054441, and are about equal on PXD043370.
+- **Synthetic data with three or more time points:**
+  - the bands cover the true curve at nominal rates (50 %: 0.47–0.51;
+    90 %: 0.87–0.91);
+  - the length-scale is recovered.
+- **With only two time points:**
+  - the length-scale is set by its prior, and the bands are calibrated
+    only if the true dynamics happen to match it;
+  - `ptmcurve smooth` warns in this case.
+
+Read the
+[limitations](https://docs.rs/ptmcurve/latest/ptmcurve/guide/limitations/index.html)
+before interpreting curves from sparse data.
 
 ## Install
 
@@ -57,7 +110,8 @@ cargo install --git https://github.com/bibymaths/ptmcurve --features cli
 cargo install --git https://github.com/bibymaths/ptmcurve --features cli,bayes
 ```
 
-Pure Rust, with no C or LAPACK dependencies.
+Pure Rust, with no C or LAPACK dependencies. The library and the command
+need Rust 1.89 or newer.
 
 ## Use
 
@@ -71,7 +125,10 @@ ptmcurve inspect "Phospho (STY)Sites.txt"
 # for a table.
 ptmcurve smooth --input "Phospho (STY)Sites.txt" --design design.csv --out results/
 
-# The canonical long table only:
+# Any PTM, as the canonical long table:
+ptmcurve smooth --input sites.csv --value-type log2-intensity --time-unit min --out results/
+
+# The canonical long table of a tool's file:
 ptmcurve convert report.parquet --out canonical.csv
 ```
 
@@ -84,32 +141,57 @@ EGF_15_1,EGF,1,15,min
 EGF_60_1,EGF,1,60,min
 ```
 
+Every design file uses one time unit (s, min, h, d or week); times are converted
+to minutes. An optional `tech_replicate` column marks repeated measurements
+of one sample, such as separate enrichments.
+
 Useful `smooth` options:
+
 - `--grid 0,5,10,30,60`: report the curve at these times;
 - `--samples 100`: draw posterior sample curves;
 - `--covariance`: write the full covariance;
-- `--log-warp-offset 1`: smooth in log(t + 1);
+- `--log-warp-offset 1`: smooth in log(t + 1), for uneven grids;
+- `--fixed-hyper L,SF2,SN2`: use fixed hyperparameters instead of fitting
+  them;
 - `--shapes`: add a parametric comparison;
 - `--hierarchical`: use the NUTS mode.
 
 Run `ptmcurve smooth --help` for the full list.
 
-Progress goes to stderr. A terminal shows spinners while the input is read
-and the hyperparameters are fitted, then a bar with ETA over the series.
-Nothing is drawn when stderr is not a terminal. `--progress json` writes
-one JSON object per line instead, and `--quiet` shows only warnings and
-errors. Library users get the same reports through
-`ptmcurve::progress::Progress` and `smooth::smooth_with_progress`.
+Progress goes to stderr:
+
+- **On a terminal:** spinners while the input is read and the
+  hyperparameters are fitted, then a bar with ETA over the series.
+- **Not a terminal:** nothing is drawn.
+- **`--progress json`:** one JSON object per line instead.
+- **`--quiet`:** only warnings and errors.
+
+Library users get the same reports through `ptmcurve::progress::Progress`
+and `smooth::smooth_with_progress`.
 
 ### Output (`--out` directory)
 
 | file | content |
 |---|---|
 | `curves.csv` | per series × grid time: `mean, sd, velocity_mean, velocity_sd, interpolated` |
-| `series.csv` | per series: counts, observed range, `not_smoothable`, `constrained`, baseline |
+| `series.csv` | per series: counts, observed range, `not_smoothable`, `constrained`, baseline, fit status |
 | `observations.csv` | every input observation, unchanged, whether it was used, and its technical replicate (if the design has one) |
 | `covariance.csv`, `samples.csv`, `shapes.csv` | optional |
 | `metadata.json` | provenance |
+
+### Figures and the interactive viewer
+
+[`ptmcurve-plot`](ptmcurve-plot/) draws a bundle as SVG and PDF, plus one
+self-contained HTML page with hover values and, optionally, the
+length-scale slider. It is a separate tool in this repository and needs
+Rust 1.92; the library has no plotting dependencies.
+
+```sh
+cargo build --release -p ptmcurve-plot
+cargo build -p ptmcurve-wasm --target wasm32-unknown-unknown --profile wasm   # for the slider
+target/release/ptmcurve-plot results/ --out figs/top12 \
+  --wasm target/wasm32-unknown-unknown/wasm/ptmcurve_wasm.wasm
+```
 
 ### As a library
 
@@ -152,9 +234,14 @@ with the header line.
 * API and model: `cargo doc --open --all-features`, or docs.rs once released.
   The guide pages cover
   [model](https://docs.rs/ptmcurve/latest/ptmcurve/guide/model/index.html),
-  [limitations](https://docs.rs/ptmcurve/latest/ptmcurve/guide/limitations/index.html)
+  [limitations](https://docs.rs/ptmcurve/latest/ptmcurve/guide/limitations/index.html),
+  [validation](https://docs.rs/ptmcurve/latest/ptmcurve/guide/validation/index.html)
   and
   [deviations from the Python package](https://docs.rs/ptmcurve/latest/ptmcurve/guide/deviations/index.html).
+* Benchmarks: [`benchmarks/`](benchmarks/), with
+  [results](benchmarks/reports/RESULTS.md), the
+  [synthetic study](benchmarks/reports/SYNTHETIC.md) and
+  [speed](benchmarks/reports/SPEED.md).
 * [CONTRIBUTING.md](CONTRIBUTING.md), including how to add a new tool or
   version.
 * [CHANGELOG.md](CHANGELOG.md)
@@ -164,6 +251,20 @@ with the header line.
 See [CITATION.cff](CITATION.cff). Please also cite the methods you rely on,
 listed in the model guide: Rasmussen & Williams (2006) for the GP, and
 Hoffman & Gelman (2014) for NUTS if you use the hierarchical mode.
+
+The example pages and benchmarks use public PRIDE data (Perez-Riverol et
+al. 2025); if you reuse them, cite the original studies:
+
+* de Graaf, E. L. et al. (2014). *Mol. Cell. Proteomics* 13(9), 2426–2434.
+  doi:10.1074/mcp.O113.036608 (PXD000293)
+* Maher, S. et al. (2024). *Sci. Data* 11, 1111.
+  doi:10.1038/s41597-024-03965-y (PXD054441)
+* Oliinyk, D. et al. (2024). *Mol. Syst. Biol.* 20(8), 972–995.
+  doi:10.1038/s44320-024-00050-9 (PXD043370)
+* Turewicz, M. et al. (2025). *Nat. Commun.* 16, 1570.
+  doi:10.1038/s41467-025-56335-6 (PXD043599, PXD058852)
+* Perez-Riverol, Y. et al. (2025). *Nucleic Acids Res.* 53(D1), D543–D553.
+  doi:10.1093/nar/gkae1011
 
 ## License
 

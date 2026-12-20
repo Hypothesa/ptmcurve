@@ -55,6 +55,16 @@ ptmcurve-plot bundle/ --out figs/compare --sites P23528_S3 --length-scales 30,10
 `--min-times` ranks only sites observed at enough distinct times. See
 `ptmcurve-plot --help` for all options.
 
+For uneven designs (say 0, 10, 45 min and 24 h), `--log-time 10` draws
+time as log10(time + 10 min). The SVG and PDF label the axis that way. The
+HTML viewer puts ticks at the observed time points and labels them in time
+units. This changes only the drawing. To *smooth* on a log time axis, use
+`ptmcurve smooth --log-warp-offset`; ℓ is then in log-time units, and the
+viewer says so.
+
+Pages made this way for every benchmarked dataset are in
+[`docs/gallery/`](../docs/gallery/), with the exact commands.
+
 ## What the figures show, and how they are checked
 
 The bundle is read back into a `ptmcurve::data::Dataset`. Every curve drawn

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ptmcurve: interactive results on public time courses</title>
+<style>
+  body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; max-width: 880px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+  h1 { font-size: 1.5rem; margin-bottom: .2rem; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+  th, td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid #ddd; vertical-align: top; }
+  th { font-weight: 600; }
+  a { color: #1a5fb4; }
+  .refs li { margin-bottom: .4rem; }
+  .note { color: #555; }
+  code { font-size: .92em; }
+</style>
+</head>
+<body>
+<h1>ptmcurve on public PTM time courses</h1>
+<p class="note">Interactive result pages of <a href="https://github.com/bibymaths/ptmcurve">ptmcurve</a>.</p>
+
+<p>Each page shows twelve sites with the posterior mean, 50&nbsp;% and 90&nbsp;% bands, and
+every raw observation. Hover a panel for values. The <b>length-scale slider</b> recomputes
+every curve in your browser with the library's own posterior, compiled to WebAssembly. The
+chart beside it shows how strongly the whole dataset supports each length-scale. Each page
+is a single file and works offline.</p>
+
+<table>
+<tr><th>dataset</th><th>experiment</th><th>times</th><th>values</th></tr>
+<tr><td><a href="PXD000293.html">PXD000293</a></td><td>Jurkat T cells stimulated with PGE2 (de Graaf et al. 2014)</td><td>0, 5, 10, 20, 30, 60 min</td><td>log2 intensity</td></tr>
+<tr><td><a href="PXD054441.html">PXD054441</a></td><td>SH-SY5Y neuroblastoma cells expressing TrkA/B/C, stimulated with NGF/BDNF/NT-3 (Maher et al. 2024)</td><td>0, 10, 45 min, 24 h</td><td>log2 intensity; smoothed in log(t + 10 min)</td></tr>
+<tr><td><a href="PXD043370.html">PXD043370</a></td><td>Chronic myeloid leukaemia (CML) cells under imatinib, nilotinib, dasatinib and asciminib (Oliinyk et al. 2024)</td><td>1, 3, 6, 12 h</td><td>log2 intensity</td></tr>
+<tr><td><a href="PXD043599.html">PXD043599</a></td><td>Human primary myotubes stimulated with insulin (Turewicz et al. 2025)</td><td>0, 1, 2.5, 5, 15, 30, 60 min</td><td>pooled log2 fold change vs 0 min</td></tr>
+<tr><td><a href="PXD058852.html">PXD058852</a></td><td>The same myotubes without insulin (Turewicz et al. 2025)</td><td>0, 2.5, 15, 60 min</td><td>pooled log2 fold change vs 0 min</td></tr>
+</table>
+
+<p>What to look for:</p>
+<ul>
+<li><b>PXD000293, PXD043370:</b> enough time points for the data to pin down the length-scale.
+Moving the slider far from the fit lowers the profile by hundreds to thousands of log units.</li>
+<li><b>PXD054441:</b> an uneven design (minutes, then a day) is smoothed on a log time axis.</li>
+<li><b>PXD043599, PXD058852:</b> pooled fold changes have no replicates. The model shrinks large
+single-point swings strongly. On the no-insulin control, the fitted length-scale is far longer
+than the experiment, and the curves are flat. The smoother does not invent dynamics.</li>
+</ul>
+
+<p class="note">How each page was made, and the exact inputs, are in
+<a href="https://github.com/bibymaths/ptmcurve/blob/main/docs/gallery/README.md">docs/gallery/README.md</a>.
+Benchmark scores for the same datasets are in the
+<a href="https://docs.rs/ptmcurve/latest/ptmcurve/guide/validation/index.html">validation guide</a>.</p>
+
+<h2>Data and references</h2>
+<p>All datasets are public in PRIDE (Perez-Riverol et al. 2025) and were used as deposited. If you
+reuse them, cite the original studies.</p>
+<ul class="refs">
+<li>de Graaf, E. L., Giansanti, P., Altelaar, A. F. M. &amp; Heck, A. J. R. (2014). Single-step enrichment by Ti<sup>4+</sup>-IMAC and label-free quantitation enables in-depth monitoring of phosphorylation dynamics with high reproducibility and temporal resolution. <i>Mol. Cell. Proteomics</i> 13(9), 2426–2434. <a href="https://doi.org/10.1074/mcp.O113.036608">doi:10.1074/mcp.O113.036608</a></li>
+<li>Maher, S., Wynne, K. J., Zhernovkov, V. &amp; Halász, M. (2024). A temporal (phospho-)proteomic dataset of neurotrophic receptor tyrosine kinase signalling in neuroblastoma. <i>Sci. Data</i> 11, 1111. <a href="https://doi.org/10.1038/s41597-024-03965-y">doi:10.1038/s41597-024-03965-y</a></li>
+<li>Oliinyk, D. et al. (2024). µPhos: a scalable and sensitive platform for high-dimensional phosphoproteomics. <i>Mol. Syst. Biol.</i> 20(8), 972–995. <a href="https://doi.org/10.1038/s44320-024-00050-9">doi:10.1038/s44320-024-00050-9</a></li>
+<li>Turewicz, M. et al. (2025). Temporal phosphoproteomics reveals circuitry of phased propagation in insulin signaling. <i>Nat. Commun.</i> 16, 1570. <a href="https://doi.org/10.1038/s41467-025-56335-6">doi:10.1038/s41467-025-56335-6</a></li>
+<li>Perez-Riverol, Y. et al. (2025). The PRIDE database at 20 years: 2025 update. <i>Nucleic Acids Res.</i> 53(D1), D543–D553. <a href="https://doi.org/10.1093/nar/gkae1011">doi:10.1093/nar/gkae1011</a></li>
+</ul>
+</body>
+</html>
