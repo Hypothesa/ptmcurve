@@ -260,11 +260,11 @@ fn turewicz(
     Ok(())
 }
 
-/// (condition, time, replicate, tech_replicate) per sample; excluded samples
-/// are left out.
-fn design_keys(
-    path: &PathBuf,
-) -> Result<BTreeMap<String, (String, String, String, String)>, Box<dyn std::error::Error>> {
+/// (condition, time, replicate, tech_replicate) of one sample.
+type SampleKey = (String, String, String, String);
+
+/// [`SampleKey`] per sample; excluded samples are left out.
+fn design_keys(path: &PathBuf) -> Result<BTreeMap<String, SampleKey>, Box<dyn std::error::Error>> {
     let mut d = csv::Reader::from_path(path)?;
     let h = d.headers()?.clone();
     let ix = |n: &str| {

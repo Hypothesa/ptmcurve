@@ -93,7 +93,9 @@ mod tests {
     #[test]
     fn pchip_matches_scipy() {
         // scipy.interpolate.PchipInterpolator, SciPy 1.17.1.
-        let cases: [(&[f64], &[f64], &[(f64, f64)]); 3] = [
+        // (x, y, [(t, expected)])
+        type Case<'a> = (&'a [f64], &'a [f64], &'a [(f64, f64)]);
+        let cases: [Case; 3] = [
             (
                 &[0.0, 5.0, 10.0, 30.0],
                 &[0.0, 1.0, 3.0, 2.0],
