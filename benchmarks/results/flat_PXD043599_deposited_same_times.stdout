@@ -1,0 +1,82 @@
+{
+  "dataset": "PXD043599",
+  "hyper": {
+    "length_scale": 877.9944942208823,
+    "noise_var": 1.1350437464952503,
+    "signal_var": 0.8053797359409621
+  },
+  "hyper_fit": {
+    "converged": true,
+    "grad_norm": 1.2969283711069397e-9,
+    "hyper": {
+      "length_scale": 877.9944942208823,
+      "noise_var": 1.1350437464952503,
+      "signal_var": 0.8053797359409621
+    },
+    "initial": {
+      "length_scale": 30.0,
+      "noise_var": 0.00997792592182483,
+      "signal_var": 0.0997792592182483
+    },
+    "iterations": 218,
+    "line_searches": [
+      "more_thuente",
+      "backtracking"
+    ],
+    "log_objective": -83756.45890096329,
+    "n_series": 12843,
+    "prior": {
+      "log_length_scale": [
+        3.4011973816621555,
+        1.0
+      ],
+      "log_noise_var": null,
+      "log_signal_var": null
+    },
+    "replicate_levels": {
+      "bio": false,
+      "tech": false
+    },
+    "replicate_noise": {
+      "bio_var": 0.0,
+      "tech_var": 0.0
+    },
+    "starts": [
+      {
+        "converged": false,
+        "cost": 298588.37125436176,
+        "grad_norm": 1.9741598466979093,
+        "iterations": 15,
+        "length_scale": 5.313137467992558e-21,
+        "start_length_scale": 30.000000000000004
+      },
+      {
+        "converged": true,
+        "cost": 83756.45890096329,
+        "grad_norm": 1.2969283711069397e-9,
+        "iterations": 178,
+        "length_scale": 877.9944942208823,
+        "start_length_scale": 3.000000000000001
+      },
+      {
+        "converged": true,
+        "cost": 87912.49275838758,
+        "grad_norm": 9.662707197944754e-9,
+        "iterations": 25,
+        "length_scale": 0.7592422045569371,
+        "start_length_scale": 299.99999999999994
+      }
+    ],
+    "termination": "SolverConverged"
+  },
+  "n_series_smoothed": 12843,
+  "share_curve_band_excludes_0": 0.10379194892159153,
+  "share_raw_abs_log2fc_ge_1": 0.2283734329985206,
+  "share_velocity_band_excludes_0": 0.0,
+  "times": [
+    0.0,
+    2.5,
+    15.0,
+    60.0
+  ]
+}

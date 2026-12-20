@@ -60,6 +60,10 @@ enum Cmd {
         /// JSON log of the matching.
         #[arg(long)]
         log: PathBuf,
+        /// Also write the uncorrected log2 site values for exactly the same
+        /// sites, samples and missing values (a matched comparison).
+        #[arg(long)]
+        uncorrected_out: Option<PathBuf>,
     },
 }
 
@@ -84,6 +88,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             proteome_design,
             out,
             log,
+            uncorrected_out,
         } => protnorm(
             &sites,
             &site_design,
@@ -91,6 +96,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             &proteome_design,
             &out,
             &log,
+            uncorrected_out.as_ref(),
         ),
     }
 }
@@ -304,6 +310,7 @@ fn protnorm(
     proteome_design: &PathBuf,
     out: &PathBuf,
     log: &PathBuf,
+    uncorrected_out: Option<&PathBuf>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let ing = ptmcurve::ingest::read(sites)?;
     let sd = design_keys(site_design)?;
@@ -406,6 +413,21 @@ fn protnorm(
         "value",
         "sigma",
     ])?;
+    let mut wu = match uncorrected_out {
+        Some(p) => {
+            let mut w = csv::Writer::from_path(p)?;
+            w.write_record([
+                "site_id",
+                "condition",
+                "replicate",
+                "tech_replicate",
+                "time",
+                "value",
+            ])?;
+            Some(w)
+        }
+        None => None,
+    };
     let mut drop: BTreeMap<&str, std::collections::BTreeSet<&str>> = BTreeMap::new();
     let (mut n_values, mut n_missing_site, mut n_missing_protein) = (0usize, 0usize, 0usize);
     let mut kept = std::collections::BTreeSet::new();
@@ -430,6 +452,13 @@ fn protnorm(
         };
         kept.insert(&row.site_id);
         let prot = site_to_prot[&row.sample].and_then(|ps| groups[g].get(ps));
+        let uncorrected = match (row.value.is_finite(), prot) {
+            (true, Some(_)) => row.value.to_string(),
+            _ => "NA".to_string(),
+        };
+        if let Some(wu) = wu.as_mut() {
+            wu.write_record([row.site_id.as_str(), c, b, tr, t, &uncorrected])?;
+        }
         let (val, sig) = match (row.value.is_finite(), prot) {
             (false, _) => {
                 n_missing_site += 1;
@@ -445,6 +474,9 @@ fn protnorm(
         w.write_record([row.site_id.as_str(), c, b, tr, t, &val, &sig])?;
     }
     w.flush()?;
+    if let Some(mut wu) = wu {
+        wu.flush()?;
+    }
     let report = serde_json::json!({
         "sites_in": ing.n_sites,
         "sites_kept": kept.len(),

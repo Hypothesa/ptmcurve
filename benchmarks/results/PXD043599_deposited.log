@@ -1,0 +1,41 @@
+92372 observations (0 left out by --exclude-condition)
+times [0.0, 1.0, 2.5, 5.0, 15.0, 30.0, 60.0]; 13196 series; coverage assessable: false
+k=2 train=[0.0, 2.5] held=[1.0]: 12511 units, rmse gp 1.3804 lin 1.0598 pchip 1.0598, cov90 not assessable; fit 77 it, |g| 7.3e-7
+k=2 train=[0.0, 5.0] held=[1.0, 2.5]: 25119 units, rmse gp 1.3930 lin 1.1647 pchip 1.1647, cov90 not assessable; fit 54 it, |g| 2.7e-7
+k=2 train=[0.0, 15.0] held=[1.0, 2.5, 5.0]: 37645 units, rmse gp 1.4085 lin 1.2464 pchip 1.2464, cov90 not assessable; fit 51 it, |g| 7.2e-7
+k=2 train=[0.0, 30.0]: hyperparameter fit FAILED: hyperparameter optimisation failed: pooled hyperparameter fit did not converge from any of 3 starts (gradient-norm threshold 1e-4): start ℓ 15.0000 → ℓ 0.9553, 15 iterations, line searches ["more_thuente", "backtracking"], last termination SolverConverged, gradient norm 1.609e1; start ℓ 1.5000 → ℓ 460.5240, 14 iterations, line searches ["more_thuente", "backtracking"], last termination SolverConverged, gradient norm 1.601e1; start ℓ 150.0000 → ℓ 0.0000, 13 iterations, line searches ["more_thuente", "backtracking"], last termination SolverConverged, gradient norm 1.000e0; the starting values are not used
+k=2 train=[0.0, 60.0] held=[1.0, 2.5, 5.0, 15.0, 30.0]: 62390 units, rmse gp 1.3370 lin 1.2339 pchip 1.2339, cov90 not assessable; fit 74 it, |g| 4.3e-7
+k=3 train=[0.0, 1.0, 5.0] held=[2.5]: 12523 units, rmse gp 1.0764 lin 0.9779 pchip 1.0610, cov90 not assessable; fit 79 it, |g| 9.1e-8
+k=3 train=[0.0, 1.0, 15.0] held=[2.5, 5.0]: 25097 units, rmse gp 1.4248 lin 1.0116 pchip 1.0759, cov90 not assessable; fit 65 it, |g| 5.0e-7
+k=3 train=[0.0, 1.0, 30.0] held=[2.5, 5.0, 15.0]: 37505 units, rmse gp 1.1021 lin 1.0473 pchip 1.1072, cov90 not assessable; fit 164 it, |g| 5.5e-9
+k=3 train=[0.0, 1.0, 60.0]: hyperparameter fit FAILED: hyperparameter optimisation failed: pooled hyperparameter fit did not converge from any of 3 starts (gradient-norm threshold 1e-4): start ℓ 30.0000 → ℓ 11.2394, 8 iterations, line searches ["more_thuente", "backtracking"], last termination SolverConverged, gradient norm 1.441e0; start ℓ 3.0000 → ℓ 49.8766, 167 iterations, line searches ["more_thuente", "backtracking"], last termination SolverConverged, gradient norm 8.120e-3; start ℓ 300.0000 → ℓ 0.0001, 14 iterations, line searches ["more_thuente", "backtracking"], last termination SolverConverged, gradient norm 1.484e0; the starting values are not used
+k=3 train=[0.0, 2.5, 5.0] held=[1.0]: 12631 units, rmse gp 1.2330 lin 1.1751 pchip 1.1466, cov90 not assessable; fit 95 it, |g| 9.0e-7
+k=3 train=[0.0, 2.5, 15.0] held=[1.0, 5.0]: 25239 units, rmse gp 1.4513 lin 1.1467 pchip 1.1745, cov90 not assessable; fit 60 it, |g| 8.3e-7
+k=3 train=[0.0, 2.5, 30.0] held=[1.0, 5.0, 15.0]: 37609 units, rmse gp 1.3815 lin 1.1184 pchip 1.1580, cov90 not assessable; fit 49 it, |g| 4.3e-7
+k=3 train=[0.0, 2.5, 60.0] held=[1.0, 5.0, 15.0, 30.0]: 50058 units, rmse gp 1.1549 lin 1.1347 pchip 1.1788, cov90 not assessable; fit 191 it, |g| 1.3e-7
+k=3 train=[0.0, 5.0, 15.0] held=[1.0, 2.5]: 25182 units, rmse gp 1.3956 lin 1.2003 pchip 1.1623, cov90 not assessable; fit 67 it, |g| 4.9e-7
+k=3 train=[0.0, 5.0, 30.0] held=[1.0, 2.5, 15.0]: 37697 units, rmse gp 1.4078 lin 1.1330 pchip 1.1338, cov90 not assessable; fit 49 it, |g| 3.0e-7
+k=3 train=[0.0, 5.0, 60.0] held=[1.0, 2.5, 15.0, 30.0]: 50167 units, rmse gp 1.4037 lin 1.1125 pchip 1.1377, cov90 not assessable; fit 231 it, |g| 4.3e-7
+k=3 train=[0.0, 15.0, 30.0] held=[1.0, 2.5, 5.0]: 37821 units, rmse gp 1.3416 lin 1.3096 pchip 1.2781, cov90 not assessable; fit 116 it, |g| 4.0e-7
+k=3 train=[0.0, 15.0, 60.0] held=[1.0, 2.5, 5.0, 30.0]: 50234 units, rmse gp 1.1669 lin 1.2432 pchip 1.2429, cov90 not assessable; fit 74 it, |g| 8.4e-8
+k=3 train=[0.0, 30.0, 60.0] held=[1.0, 2.5, 5.0, 15.0]: 50216 units, rmse gp 1.3198 lin 1.2892 pchip 1.2764, cov90 not assessable; fit 108 it, |g| 6.9e-7
+k=4 train=[0.0, 1.0, 2.5, 15.0] held=[5.0]: 12615 units, rmse gp 1.2751 lin 1.0129 pchip 1.1163, cov90 not assessable; fit 59 it, |g| 9.1e-7
+k=4 train=[0.0, 1.0, 2.5, 30.0]: hyperparameter fit FAILED: hyperparameter optimisation failed: pooled hyperparameter fit did not converge from any of 3 starts (gradient-norm threshold 1e-4): start ℓ 15.0000 → ℓ 0.0000, 16 iterations, line searches ["more_thuente", "backtracking"], last termination SolverConverged, gradient norm 1.329e0; start ℓ 1.5000 → ℓ 0.4845, 19 iterations, line searches ["more_thuente", "backtracking"], last termination SolverConverged, gradient norm 9.552e-2; start ℓ 150.0000 → ℓ 0.2335, 13 iterations, line searches ["more_thuente", "backtracking"], last termination SolverConverged, gradient norm 9.919e-3; the starting values are not used
+k=4 train=[0.0, 1.0, 2.5, 60.0] held=[5.0, 15.0, 30.0]: 37493 units, rmse gp 1.0265 lin 1.0976 pchip 1.1716, cov90 not assessable; fit 74 it, |g| 6.1e-7
+k=4 train=[0.0, 1.0, 5.0, 15.0] held=[2.5]: 12551 units, rmse gp 1.4459 lin 0.9917 pchip 1.0001, cov90 not assessable; fit 66 it, |g| 6.2e-7
+k=4 train=[0.0, 1.0, 5.0, 30.0] held=[2.5, 15.0]: 25069 units, rmse gp 1.4335 lin 0.9814 pchip 1.0153, cov90 not assessable; fit 185 it, |g| 8.7e-7
+k=4 train=[0.0, 1.0, 5.0, 60.0] held=[2.5, 15.0, 30.0]: 37541 units, rmse gp 1.4250 lin 0.9982 pchip 1.0519, cov90 not assessable; fit 75 it, |g| 1.1e-9
+k=4 train=[0.0, 1.0, 15.0, 30.0] held=[2.5, 5.0]: 25217 units, rmse gp 1.0106 lin 1.0294 pchip 1.0443, cov90 not assessable; fit 185 it, |g| 7.8e-8
+k=4 train=[0.0, 1.0, 15.0, 60.0] held=[2.5, 5.0, 30.0]: 37657 units, rmse gp 1.0374 lin 1.0525 pchip 1.0940, cov90 not assessable; fit 65 it, |g| 2.6e-8
+k=4 train=[0.0, 1.0, 30.0, 60.0] held=[2.5, 5.0, 15.0]: 37685 units, rmse gp 1.4505 lin 1.0630 pchip 1.0812, cov90 not assessable; fit 77 it, |g| 3.1e-7
+k=4 train=[0.0, 2.5, 5.0, 15.0] held=[1.0]: 12650 units, rmse gp 1.2531 lin 1.1986 pchip 1.1515, cov90 not assessable; fit 70 it, |g| 9.2e-7
+k=4 train=[0.0, 2.5, 5.0, 30.0] held=[1.0, 15.0]: 25164 units, rmse gp 1.3358 lin 1.0896 pchip 1.0979, cov90 not assessable; fit 70 it, |g| 3.3e-7
+k=4 train=[0.0, 2.5, 5.0, 60.0] held=[1.0, 15.0, 30.0]: 37643 units, rmse gp 1.3628 lin 1.0742 pchip 1.1174, cov90 not assessable; fit 76 it, |g| 9.2e-8
+k=4 train=[0.0, 2.5, 15.0, 30.0] held=[1.0, 5.0]: 25307 units, rmse gp 1.4783 lin 1.1583 pchip 1.1467, cov90 not assessable; fit 67 it, |g| 8.0e-7
+k=4 train=[0.0, 2.5, 15.0, 60.0] held=[1.0, 5.0, 30.0]: 37770 units, rmse gp 1.0735 lin 1.1346 pchip 1.1612, cov90 not assessable; fit 218 it, |g| 1.3e-9
+k=4 train=[0.0, 2.5, 30.0, 60.0] held=[1.0, 5.0, 15.0]: 37758 units, rmse gp 1.4307 lin 1.1432 pchip 1.1390, cov90 not assessable; fit 210 it, |g| 4.4e-7
+k=4 train=[0.0, 5.0, 15.0, 30.0] held=[1.0, 2.5]: 25211 units, rmse gp 1.0513 lin 1.2182 pchip 1.1720, cov90 not assessable; fit 107 it, |g| 2.9e-8
+k=4 train=[0.0, 5.0, 15.0, 60.0] held=[1.0, 2.5, 30.0]: 37684 units, rmse gp 1.0516 lin 1.1714 pchip 1.1708, cov90 not assessable; fit 106 it, |g| 1.7e-7
+k=4 train=[0.0, 5.0, 30.0, 60.0] held=[1.0, 2.5, 15.0]: 37780 units, rmse gp 1.4316 lin 1.1443 pchip 1.1231, cov90 not assessable; fit 60 it, |g| 5.3e-7
+k=4 train=[0.0, 15.0, 30.0, 60.0] held=[1.0, 2.5, 5.0]: 37855 units, rmse gp 1.1190 lin 1.3226 pchip 1.2835, cov90 not assessable; fit 77 it, |g| 2.3e-7
+exit 0 after 86 s

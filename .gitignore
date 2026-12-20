@@ -232,3 +232,6 @@ sessions*/
 
 # Benchmark design tables are inputs that belong in the repo.
 !benchmarks/designs/*.csv
+
+# Benchmark run logs are results.
+!benchmarks/results/*.log

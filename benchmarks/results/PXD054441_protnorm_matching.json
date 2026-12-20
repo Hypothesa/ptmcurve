@@ -1,0 +1,15 @@
+{
+  "pooled_protein_sd": 0.1960968279687336,
+  "protein_groups": 6152,
+  "protein_groups_with_pooled_sd": 844,
+  "site_samples_without_proteome_partner": 1,
+  "sites_dropped": {
+    "protein not in the proteome table": 7784
+  },
+  "sites_in": 25098,
+  "sites_kept": 17314,
+  "tech_pairs_used": 357627,
+  "values_missing_protein": 206890,
+  "values_missing_site": 2764836,
+  "values_written": 3739824
+}

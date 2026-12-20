@@ -1,0 +1,271 @@
+{
+  "coverage_assessable": true,
+  "dataset": "PXD054441_protnorm",
+  "input": {},
+  "n_series": 155826,
+  "options": {
+    "anchor": null,
+    "center_samples": false,
+    "eb_series": null,
+    "exclude_condition": [],
+    "k": [
+      2,
+      3
+    ],
+    "max_iters": 200,
+    "mean_model": "constant",
+    "seed": 1,
+    "warp": {
+      "kind": "log",
+      "offset": 10.0
+    }
+  },
+  "per_k": [
+    {
+      "k": 2,
+      "n_subsets": 3,
+      "n_subsets_fit_failed": 0,
+      "pooled": {
+        "coverage50": 0.6016368316029961,
+        "coverage90": 0.9032281810557643,
+        "n_series_scored": 115878,
+        "n_units": 380369,
+        "rmse_gp": 0.8259095594910077,
+        "rmse_linear": 0.9027021994438659,
+        "rmse_pchip": 0.9027021994438659
+      },
+      "subsets": [
+        {
+          "fit_status": {
+            "converged": true,
+            "eb_series": 41651,
+            "grad_norm": 3.491306703255836e-7,
+            "iterations": 133,
+            "line_searches": [
+              "more_thuente"
+            ],
+            "termination": "SolverConverged"
+          },
+          "held_out_times": [
+            10.0
+          ],
+          "hyper": {
+            "length_scale": 0.8523529787948612,
+            "noise_var": 0.2387582165669852,
+            "signal_var": 0.23011730123166232
+          },
+          "replicate_levels": {
+            "bio": true,
+            "tech": false
+          },
+          "replicate_noise": {
+            "bio_var": 0.25984446359832225,
+            "tech_var": 0.0
+          },
+          "score": {
+            "coverage50": 0.6218872938270067,
+            "coverage90": 0.9151018798202182,
+            "n_series_scored": 38196,
+            "n_units": 96339,
+            "rmse_gp": 0.7913142725393645,
+            "rmse_linear": 0.8404937054574761,
+            "rmse_pchip": 0.8404937054574761
+          },
+          "train_times": [
+            0.0,
+            45.0
+          ]
+        },
+        {
+          "fit_status": {
+            "converged": true,
+            "eb_series": 40618,
+            "grad_norm": 9.06148881425334e-8,
+            "iterations": 145,
+            "line_searches": [
+              "more_thuente"
+            ],
+            "termination": "SolverConverged"
+          },
+          "held_out_times": [
+            10.0,
+            45.0
+          ],
+          "hyper": {
+            "length_scale": 2.488396542764045,
+            "noise_var": 0.24409982840754108,
+            "signal_var": 0.22654219708402062
+          },
+          "replicate_levels": {
+            "bio": true,
+            "tech": false
+          },
+          "replicate_noise": {
+            "bio_var": 0.2966852650095429,
+            "tech_var": 0.0
+          },
+          "score": {
+            "coverage50": 0.5918971383470034,
+            "coverage90": 0.8973623302793391,
+            "n_series_scored": 39090,
+            "n_units": 187514,
+            "rmse_gp": 0.8531838806601649,
+            "rmse_linear": 0.9526007633004168,
+            "rmse_pchip": 0.9526007633004168
+          },
+          "train_times": [
+            0.0,
+            1440.0
+          ]
+        },
+        {
+          "fit_status": {
+            "converged": true,
+            "eb_series": 42482,
+            "grad_norm": 1.2359051138276983e-7,
+            "iterations": 155,
+            "line_searches": [
+              "more_thuente"
+            ],
+            "termination": "SolverConverged"
+          },
+          "held_out_times": [
+            45.0
+          ],
+          "hyper": {
+            "length_scale": 2.1418855692629446,
+            "noise_var": 0.23608076800442207,
+            "signal_var": 0.14570722572447578
+          },
+          "replicate_levels": {
+            "bio": true,
+            "tech": false
+          },
+          "replicate_noise": {
+            "bio_var": 0.2954478588866155,
+            "tech_var": 0.0
+          },
+          "score": {
+            "coverage50": 0.6003460566123752,
+            "coverage90": 0.9027725972895686,
+            "n_series_scored": 38592,
+            "n_units": 96516,
+            "rmse_gp": 0.8056043090466907,
+            "rmse_linear": 0.8621211476450558,
+            "rmse_pchip": 0.8621211476450558
+          },
+          "train_times": [
+            10.0,
+            1440.0
+          ]
+        }
+      ]
+    },
+    {
+      "k": 3,
+      "n_subsets": 2,
+      "n_subsets_fit_failed": 0,
+      "pooled": {
+        "coverage50": 0.6482973876215614,
+        "coverage90": 0.926882508204454,
+        "n_series_scored": 80834,
+        "n_units": 199282,
+        "rmse_gp": 0.7920211717887021,
+        "rmse_linear": 0.8605390530761157,
+        "rmse_pchip": 0.8571912954735853
+      },
+      "subsets": [
+        {
+          "fit_status": {
+            "converged": true,
+            "eb_series": 51177,
+            "grad_norm": 1.7210888094677194e-9,
+            "iterations": 70,
+            "line_searches": [
+              "more_thuente"
+            ],
+            "termination": "SolverConverged"
+          },
+          "held_out_times": [
+            45.0
+          ],
+          "hyper": {
+            "length_scale": 0.5462908962637644,
+            "noise_var": 0.23972416375479041,
+            "signal_var": 0.15844167424509678
+          },
+          "replicate_levels": {
+            "bio": true,
+            "tech": false
+          },
+          "replicate_noise": {
+            "bio_var": 0.2883483827703521,
+            "tech_var": 0.0
+          },
+          "score": {
+            "coverage50": 0.6380526976160602,
+            "coverage90": 0.9206223337515684,
+            "n_series_scored": 40535,
+            "n_units": 99625,
+            "rmse_gp": 0.8081175140933617,
+            "rmse_linear": 0.8729989680376228,
+            "rmse_pchip": 0.876425162273308
+          },
+          "train_times": [
+            0.0,
+            10.0,
+            1440.0
+          ]
+        },
+        {
+          "fit_status": {
+            "converged": true,
+            "eb_series": 50788,
+            "grad_norm": 1.0523343823056523e-7,
+            "iterations": 78,
+            "line_searches": [
+              "more_thuente"
+            ],
+            "termination": "SolverConverged"
+          },
+          "held_out_times": [
+            10.0
+          ],
+          "hyper": {
+            "length_scale": 0.328644483523685,
+            "noise_var": 0.23698598482715136,
+            "signal_var": 0.17681619673495153
+          },
+          "replicate_levels": {
+            "bio": true,
+            "tech": false
+          },
+          "replicate_noise": {
+            "bio_var": 0.2793692763475534,
+            "tech_var": 0.0
+          },
+          "score": {
+            "coverage50": 0.6585387880429875,
+            "coverage90": 0.933140672506698,
+            "n_series_scored": 40299,
+            "n_units": 99657,
+            "rmse_gp": 0.7755961751760857,
+            "rmse_linear": 0.8479001481593301,
+            "rmse_pchip": 0.837522224097632
+          },
+          "train_times": [
+            0.0,
+            45.0,
+            1440.0
+          ]
+        }
+      ]
+    }
+  ],
+  "times": [
+    0.0,
+    10.0,
+    45.0,
+    1440.0
+  ]
+}

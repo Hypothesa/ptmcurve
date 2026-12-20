@@ -1,0 +1,41 @@
+92372 observations (0 left out by --exclude-condition)
+times [0.0, 1.0, 2.5, 5.0, 15.0, 30.0, 60.0]; 13196 series; coverage assessable: false
+k=2 train=[0.0, 2.5] held=[1.0]: 11917 units, rmse gp 0.5462 lin 0.4796 pchip 0.4796, cov90 not assessable; fit 61 it, |g| 1.9e-7
+k=2 train=[0.0, 5.0] held=[1.0, 2.5]: 23899 units, rmse gp 0.5350 lin 0.4617 pchip 0.4617, cov90 not assessable; fit 237 it, |g| 6.4e-5
+k=2 train=[0.0, 15.0] held=[1.0, 2.5, 5.0]: 35789 units, rmse gp 0.5625 lin 0.5063 pchip 0.5063, cov90 not assessable; fit 239 it, |g| 5.7e-5
+k=2 train=[0.0, 30.0] held=[1.0, 2.5, 5.0, 15.0]: 47509 units, rmse gp 0.5668 lin 0.5288 pchip 0.5288, cov90 not assessable; fit 61 it, |g| 3.4e-7
+k=2 train=[0.0, 60.0] held=[1.0, 2.5, 5.0, 15.0, 30.0]: 58927 units, rmse gp 0.5678 lin 0.5389 pchip 0.5389, cov90 not assessable; fit 62 it, |g| 3.3e-7
+k=3 train=[0.0, 1.0, 5.0] held=[2.5]: 11931 units, rmse gp 0.4224 lin 0.4661 pchip 0.5167, cov90 not assessable; fit 336 it, |g| 4.5e-7
+k=3 train=[0.0, 1.0, 15.0] held=[2.5, 5.0]: 23858 units, rmse gp 0.4683 lin 0.4579 pchip 0.4934, cov90 not assessable; fit 262 it, |g| 2.8e-7
+k=3 train=[0.0, 1.0, 30.0] held=[2.5, 5.0, 15.0]: 35635 units, rmse gp 0.5010 lin 0.4747 pchip 0.5058, cov90 not assessable; fit 195 it, |g| 6.8e-8
+k=3 train=[0.0, 1.0, 60.0] held=[2.5, 5.0, 15.0, 30.0]: 47147 units, rmse gp 0.5264 lin 0.4835 pchip 0.5236, cov90 not assessable; fit 139 it, |g| 2.4e-8
+k=3 train=[0.0, 2.5, 5.0] held=[1.0]: 12032 units, rmse gp 0.5036 lin 0.4828 pchip 0.4931, cov90 not assessable; fit 148 it, |g| 3.1e-7
+k=3 train=[0.0, 2.5, 15.0] held=[1.0, 5.0]: 23986 units, rmse gp 0.5021 lin 0.4810 pchip 0.5016, cov90 not assessable; fit 304 it, |g| 1.2e-7
+k=3 train=[0.0, 2.5, 30.0] held=[1.0, 5.0, 15.0]: 35783 units, rmse gp 0.5244 lin 0.5040 pchip 0.5293, cov90 not assessable; fit 304 it, |g| 3.1e-8
+k=3 train=[0.0, 2.5, 60.0] held=[1.0, 5.0, 15.0, 30.0]: 47367 units, rmse gp 0.5339 lin 0.5098 pchip 0.5371, cov90 not assessable; fit 195 it, |g| 2.5e-7
+k=3 train=[0.0, 5.0, 15.0] held=[1.0, 2.5]: 24039 units, rmse gp 0.4465 lin 0.4656 pchip 0.4650, cov90 not assessable; fit 173 it, |g| 1.8e-8
+k=3 train=[0.0, 5.0, 30.0] held=[1.0, 2.5, 15.0]: 35898 units, rmse gp 0.4753 lin 0.4630 pchip 0.4764, cov90 not assessable; fit 285 it, |g| 9.6e-8
+k=3 train=[0.0, 5.0, 60.0] held=[1.0, 2.5, 15.0, 30.0]: 47590 units, rmse gp 0.4954 lin 0.4599 pchip 0.4879, cov90 not assessable; fit 284 it, |g| 6.6e-8
+k=3 train=[0.0, 15.0, 30.0] held=[1.0, 2.5, 5.0]: 36103 units, rmse gp 0.5184 lin 0.5090 pchip 0.4981, cov90 not assessable; fit 151 it, |g| 6.0e-7
+k=3 train=[0.0, 15.0, 60.0] held=[1.0, 2.5, 5.0, 30.0]: 47758 units, rmse gp 0.4929 lin 0.4998 pchip 0.5067, cov90 not assessable; fit 364 it, |g| 1.3e-7
+k=3 train=[0.0, 30.0, 60.0] held=[1.0, 2.5, 5.0, 15.0]: 48001 units, rmse gp 0.5405 lin 0.5326 pchip 0.5260, cov90 not assessable; fit 152 it, |g| 9.1e-7
+k=4 train=[0.0, 1.0, 2.5, 15.0] held=[5.0]: 11956 units, rmse gp 0.4599 lin 0.4785 pchip 0.5386, cov90 not assessable; fit 74 it, |g| 1.6e-7
+k=4 train=[0.0, 1.0, 2.5, 30.0] held=[5.0, 15.0]: 23768 units, rmse gp 0.4951 lin 0.5147 pchip 0.5657, cov90 not assessable; fit 81 it, |g| 3.1e-9
+k=4 train=[0.0, 1.0, 2.5, 60.0] held=[5.0, 15.0, 30.0]: 35366 units, rmse gp 0.4922 lin 0.5190 pchip 0.5662, cov90 not assessable; fit 56 it, |g| 1.1e-7
+k=4 train=[0.0, 1.0, 5.0, 15.0] held=[2.5]: 12003 units, rmse gp 0.4165 lin 0.4684 pchip 0.4880, cov90 not assessable; fit 221 it, |g| 2.4e-9
+k=4 train=[0.0, 1.0, 5.0, 30.0] held=[2.5, 15.0]: 23869 units, rmse gp 0.4484 lin 0.4631 pchip 0.4938, cov90 not assessable; fit 199 it, |g| 6.2e-8
+k=4 train=[0.0, 1.0, 5.0, 60.0] held=[2.5, 15.0, 30.0]: 35565 units, rmse gp 0.4488 lin 0.4589 pchip 0.5002, cov90 not assessable; fit 125 it, |g| 3.1e-7
+k=4 train=[0.0, 1.0, 15.0, 30.0] held=[2.5, 5.0]: 24074 units, rmse gp 0.4382 lin 0.4599 pchip 0.4778, cov90 not assessable; fit 190 it, |g| 5.8e-8
+k=4 train=[0.0, 1.0, 15.0, 60.0] held=[2.5, 5.0, 30.0]: 35761 units, rmse gp 0.4515 lin 0.4639 pchip 0.4954, cov90 not assessable; fit 171 it, |g| 1.2e-7
+k=4 train=[0.0, 1.0, 30.0, 60.0] held=[2.5, 5.0, 15.0]: 36005 units, rmse gp 0.4681 lin 0.4778 pchip 0.4910, cov90 not assessable; fit 149 it, |g| 6.9e-8
+k=4 train=[0.0, 2.5, 5.0, 15.0] held=[1.0]: 12047 units, rmse gp 0.4320 lin 0.4829 pchip 0.4928, cov90 not assessable; fit 87 it, |g| 4.3e-8
+k=4 train=[0.0, 2.5, 5.0, 30.0] held=[1.0, 15.0]: 23915 units, rmse gp 0.4721 lin 0.4714 pchip 0.4961, cov90 not assessable; fit 115 it, |g| 3.3e-7
+k=4 train=[0.0, 2.5, 5.0, 60.0] held=[1.0, 15.0, 30.0]: 35605 units, rmse gp 0.4747 lin 0.4641 pchip 0.5042, cov90 not assessable; fit 112 it, |g| 1.6e-7
+k=4 train=[0.0, 2.5, 15.0, 30.0] held=[1.0, 5.0]: 24108 units, rmse gp 0.4653 lin 0.4823 pchip 0.4909, cov90 not assessable; fit 289 it, |g| 7.8e-8
+k=4 train=[0.0, 2.5, 15.0, 60.0] held=[1.0, 5.0, 30.0]: 35827 units, rmse gp 0.4782 lin 0.4790 pchip 0.5058, cov90 not assessable; fit 246 it, |g| 1.2e-7
+k=4 train=[0.0, 2.5, 30.0, 60.0] held=[1.0, 5.0, 15.0]: 36056 units, rmse gp 0.4976 lin 0.5075 pchip 0.5145, cov90 not assessable; fit 225 it, |g| 2.9e-7
+k=4 train=[0.0, 5.0, 15.0, 30.0] held=[1.0, 2.5]: 24066 units, rmse gp 0.4368 lin 0.4660 pchip 0.4651, cov90 not assessable; fit 103 it, |g| 2.1e-8
+k=4 train=[0.0, 5.0, 15.0, 60.0] held=[1.0, 2.5, 30.0]: 35823 units, rmse gp 0.4425 lin 0.4681 pchip 0.4889, cov90 not assessable; fit 79 it, |g| 1.0e-8
+k=4 train=[0.0, 5.0, 30.0, 60.0] held=[1.0, 2.5, 15.0]: 36053 units, rmse gp 0.4577 lin 0.4639 pchip 0.4675, cov90 not assessable; fit 278 it, |g| 4.5e-7
+k=4 train=[0.0, 15.0, 30.0, 60.0] held=[1.0, 2.5, 5.0]: 36136 units, rmse gp 0.4710 lin 0.5093 pchip 0.4980, cov90 not assessable; fit 73 it, |g| 7.7e-8
+exit 0 after 100 s

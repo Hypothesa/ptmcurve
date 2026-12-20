@@ -1,0 +1,41 @@
+1899138 observations (0 left out by --exclude-condition)
+times [0.0, 5.0, 10.0, 20.0, 30.0, 60.0]; 18619 series; coverage assessable: true
+k=2 train=[0.0, 10.0] held=[5.0]: 32990 units, rmse gp 0.8312 lin 0.8545 pchip 0.8545, cov90 0.937; fit 166 it, |g| 2.8e-7
+k=2 train=[0.0, 20.0] held=[5.0, 10.0]: 64561 units, rmse gp 0.9113 lin 0.9478 pchip 0.9478, cov90 0.933; fit 192 it, |g| 1.9e-8
+k=2 train=[0.0, 30.0] held=[5.0, 10.0, 20.0]: 96543 units, rmse gp 0.9589 lin 0.9917 pchip 0.9917, cov90 0.926; fit 199 it, |g| 2.5e-7
+k=2 train=[0.0, 60.0] held=[5.0, 10.0, 20.0, 30.0]: 124674 units, rmse gp 1.0074 lin 1.0546 pchip 1.0546, cov90 0.910; fit 213 it, |g| 7.0e-8
+k=2 train=[5.0, 20.0] held=[10.0]: 32518 units, rmse gp 0.7973 lin 0.8043 pchip 0.8043, cov90 0.951; fit 201 it, |g| 4.1e-7
+k=2 train=[5.0, 30.0] held=[10.0, 20.0]: 64801 units, rmse gp 0.8855 lin 0.8801 pchip 0.8801, cov90 0.944; fit 183 it, |g| 3.4e-6
+k=2 train=[5.0, 60.0] held=[10.0, 20.0, 30.0]: 94027 units, rmse gp 0.9813 lin 0.9936 pchip 0.9936, cov90 0.902; fit 221 it, |g| 1.5e-7
+k=2 train=[10.0, 30.0] held=[20.0]: 31694 units, rmse gp 0.9022 lin 0.8997 pchip 0.8997, cov90 0.940; fit 249 it, |g| 1.2e-7
+k=2 train=[10.0, 60.0] held=[20.0, 30.0]: 61316 units, rmse gp 1.0294 lin 1.0504 pchip 1.0504, cov90 0.887; fit 175 it, |g| 1.4e-7
+k=2 train=[20.0, 60.0] held=[30.0]: 30487 units, rmse gp 1.0714 lin 1.1004 pchip 1.1004, cov90 0.879; fit 196 it, |g| 1.4e-7
+k=3 train=[0.0, 5.0, 20.0] held=[10.0]: 32835 units, rmse gp 0.8036 lin 0.8098 pchip 0.8585, cov90 0.964; fit 186 it, |g| 5.8e-7
+k=3 train=[0.0, 5.0, 30.0] held=[10.0, 20.0]: 65454 units, rmse gp 0.9018 lin 0.8877 pchip 0.9361, cov90 0.949; fit 138 it, |g| 8.7e-7
+k=3 train=[0.0, 5.0, 60.0] held=[10.0, 20.0, 30.0]: 95051 units, rmse gp 0.9637 lin 0.9999 pchip 1.0707, cov90 0.939; fit 137 it, |g| 9.3e-7
+k=3 train=[0.0, 10.0, 20.0] held=[5.0]: 33678 units, rmse gp 0.8307 lin 0.8661 pchip 0.8603, cov90 0.927; fit 120 it, |g| 5.6e-7
+k=3 train=[0.0, 10.0, 30.0] held=[5.0, 20.0]: 66157 units, rmse gp 0.8843 lin 0.8886 pchip 0.9112, cov90 0.947; fit 146 it, |g| 3.1e-7
+k=3 train=[0.0, 10.0, 60.0] held=[5.0, 20.0, 30.0]: 96494 units, rmse gp 0.9495 lin 0.9951 pchip 1.0474, cov90 0.931; fit 139 it, |g| 9.4e-7
+k=3 train=[0.0, 20.0, 30.0] held=[5.0, 10.0]: 66336 units, rmse gp 0.9089 lin 0.9585 pchip 0.9686, cov90 0.930; fit 121 it, |g| 3.8e-7
+k=3 train=[0.0, 20.0, 60.0] held=[5.0, 10.0, 30.0]: 97080 units, rmse gp 0.9517 lin 1.0072 pchip 1.0208, cov90 0.936; fit 99 it, |g| 2.1e-7
+k=3 train=[0.0, 30.0, 60.0] held=[5.0, 10.0, 20.0]: 98121 units, rmse gp 0.9420 lin 0.9980 pchip 1.0032, cov90 0.918; fit 134 it, |g| 6.7e-7
+k=3 train=[5.0, 10.0, 30.0] held=[20.0]: 32456 units, rmse gp 0.9053 lin 0.9080 pchip 0.9742, cov90 0.928; fit 139 it, |g| 3.0e-6
+k=3 train=[5.0, 10.0, 60.0] held=[20.0, 30.0]: 62799 units, rmse gp 1.0278 lin 1.0573 pchip 1.1322, cov90 0.899; fit 129 it, |g| 4.1e-7
+k=3 train=[5.0, 20.0, 30.0] held=[10.0]: 33370 units, rmse gp 0.8095 lin 0.8136 pchip 0.8456, cov90 0.951; fit 117 it, |g| 6.2e-7
+k=3 train=[5.0, 20.0, 60.0] held=[10.0, 30.0]: 64283 units, rmse gp 0.9528 lin 0.9678 pchip 0.9991, cov90 0.922; fit 127 it, |g| 4.7e-7
+k=3 train=[5.0, 30.0, 60.0] held=[10.0, 20.0]: 65801 units, rmse gp 0.8827 lin 0.8875 pchip 0.9050, cov90 0.935; fit 187 it, |g| 3.2e-7
+k=3 train=[10.0, 20.0, 60.0] held=[30.0]: 30986 units, rmse gp 1.0765 lin 1.1097 pchip 1.1589, cov90 0.880; fit 144 it, |g| 7.4e-7
+k=3 train=[10.0, 30.0, 60.0] held=[20.0]: 32121 units, rmse gp 0.8911 lin 0.9075 pchip 0.9254, cov90 0.947; fit 129 it, |g| 9.2e-7
+k=4 train=[0.0, 5.0, 10.0, 30.0] held=[20.0]: 32620 units, rmse gp 0.9136 lin 0.9112 pchip 0.9796, cov90 0.942; fit 159 it, |g| 3.9e-7
+k=4 train=[0.0, 5.0, 10.0, 60.0] held=[20.0, 30.0]: 63148 units, rmse gp 1.0101 lin 1.0602 pchip 1.1392, cov90 0.923; fit 126 it, |g| 1.1e-6
+k=4 train=[0.0, 5.0, 20.0, 30.0] held=[10.0]: 33763 units, rmse gp 0.8148 lin 0.8220 pchip 0.8415, cov90 0.958; fit 103 it, |g| 6.2e-7
+k=4 train=[0.0, 5.0, 20.0, 60.0] held=[10.0, 30.0]: 64746 units, rmse gp 0.9455 lin 0.9716 pchip 1.0101, cov90 0.931; fit 133 it, |g| 6.7e-7
+k=4 train=[0.0, 5.0, 30.0, 60.0] held=[10.0, 20.0]: 66633 units, rmse gp 0.8849 lin 0.8961 pchip 0.9156, cov90 0.952; fit 137 it, |g| 2.8e-7
+k=4 train=[0.0, 10.0, 20.0, 30.0] held=[5.0]: 33878 units, rmse gp 0.8291 lin 0.8688 pchip 0.8627, cov90 0.932; fit 146 it, |g| 2.5e-6
+k=4 train=[0.0, 10.0, 20.0, 60.0] held=[5.0, 30.0]: 64979 units, rmse gp 0.9456 lin 0.9915 pchip 1.0181, cov90 0.915; fit 129 it, |g| 6.9e-7
+k=4 train=[0.0, 10.0, 30.0, 60.0] held=[5.0, 20.0]: 66901 units, rmse gp 0.8653 lin 0.8943 pchip 0.8956, cov90 0.944; fit 150 it, |g| 1.5e-7
+k=4 train=[0.0, 20.0, 30.0, 60.0] held=[5.0, 10.0]: 66614 units, rmse gp 0.9009 lin 0.9598 pchip 0.9712, cov90 0.922; fit 116 it, |g| 5.2e-8
+k=4 train=[5.0, 10.0, 20.0, 60.0] held=[30.0]: 31133 units, rmse gp 1.0745 lin 1.1116 pchip 1.1654, cov90 0.879; fit 151 it, |g| 5.7e-7
+k=4 train=[5.0, 10.0, 30.0, 60.0] held=[20.0]: 33028 units, rmse gp 0.9054 lin 0.9176 pchip 0.9330, cov90 0.925; fit 175 it, |g| 4.4e-7
+k=4 train=[5.0, 20.0, 30.0, 60.0] held=[10.0]: 33504 units, rmse gp 0.8172 lin 0.8150 pchip 0.8480, cov90 0.948; fit 146 it, |g| 4.3e-7
+exit 0 after 1927 s

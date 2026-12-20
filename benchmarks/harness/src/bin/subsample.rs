@@ -349,13 +349,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     x.add(&y);
                     Ok(x)
                 })?;
+            let cov90 = if coverage {
+                format!("{:.3}", score.in90 as f64 / score.n_units as f64)
+            } else {
+                "not assessable".into()
+            };
             eprintln!(
-                "k={k} train={train:?} held={held:?}: {} units, rmse gp {:.4} lin {:.4} pchip {:.4}, cov90 {:.3}",
+                "k={k} train={train:?} held={held:?}: {} units, rmse gp {:.4} lin {:.4} pchip {:.4}, cov90 {cov90}; fit {} it, |g| {:.1e}",
                 score.n_units,
                 (score.sq_gp / score.n_units as f64).sqrt(),
                 (score.sq_linear / score.n_units as f64).sqrt(),
                 (score.sq_pchip / score.n_units as f64).sqrt(),
-                score.in90 as f64 / score.n_units as f64
+                fit.iterations,
+                fit.grad_norm
             );
             total.add(&score);
             subsets.push(serde_json::json!({

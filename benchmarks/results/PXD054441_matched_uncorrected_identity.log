@@ -1,0 +1,8 @@
+3739824 observations (0 left out by --exclude-condition)
+times [0.0, 10.0, 45.0, 1440.0]; 155826 series; coverage assessable: true
+k=2 train=[0.0, 45.0] held=[10.0]: 96339 units, rmse gp 0.7738 lin 0.8017 pchip 0.8017, cov90 0.900; fit 127 it, |g| 5.5e-8
+k=2 train=[0.0, 1440.0] held=[10.0, 45.0]: 187514 units, rmse gp 0.8279 lin 0.9024 pchip 0.9024, cov90 0.887; fit 129 it, |g| 3.4e-7
+k=2 train=[10.0, 1440.0] held=[45.0]: 96516 units, rmse gp 0.7597 lin 0.8114 pchip 0.8114, cov90 0.904; fit 144 it, |g| 4.9e-7
+k=3 train=[0.0, 10.0, 1440.0] held=[45.0]: 99625 units, rmse gp 0.7619 lin 0.8191 pchip 0.8225, cov90 0.924; fit 99 it, |g| 9.4e-8
+k=3 train=[0.0, 45.0, 1440.0] held=[10.0]: 99657 units, rmse gp 0.7491 lin 0.8062 pchip 0.7962, cov90 0.921; fit 98 it, |g| 6.0e-8
+exit 0 after 81 s

@@ -1,0 +1,230 @@
+{
+  "coverage_assessable": false,
+  "dataset": "PXD058852",
+  "input": {},
+  "n_series": 6921,
+  "options": {
+    "anchor": 0.0,
+    "center_samples": false,
+    "eb_series": null,
+    "exclude_condition": [],
+    "k": [
+      2,
+      3
+    ],
+    "max_iters": 200,
+    "mean_model": "zero",
+    "seed": 1,
+    "warp": {
+      "kind": "identity"
+    }
+  },
+  "per_k": [
+    {
+      "k": 2,
+      "n_subsets": 2,
+      "n_subsets_fit_failed": 0,
+      "pooled": {
+        "coverage50": "not assessable (no replicate spread)",
+        "coverage90": "not assessable (no replicate spread)",
+        "n_series_scored": 13842,
+        "n_units": 20763,
+        "rmse_gp": 0.2578597393911925,
+        "rmse_linear": 0.2532791129702664,
+        "rmse_pchip": 0.2532791129702664
+      },
+      "subsets": [
+        {
+          "fit_status": {
+            "converged": true,
+            "eb_series": 6921,
+            "grad_norm": 3.36215254665029e-7,
+            "iterations": 57,
+            "line_searches": [
+              "more_thuente"
+            ],
+            "termination": "SolverConverged"
+          },
+          "held_out_times": [
+            2.5
+          ],
+          "hyper": {
+            "length_scale": 3.6366675411053295,
+            "noise_var": 0.0007460782893834964,
+            "signal_var": 0.03595848238376625
+          },
+          "replicate_levels": {
+            "bio": false,
+            "tech": false
+          },
+          "replicate_noise": {
+            "bio_var": 0.0,
+            "tech_var": 0.0
+          },
+          "score": {
+            "coverage50": "not assessable (no replicate spread)",
+            "coverage90": "not assessable (no replicate spread)",
+            "n_series_scored": 6921,
+            "n_units": 6921,
+            "rmse_gp": 0.2515560290211271,
+            "rmse_linear": 0.24597663754332622,
+            "rmse_pchip": 0.24597663754332622
+          },
+          "train_times": [
+            0.0,
+            15.0
+          ]
+        },
+        {
+          "fit_status": {
+            "converged": true,
+            "eb_series": 6921,
+            "grad_norm": 9.168958295686512e-7,
+            "iterations": 50,
+            "line_searches": [
+              "more_thuente"
+            ],
+            "termination": "SolverConverged"
+          },
+          "held_out_times": [
+            2.5,
+            15.0
+          ],
+          "hyper": {
+            "length_scale": 14.544916061390238,
+            "noise_var": 0.001154888383859641,
+            "signal_var": 0.0580541053405034
+          },
+          "replicate_levels": {
+            "bio": false,
+            "tech": false
+          },
+          "replicate_noise": {
+            "bio_var": 0.0,
+            "tech_var": 0.0
+          },
+          "score": {
+            "coverage50": "not assessable (no replicate spread)",
+            "coverage90": "not assessable (no replicate spread)",
+            "n_series_scored": 6921,
+            "n_units": 13842,
+            "rmse_gp": 0.26095449781504343,
+            "rmse_linear": 0.2568525072720666,
+            "rmse_pchip": 0.2568525072720666
+          },
+          "train_times": [
+            0.0,
+            60.0
+          ]
+        }
+      ]
+    },
+    {
+      "k": 3,
+      "n_subsets": 2,
+      "n_subsets_fit_failed": 0,
+      "pooled": {
+        "coverage50": "not assessable (no replicate spread)",
+        "coverage90": "not assessable (no replicate spread)",
+        "n_series_scored": 13842,
+        "n_units": 13842,
+        "rmse_gp": 0.25271693915708776,
+        "rmse_linear": 0.2884887560614622,
+        "rmse_pchip": 0.3030404366719616
+      },
+      "subsets": [
+        {
+          "fit_status": {
+            "converged": true,
+            "eb_series": 6921,
+            "grad_norm": 2.3106387908959165e-8,
+            "iterations": 246,
+            "line_searches": [
+              "more_thuente",
+              "backtracking"
+            ],
+            "termination": "SolverConverged"
+          },
+          "held_out_times": [
+            15.0
+          ],
+          "hyper": {
+            "length_scale": 611.842368402194,
+            "noise_var": 0.04195479525722522,
+            "signal_var": 0.018734727043593274
+          },
+          "replicate_levels": {
+            "bio": false,
+            "tech": false
+          },
+          "replicate_noise": {
+            "bio_var": 0.0,
+            "tech_var": 0.0
+          },
+          "score": {
+            "coverage50": "not assessable (no replicate spread)",
+            "coverage90": "not assessable (no replicate spread)",
+            "n_series_scored": 6921,
+            "n_units": 6921,
+            "rmse_gp": 0.26854221563189257,
+            "rmse_linear": 0.32549503610755537,
+            "rmse_pchip": 0.34945000589016467
+          },
+          "train_times": [
+            0.0,
+            2.5,
+            60.0
+          ]
+        },
+        {
+          "fit_status": {
+            "converged": true,
+            "eb_series": 6921,
+            "grad_norm": 3.524676413938174e-9,
+            "iterations": 235,
+            "line_searches": [
+              "more_thuente"
+            ],
+            "termination": "SolverConverged"
+          },
+          "held_out_times": [
+            2.5
+          ],
+          "hyper": {
+            "length_scale": 56.920266107383604,
+            "noise_var": 0.0552144164142844,
+            "signal_var": 0.008887167020995429
+          },
+          "replicate_levels": {
+            "bio": false,
+            "tech": false
+          },
+          "replicate_noise": {
+            "bio_var": 0.0,
+            "tech_var": 0.0
+          },
+          "score": {
+            "coverage50": "not assessable (no replicate spread)",
+            "coverage90": "not assessable (no replicate spread)",
+            "n_series_scored": 6921,
+            "n_units": 6921,
+            "rmse_gp": 0.2358321036190122,
+            "rmse_linear": 0.24597663754332622,
+            "rmse_pchip": 0.24809616260641817
+          },
+          "train_times": [
+            0.0,
+            15.0,
+            60.0
+          ]
+        }
+      ]
+    }
+  ],
+  "times": [
+    0.0,
+    2.5,
+    15.0,
+    60.0
+  ]
+}

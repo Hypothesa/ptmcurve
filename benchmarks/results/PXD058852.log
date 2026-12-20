@@ -1,0 +1,7 @@
+27684 observations (0 left out by --exclude-condition)
+times [0.0, 2.5, 15.0, 60.0]; 6921 series; coverage assessable: false
+k=2 train=[0.0, 15.0] held=[2.5]: 6921 units, rmse gp 0.2516 lin 0.2460 pchip 0.2460, cov90 not assessable; fit 57 it, |g| 3.4e-7
+k=2 train=[0.0, 60.0] held=[2.5, 15.0]: 13842 units, rmse gp 0.2610 lin 0.2569 pchip 0.2569, cov90 not assessable; fit 50 it, |g| 9.2e-7
+k=3 train=[0.0, 2.5, 60.0] held=[15.0]: 6921 units, rmse gp 0.2685 lin 0.3255 pchip 0.3495, cov90 not assessable; fit 246 it, |g| 2.3e-8
+k=3 train=[0.0, 15.0, 60.0] held=[2.5]: 6921 units, rmse gp 0.2358 lin 0.2460 pchip 0.2481, cov90 not assessable; fit 235 it, |g| 3.5e-9
+exit 0 after 5 s
