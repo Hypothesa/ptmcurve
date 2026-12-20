@@ -1,0 +1,97 @@
+sample,condition,donor,donor_letter_in_paper,enrichment,tech_rep,time,time_unit,evidence,flags
+AR7_FeNTAPP_150sec_8273_2,insulin_100nM,AR7,UNRESOLVED,FeNTA,2,2.5,min,"filename token '150sec'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AR7_FeNTAPP_15min_8275_1,insulin_100nM,AR7,UNRESOLVED,FeNTA,1,15,min,"filename token '15min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AR7_FeNTAPP_15min_8275_2,insulin_100nM,AR7,UNRESOLVED,FeNTA,2,15,min,"filename token '15min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AR7_FeNTAPP_1min_8272_1,insulin_100nM,AR7,UNRESOLVED,FeNTA,1,1,min,"filename token '1min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AR7_FeNTAPP_1min_8272_2,insulin_100nM,AR7,UNRESOLVED,FeNTA,2,1,min,"filename token '1min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AR7_FeNTAPP_30min_8276_1,insulin_100nM,AR7,UNRESOLVED,FeNTA,1,30,min,"filename token '30min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AR7_FeNTAPP_30min_8276_2,insulin_100nM,AR7,UNRESOLVED,FeNTA,2,30,min,"filename token '30min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AR7_FeNTAPP_5min_8274_1,insulin_100nM,AR7,UNRESOLVED,FeNTA,1,5,min,"filename token '5min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AR7_FeNTAPP_5min_8274_2,insulin_100nM,AR7,UNRESOLVED,FeNTA,2,5,min,"filename token '5min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AR7_FeNTAPP_60min_8277_1,insulin_100nM,AR7,UNRESOLVED,FeNTA,1,60,min,"filename token '60min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AR7_FeNTAPP_60min_8277_2,insulin_100nM,AR7,UNRESOLVED,FeNTA,2,60,min,"filename token '60min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AR7_FeNTAPP_basal_8271_1,insulin_100nM,AR7,UNRESOLVED,FeNTA,1,0,min,"filename token 'basal'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AR7_FeNTAPP_basal_8271_2,insulin_100nM,AR7,UNRESOLVED,FeNTA,2,0,min,"filename token 'basal'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AR7_TiO-PP_150_8266,insulin_100nM,AR7,UNRESOLVED,TiO2,1,2.5,min,"filename token '150'; paper Methods: 0,1,2.5,5,15,30,60 min",tech_rep inferred: no suffix treated as first injection (TiO files); in PXD058852 SDRF TiO files carry _1/_2; time unit inferred as min from filename (no unit in name)
+AR7_TiO-PP_150_8266_2,insulin_100nM,AR7,UNRESOLVED,TiO2,2,2.5,min,"filename token '150'; paper Methods: 0,1,2.5,5,15,30,60 min",time unit inferred as min from filename (no unit in name)
+AR7_TiO-PP_15_8268_2,insulin_100nM,AR7,UNRESOLVED,TiO2,2,15,min,"filename token '15'; paper Methods: 0,1,2.5,5,15,30,60 min",time unit inferred as min from filename (no unit in name)
+AR7_TiO-PP_1h_8270,insulin_100nM,AR7,UNRESOLVED,TiO2,1,60,min,"filename token '1h'; paper Methods: 0,1,2.5,5,15,30,60 min",tech_rep inferred: no suffix treated as first injection (TiO files); in PXD058852 SDRF TiO files carry _1/_2
+AR7_TiO-PP_30_8269_2,insulin_100nM,AR7,UNRESOLVED,TiO2,2,30,min,"filename token '30'; paper Methods: 0,1,2.5,5,15,30,60 min",time unit inferred as min from filename (no unit in name)
+AR7_TiO-PP_5_8267,insulin_100nM,AR7,UNRESOLVED,TiO2,1,5,min,"filename token '5'; paper Methods: 0,1,2.5,5,15,30,60 min",tech_rep inferred: no suffix treated as first injection (TiO files); in PXD058852 SDRF TiO files carry _1/_2; time unit inferred as min from filename (no unit in name)
+AR7_TiO-PP_basal_8264,insulin_100nM,AR7,UNRESOLVED,TiO2,1,0,min,"filename token 'basal'; paper Methods: 0,1,2.5,5,15,30,60 min",tech_rep inferred: no suffix treated as first injection (TiO files); in PXD058852 SDRF TiO files carry _1/_2
+AR7_TiO-PP_basal_8264_2,insulin_100nM,AR7,UNRESOLVED,TiO2,2,0,min,"filename token 'basal'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT13_FeNTAPP_150sec_8422_1,insulin_100nM,AT13,UNRESOLVED,FeNTA,1,2.5,min,"filename token '150sec'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT13_FeNTAPP_150sec_8422_2,insulin_100nM,AT13,UNRESOLVED,FeNTA,2,2.5,min,"filename token '150sec'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT13_FeNTAPP_15min_8424_2,insulin_100nM,AT13,UNRESOLVED,FeNTA,2,15,min,"filename token '15min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT13_FeNTAPP_1min_8421_2,insulin_100nM,AT13,UNRESOLVED,FeNTA,2,1,min,"filename token '1min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT13_FeNTAPP_30min_8425_2,insulin_100nM,AT13,UNRESOLVED,FeNTA,2,30,min,"filename token '30min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT13_FeNTAPP_5min_8423_1,insulin_100nM,AT13,UNRESOLVED,FeNTA,1,5,min,"filename token '5min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT13_FeNTAPP_5min_8423_2,insulin_100nM,AT13,UNRESOLVED,FeNTA,2,5,min,"filename token '5min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT13_FeNTAPP_60min_8426_1,insulin_100nM,AT13,UNRESOLVED,FeNTA,1,60,min,"filename token '60min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT13_FeNTAPP_60min_8426_2,insulin_100nM,AT13,UNRESOLVED,FeNTA,2,60,min,"filename token '60min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT13_FeNTAPP_basal_8420_1,insulin_100nM,AT13,UNRESOLVED,FeNTA,1,0,min,"filename token 'basal'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT13_FeNTAPP_basal_8420_2,insulin_100nM,AT13,UNRESOLVED,FeNTA,2,0,min,"filename token 'basal'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT13_TiO-PP_150_8378,insulin_100nM,AT13,UNRESOLVED,TiO2,1,2.5,min,"filename token '150'; paper Methods: 0,1,2.5,5,15,30,60 min",tech_rep inferred: no suffix treated as first injection (TiO files); in PXD058852 SDRF TiO files carry _1/_2; time unit inferred as min from filename (no unit in name)
+AT13_TiO-PP_15_8380,insulin_100nM,AT13,UNRESOLVED,TiO2,1,15,min,"filename token '15'; paper Methods: 0,1,2.5,5,15,30,60 min",tech_rep inferred: no suffix treated as first injection (TiO files); in PXD058852 SDRF TiO files carry _1/_2; time unit inferred as min from filename (no unit in name)
+AT13_TiO-PP_15_8380_2,insulin_100nM,AT13,UNRESOLVED,TiO2,2,15,min,"filename token '15'; paper Methods: 0,1,2.5,5,15,30,60 min",time unit inferred as min from filename (no unit in name)
+AT13_TiO-PP_1h_8382,insulin_100nM,AT13,UNRESOLVED,TiO2,1,60,min,"filename token '1h'; paper Methods: 0,1,2.5,5,15,30,60 min",tech_rep inferred: no suffix treated as first injection (TiO files); in PXD058852 SDRF TiO files carry _1/_2
+AT13_TiO-PP_1h_8382_2,insulin_100nM,AT13,UNRESOLVED,TiO2,2,60,min,"filename token '1h'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT13_TiO-PP_5_8379,insulin_100nM,AT13,UNRESOLVED,TiO2,1,5,min,"filename token '5'; paper Methods: 0,1,2.5,5,15,30,60 min",tech_rep inferred: no suffix treated as first injection (TiO files); in PXD058852 SDRF TiO files carry _1/_2; time unit inferred as min from filename (no unit in name)
+AT13_TiO-PP_5_8379_2,insulin_100nM,AT13,UNRESOLVED,TiO2,2,5,min,"filename token '5'; paper Methods: 0,1,2.5,5,15,30,60 min",time unit inferred as min from filename (no unit in name)
+AT13_TiO-PP_60sec_8377,insulin_100nM,AT13,UNRESOLVED,TiO2,1,1,min,"filename token '60sec'; paper Methods: 0,1,2.5,5,15,30,60 min",tech_rep inferred: no suffix treated as first injection (TiO files); in PXD058852 SDRF TiO files carry _1/_2
+AT13_TiO-PP_60sec_8377_2,insulin_100nM,AT13,UNRESOLVED,TiO2,2,1,min,"filename token '60sec'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT13_TiO-PP_basal_8376,insulin_100nM,AT13,UNRESOLVED,TiO2,1,0,min,"filename token 'basal'; paper Methods: 0,1,2.5,5,15,30,60 min",tech_rep inferred: no suffix treated as first injection (TiO files); in PXD058852 SDRF TiO files carry _1/_2
+AT13_TiO-PP_basal_8376_2,insulin_100nM,AT13,UNRESOLVED,TiO2,2,0,min,"filename token 'basal'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT18_FeNTAPP_150sec_8429_1,insulin_100nM,AT18,UNRESOLVED,FeNTA,1,2.5,min,"filename token '150sec'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT18_FeNTAPP_150sec_8429_2,insulin_100nM,AT18,UNRESOLVED,FeNTA,2,2.5,min,"filename token '150sec'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT18_FeNTAPP_15min_8431_2,insulin_100nM,AT18,UNRESOLVED,FeNTA,2,15,min,"filename token '15min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT18_FeNTAPP_30min_8432_1,insulin_100nM,AT18,UNRESOLVED,FeNTA,1,30,min,"filename token '30min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT18_FeNTAPP_30min_8432_2,insulin_100nM,AT18,UNRESOLVED,FeNTA,2,30,min,"filename token '30min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT18_FeNTAPP_60min_8433_1,insulin_100nM,AT18,UNRESOLVED,FeNTA,1,60,min,"filename token '60min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT18_FeNTAPP_60min_8433_2,insulin_100nM,AT18,UNRESOLVED,FeNTA,2,60,min,"filename token '60min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT18_FeNTAPP_basal_8427_2,insulin_100nM,AT18,UNRESOLVED,FeNTA,2,0,min,"filename token 'basal'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT18_TiO-PP_150_8385,insulin_100nM,AT18,UNRESOLVED,TiO2,1,2.5,min,"filename token '150'; paper Methods: 0,1,2.5,5,15,30,60 min",tech_rep inferred: no suffix treated as first injection (TiO files); in PXD058852 SDRF TiO files carry _1/_2; time unit inferred as min from filename (no unit in name)
+AT18_TiO-PP_150_8385_2,insulin_100nM,AT18,UNRESOLVED,TiO2,2,2.5,min,"filename token '150'; paper Methods: 0,1,2.5,5,15,30,60 min",time unit inferred as min from filename (no unit in name)
+AT18_TiO-PP_15_8387_2,insulin_100nM,AT18,UNRESOLVED,TiO2,2,15,min,"filename token '15'; paper Methods: 0,1,2.5,5,15,30,60 min",time unit inferred as min from filename (no unit in name)
+AT18_TiO-PP_1h_8389,insulin_100nM,AT18,UNRESOLVED,TiO2,1,60,min,"filename token '1h'; paper Methods: 0,1,2.5,5,15,30,60 min",tech_rep inferred: no suffix treated as first injection (TiO files); in PXD058852 SDRF TiO files carry _1/_2
+AT18_TiO-PP_30_8388_2,insulin_100nM,AT18,UNRESOLVED,TiO2,2,30,min,"filename token '30'; paper Methods: 0,1,2.5,5,15,30,60 min",time unit inferred as min from filename (no unit in name)
+AT18_TiO-PP_60sec_8384,insulin_100nM,AT18,UNRESOLVED,TiO2,1,1,min,"filename token '60sec'; paper Methods: 0,1,2.5,5,15,30,60 min",tech_rep inferred: no suffix treated as first injection (TiO files); in PXD058852 SDRF TiO files carry _1/_2
+AT18_TiO-PP_basal_8383,insulin_100nM,AT18,UNRESOLVED,TiO2,1,0,min,"filename token 'basal'; paper Methods: 0,1,2.5,5,15,30,60 min",tech_rep inferred: no suffix treated as first injection (TiO files); in PXD058852 SDRF TiO files carry _1/_2
+AT18_TiO-PP_basal_8383_2,insulin_100nM,AT18,UNRESOLVED,TiO2,2,0,min,"filename token 'basal'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT22_FeNTAPP_150sec_8482_1,insulin_100nM,AT22,UNRESOLVED,FeNTA,1,2.5,min,"filename token '150sec'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT22_FeNTAPP_150sec_8482_2,insulin_100nM,AT22,UNRESOLVED,FeNTA,2,2.5,min,"filename token '150sec'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT22_FeNTAPP_15min_8484_1,insulin_100nM,AT22,UNRESOLVED,FeNTA,1,15,min,"filename token '15min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT22_FeNTAPP_1min_8481_1,insulin_100nM,AT22,UNRESOLVED,FeNTA,1,1,min,"filename token '1min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT22_FeNTAPP_1min_8481_2,insulin_100nM,AT22,UNRESOLVED,FeNTA,2,1,min,"filename token '1min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT22_FeNTAPP_30min_8485_1,insulin_100nM,AT22,UNRESOLVED,FeNTA,1,30,min,"filename token '30min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT22_FeNTAPP_30min_8485_2,insulin_100nM,AT22,UNRESOLVED,FeNTA,2,30,min,"filename token '30min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT22_FeNTAPP_5min_8483_1,insulin_100nM,AT22,UNRESOLVED,FeNTA,1,5,min,"filename token '5min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT22_FeNTAPP_5min_8483_2,insulin_100nM,AT22,UNRESOLVED,FeNTA,2,5,min,"filename token '5min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT22_FeNTAPP_60min_8486_2,insulin_100nM,AT22,UNRESOLVED,FeNTA,2,60,min,"filename token '60min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT22_FeNTAPP_basal_8480_2,insulin_100nM,AT22,UNRESOLVED,FeNTA,2,0,min,"filename token 'basal'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT22_TiO-PP_150_8465_2,insulin_100nM,AT22,UNRESOLVED,TiO2,2,2.5,min,"filename token '150'; paper Methods: 0,1,2.5,5,15,30,60 min",time unit inferred as min from filename (no unit in name)
+AT22_TiO-PP_15_8467,insulin_100nM,AT22,UNRESOLVED,TiO2,1,15,min,"filename token '15'; paper Methods: 0,1,2.5,5,15,30,60 min",tech_rep inferred: no suffix treated as first injection (TiO files); in PXD058852 SDRF TiO files carry _1/_2; time unit inferred as min from filename (no unit in name)
+AT22_TiO-PP_15_8467_2,insulin_100nM,AT22,UNRESOLVED,TiO2,2,15,min,"filename token '15'; paper Methods: 0,1,2.5,5,15,30,60 min",time unit inferred as min from filename (no unit in name)
+AT22_TiO-PP_1h_8469,insulin_100nM,AT22,UNRESOLVED,TiO2,1,60,min,"filename token '1h'; paper Methods: 0,1,2.5,5,15,30,60 min",tech_rep inferred: no suffix treated as first injection (TiO files); in PXD058852 SDRF TiO files carry _1/_2
+AT22_TiO-PP_30_8468_2,insulin_100nM,AT22,UNRESOLVED,TiO2,2,30,min,"filename token '30'; paper Methods: 0,1,2.5,5,15,30,60 min",time unit inferred as min from filename (no unit in name)
+AT22_TiO-PP_5_8466,insulin_100nM,AT22,UNRESOLVED,TiO2,1,5,min,"filename token '5'; paper Methods: 0,1,2.5,5,15,30,60 min",tech_rep inferred: no suffix treated as first injection (TiO files); in PXD058852 SDRF TiO files carry _1/_2; time unit inferred as min from filename (no unit in name)
+AT22_TiO-PP_5_8466_2,insulin_100nM,AT22,UNRESOLVED,TiO2,2,5,min,"filename token '5'; paper Methods: 0,1,2.5,5,15,30,60 min",time unit inferred as min from filename (no unit in name)
+AT22_TiO-PP_60sec_8464,insulin_100nM,AT22,UNRESOLVED,TiO2,1,1,min,"filename token '60sec'; paper Methods: 0,1,2.5,5,15,30,60 min",tech_rep inferred: no suffix treated as first injection (TiO files); in PXD058852 SDRF TiO files carry _1/_2
+AT22_TiO-PP_60sec_8464_2,insulin_100nM,AT22,UNRESOLVED,TiO2,2,1,min,"filename token '60sec'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT22_TiO-PP_basal_8463,insulin_100nM,AT22,UNRESOLVED,TiO2,1,0,min,"filename token 'basal'; paper Methods: 0,1,2.5,5,15,30,60 min",tech_rep inferred: no suffix treated as first injection (TiO files); in PXD058852 SDRF TiO files carry _1/_2
+AT8_FeNTAPP_150sec_8299_2,insulin_100nM,AT8,UNRESOLVED,FeNTA,2,2.5,min,"filename token '150sec'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT8_FeNTAPP_15min_8301_1,insulin_100nM,AT8,UNRESOLVED,FeNTA,1,15,min,"filename token '15min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT8_FeNTAPP_1min_8298_1,insulin_100nM,AT8,UNRESOLVED,FeNTA,1,1,min,"filename token '1min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT8_FeNTAPP_1min_8298_2,insulin_100nM,AT8,UNRESOLVED,FeNTA,2,1,min,"filename token '1min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT8_FeNTAPP_30min_8302_1,insulin_100nM,AT8,UNRESOLVED,FeNTA,1,30,min,"filename token '30min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT8_FeNTAPP_5min_8300_1,insulin_100nM,AT8,UNRESOLVED,FeNTA,1,5,min,"filename token '5min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT8_FeNTAPP_5min_8300_2,insulin_100nM,AT8,UNRESOLVED,FeNTA,2,5,min,"filename token '5min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT8_FeNTAPP_60min_8303_1,insulin_100nM,AT8,UNRESOLVED,FeNTA,1,60,min,"filename token '60min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT8_FeNTAPP_60min_8303_2,insulin_100nM,AT8,UNRESOLVED,FeNTA,2,60,min,"filename token '60min'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT8_FeNTAPP_basal_8297_2,insulin_100nM,AT8,UNRESOLVED,FeNTA,2,0,min,"filename token 'basal'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT8_TiO-PP_15_8294_2,insulin_100nM,AT8,UNRESOLVED,TiO2,2,15,min,"filename token '15'; paper Methods: 0,1,2.5,5,15,30,60 min",time unit inferred as min from filename (no unit in name)
+AT8_TiO-PP_1h_8296,insulin_100nM,AT8,UNRESOLVED,TiO2,1,60,min,"filename token '1h'; paper Methods: 0,1,2.5,5,15,30,60 min",tech_rep inferred: no suffix treated as first injection (TiO files); in PXD058852 SDRF TiO files carry _1/_2
+AT8_TiO-PP_5_8293,insulin_100nM,AT8,UNRESOLVED,TiO2,1,5,min,"filename token '5'; paper Methods: 0,1,2.5,5,15,30,60 min",tech_rep inferred: no suffix treated as first injection (TiO files); in PXD058852 SDRF TiO files carry _1/_2; time unit inferred as min from filename (no unit in name)
+AT8_TiO-PP_5_8293_2,insulin_100nM,AT8,UNRESOLVED,TiO2,2,5,min,"filename token '5'; paper Methods: 0,1,2.5,5,15,30,60 min",time unit inferred as min from filename (no unit in name)
+AT8_TiO-PP_60sec_8291_2,insulin_100nM,AT8,UNRESOLVED,TiO2,2,1,min,"filename token '60sec'; paper Methods: 0,1,2.5,5,15,30,60 min",
+AT8_TiO-PP_basal_8290,insulin_100nM,AT8,UNRESOLVED,TiO2,1,0,min,"filename token 'basal'; paper Methods: 0,1,2.5,5,15,30,60 min",tech_rep inferred: no suffix treated as first injection (TiO files); in PXD058852 SDRF TiO files carry _1/_2

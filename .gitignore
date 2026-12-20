@@ -229,3 +229,6 @@ sessions*/
 /results/
 # Rust
 /target/
+
+# Benchmark design tables are inputs that belong in the repo.
+!benchmarks/designs/*.csv
