@@ -5,7 +5,11 @@
 //!
 //! 1. an explicit design file, if given: an SDRF-Proteomics file (detected
 //!    by its `source name` column) or a minimal design table with columns
-//!    `sample, condition, replicate, time` (and optional `time_unit`);
+//!    `sample, condition, replicate, time` and optional `time_unit`,
+//!    `tech_replicate` (a technical unit within a biological replicate, e.g.
+//!    an enrichment; see [`crate::gp::ReplicateNoise`]) and `exclude` (a
+//!    non-empty reason drops that sample, and the reason is kept in the
+//!    provenance);
 //! 2. an SDRF file next to the input (`*.sdrf.tsv` in the same directory);
 //! 3. the sample names, only when every name matches one unambiguous pattern
 //!    (see [`infer_from_names`]);
@@ -33,6 +37,12 @@ pub struct SampleDesign {
     pub replicate: String,
     /// Time in [`Design::time_unit`].
     pub time: f64,
+    /// Technical replicate within (time, replicate), if the design has one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tech_replicate: Option<String>,
+    /// Why this sample is excluded, if it is. Excluded samples are not used.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub exclude: Option<String>,
 }
 
 /// How the design was obtained.
@@ -147,22 +157,35 @@ fn read_design_file(path: &Path, samples: &[String]) -> Result<Design> {
         need("time")?,
     );
     let cu = col("time_unit");
+    let (ctr, cx) = (col("tech_replicate"), col("exclude"));
+    let opt = |r: &Vec<String>, c: Option<usize>| {
+        c.map(|c| r[c].trim().to_string()).filter(|v| !v.is_empty())
+    };
     let mut map = BTreeMap::new();
     let mut units = Vec::new();
     for (i, r) in t.rows.iter().enumerate() {
-        let time: f64 = r[ct].parse().map_err(|_| {
-            Error::Design(format!(
-                "{} row {}: time {:?} is not a number",
-                path.display(),
-                i + 2,
-                r[ct]
-            ))
-        })?;
-        if let Some(u) = cu {
+        let exclude = opt(r, cx);
+        let time: f64 = match r[ct].trim().parse() {
+            Ok(t) => t,
+            // An excluded sample need not have a usable time.
+            Err(_) if exclude.is_some() => f64::NAN,
+            Err(_) => {
+                return Err(Error::Design(format!(
+                    "{} row {}: time {:?} is not a number",
+                    path.display(),
+                    i + 2,
+                    r[ct]
+                )));
+            }
+        };
+        if let (Some(u), None) = (cu, &exclude) {
             units.push(r[u].clone());
         }
         if map
-            .insert(r[cs].clone(), (r[cc].clone(), r[cr].clone(), time))
+            .insert(
+                r[cs].clone(),
+                (r[cc].clone(), r[cr].clone(), time, opt(r, ctr), exclude),
+            )
             .is_some()
         {
             return Err(Error::Design(format!(
@@ -194,16 +217,23 @@ fn read_design_file(path: &Path, samples: &[String]) -> Result<Design> {
             "{extra} design rows have no matching sample in the data"
         ));
     }
+    for s in samples {
+        if let Some(why) = &map[s].4 {
+            notes.push(format!("sample {s:?} excluded: {why}"));
+        }
+    }
     Ok(Design {
         samples: samples
             .iter()
             .map(|s| {
-                let (c, r, t) = map[s].clone();
+                let (c, r, t, tr, x) = map[s].clone();
                 SampleDesign {
                     sample: s.clone(),
                     condition: c,
                     replicate: r,
                     time: t,
+                    tech_replicate: tr,
+                    exclude: x,
                 }
             })
             .collect(),
@@ -343,6 +373,8 @@ pub fn infer_from_names(samples: &[String]) -> std::result::Result<Design, Strin
             condition: c,
             replicate: r,
             time: if convert { to_minutes(v, u) } else { v },
+            tech_replicate: None,
+            exclude: None,
         })
         .collect();
     let mut seen = std::collections::HashSet::new();

@@ -40,6 +40,7 @@ fn gp_dataset(n_series: usize, times: &[f64], truth: Hyper, baseline: f64, seed:
                 time: times[i],
                 value: b + f + truth.noise_var.sqrt() * e,
                 sigma: None,
+                tech_replicate: None,
             });
         }
     }
@@ -81,6 +82,7 @@ fn missing_values_are_kept_and_counted_not_imputed() {
             time: t,
             value: v,
             sigma: None,
+            tech_replicate: None,
         });
     }
     obs.push(Observation {
@@ -90,6 +92,7 @@ fn missing_values_are_kept_and_counted_not_imputed() {
         time: 0.0,
         value: 2.0,
         sigma: None,
+        tech_replicate: None,
     });
     let ds = Dataset::new(meta(ValueType::Log2Fc, Warp::Identity), obs).unwrap();
     let opts = SmoothOptions {
@@ -124,6 +127,7 @@ fn extrapolation_widens_bands_and_log_warp_scales_velocity() {
             time: t,
             value: v,
             sigma: Some(0.1),
+            tech_replicate: None,
         });
     }
     let ds = Dataset::new(meta(ValueType::Log2Fc, Warp::Log { offset: 1.0 }), obs).unwrap();

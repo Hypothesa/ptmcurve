@@ -11,6 +11,18 @@
 //! objective is optimised with L-BFGS (`argmin`) using the analytic gradient
 //! from [`crate::gp::log_marginal_likelihood`]; the sum over series runs in
 //! parallel with `rayon`.
+//!
+//! # Replicate-noise levels
+//!
+//! When series carry biological / technical unit labels
+//! ([`crate::gp::SeriesData::bio`], [`crate::gp::SeriesData::tech`]), the
+//! pooled fit also estimates \\(\log\sigma_b^2\\) and \\(\log\sigma_e^2\\)
+//! ([`crate::gp::ReplicateNoise`]), each only if the data identify it
+//! ([`ReplicateLevels::detect`]): \\(\sigma_b^2\\) needs a biological unit with
+//! two or more measurements and a time with two or more biological units;
+//! \\(\sigma_e^2\\) needs a technical unit with two or more measurements and a
+//! biological unit with two or more technical units. An unidentified level is
+//! fixed at 0. Both get flat priors on the log scale.
 
 use argmin::core::{CostFunction, Executor, Gradient, State};
 use argmin::solver::linesearch::MoreThuenteLineSearch;
@@ -19,7 +31,7 @@ use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, Result};
-use crate::gp::{Hyper, MeanModel, SeriesData, log_marginal_likelihood};
+use crate::gp::{Hyper, MeanModel, ReplicateNoise, SeriesData, log_marginal_likelihood_rep};
 
 /// Independent Normal priors on \\((\log\ell, \log\sigma_f^2, \log\sigma_n^2)\\),
 /// each given as `(mean, sd)`; `None` means flat.
@@ -57,6 +69,76 @@ impl HyperPrior {
     }
 }
 
+/// Which replicate-noise levels a set of series identifies.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct ReplicateLevels {
+    /// Estimate \\(\sigma_b^2\\).
+    pub bio: bool,
+    /// Estimate \\(\sigma_e^2\\).
+    pub tech: bool,
+}
+
+impl ReplicateLevels {
+    /// Identifiable levels (see the module docs).
+    pub fn detect(series: &[&SeriesData]) -> Self {
+        use std::collections::{BTreeMap, BTreeSet};
+        let mut out = Self::default();
+        for s in series {
+            if !out.bio && !s.bio.is_empty() {
+                let mut size: BTreeMap<u32, usize> = BTreeMap::new();
+                let mut per_time: BTreeMap<u64, BTreeSet<u32>> = BTreeMap::new();
+                for (i, &b) in s.bio.iter().enumerate() {
+                    *size.entry(b).or_default() += 1;
+                    per_time.entry(s.u[i].to_bits()).or_default().insert(b);
+                }
+                out.bio = size.values().any(|&n| n >= 2) && per_time.values().any(|b| b.len() >= 2);
+            }
+            if !out.tech && !s.tech.is_empty() && !s.bio.is_empty() {
+                let mut size: BTreeMap<u32, usize> = BTreeMap::new();
+                let mut per_bio: BTreeMap<u32, BTreeSet<u32>> = BTreeMap::new();
+                for (i, &e) in s.tech.iter().enumerate() {
+                    *size.entry(e).or_default() += 1;
+                    per_bio.entry(s.bio[i]).or_default().insert(e);
+                }
+                out.tech = size.values().any(|&n| n >= 2) && per_bio.values().any(|e| e.len() >= 2);
+            }
+            if out.bio && out.tech {
+                break;
+            }
+        }
+        out
+    }
+
+    fn count(self) -> usize {
+        usize::from(self.bio) + usize::from(self.tech)
+    }
+
+    fn unpack(self, p: &[f64]) -> ReplicateNoise {
+        let mut k = 3;
+        let mut take = |on: bool| {
+            if on {
+                k += 1;
+                p[k - 1].exp()
+            } else {
+                0.0
+            }
+        };
+        ReplicateNoise {
+            bio_var: take(self.bio),
+            tech_var: take(self.tech),
+        }
+    }
+
+    fn pack(self, r: ReplicateNoise, out: &mut Vec<f64>) {
+        if self.bio {
+            out.push(r.bio_var.ln());
+        }
+        if self.tech {
+            out.push(r.tech_var.ln());
+        }
+    }
+}
+
 /// Result of a pooled hyperparameter fit.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HyperFit {
@@ -74,50 +156,52 @@ pub struct HyperFit {
     pub n_series: usize,
     /// Termination reason reported by the optimiser.
     pub termination: String,
+    /// Fitted replicate-noise variances (0 for levels not estimated).
+    #[serde(default)]
+    pub replicate_noise: ReplicateNoise,
+    /// Which replicate-noise levels were estimated.
+    #[serde(default)]
+    pub replicate_levels: ReplicateLevels,
 }
 
 struct Objective<'a> {
     series: &'a [&'a SeriesData],
     mean: MeanModel,
     prior: HyperPrior,
+    levels: ReplicateLevels,
 }
 
 impl Objective<'_> {
     /// Negative log objective and gradient, divided by the number of series
     /// so that L-BFGS's first step is O(1) whatever the dataset size.
     fn eval(&self, p: &[f64]) -> (f64, Vec<f64>) {
+        let dim = 3 + self.levels.count();
         if p.iter().any(|v| !v.is_finite() || v.abs() > 50.0) {
-            return (f64::INFINITY, vec![0.0; 3]);
+            return (f64::INFINITY, vec![0.0; dim]);
         }
         let h = Hyper::from_log(p);
+        let r = self.levels.unpack(p);
+        let add = |a: [f64; 5], b: [f64; 5]| std::array::from_fn(|j| a[j] + b[j]);
         let (v, g) = self
             .series
             .par_iter()
-            .map(|s| log_marginal_likelihood(s, h, self.mean))
+            .map(|s| log_marginal_likelihood_rep(s, h, r, self.mean))
             .try_fold(
-                || (0.0, [0.0; 3]),
-                |acc, r| {
-                    r.map(|(v, g)| {
-                        (
-                            acc.0 + v,
-                            [acc.1[0] + g[0], acc.1[1] + g[1], acc.1[2] + g[2]],
-                        )
-                    })
-                },
+                || (0.0, [0.0; 5]),
+                |acc, res| res.map(|(v, g)| (acc.0 + v, add(acc.1, g))),
             )
-            .try_reduce(
-                || (0.0, [0.0; 3]),
-                |a, b| {
-                    Ok((
-                        a.0 + b.0,
-                        [a.1[0] + b.1[0], a.1[1] + b.1[1], a.1[2] + b.1[2]],
-                    ))
-                },
-            )
-            .unwrap_or((f64::NEG_INFINITY, [0.0; 3]));
+            .try_reduce(|| (0.0, [0.0; 5]), |a, b| Ok((a.0 + b.0, add(a.1, b.1))))
+            .unwrap_or((f64::NEG_INFINITY, [0.0; 5]));
         let (pv, pg) = self.prior.log_density(p);
         let n = self.series.len() as f64;
-        (-(v + pv) / n, (0..3).map(|j| -(g[j] + pg[j]) / n).collect())
+        let mut grad: Vec<f64> = (0..3).map(|j| -(g[j] + pg[j]) / n).collect();
+        if self.levels.bio {
+            grad.push(-g[3] / n);
+        }
+        if self.levels.tech {
+            grad.push(-g[4] / n);
+        }
+        (-(v + pv) / n, grad)
     }
 }
 
@@ -235,12 +319,32 @@ pub fn fit_pooled(
             "no series with enough observations".into(),
         ));
     }
+    let levels = ReplicateLevels::detect(&usable);
     let obj = Objective {
         series: &usable,
         mean,
         prior,
+        levels,
     };
-    let p0 = init.to_log().to_vec();
+    let mut p0 = init.to_log().to_vec();
+    // Start each estimated level at a third of the initial noise, and the
+    // residual at the remainder.
+    let init_rep = ReplicateNoise {
+        bio_var: if levels.bio {
+            init.noise_var / 3.0
+        } else {
+            0.0
+        },
+        tech_var: if levels.tech {
+            init.noise_var / 3.0
+        } else {
+            0.0
+        },
+    };
+    if levels.count() > 0 {
+        p0[2] = (init.noise_var / (1.0 + levels.count() as f64)).ln();
+        levels.pack(init_rep, &mut p0);
+    }
     let (c0, _) = obj.eval(&p0);
     if !c0.is_finite() {
         return Err(Error::Optimisation(
@@ -262,6 +366,7 @@ pub fn fit_pooled(
         series: &usable,
         mean,
         prior,
+        levels,
     };
     let (cost, _) = obj.eval(&best);
     let cost = cost * usable.len() as f64;
@@ -276,5 +381,7 @@ pub fn fit_pooled(
             .get_termination_reason()
             .map(|r| format!("{r:?}"))
             .unwrap_or_else(|| "unknown".into()),
+        replicate_noise: levels.unpack(&best),
+        replicate_levels: levels,
     })
 }

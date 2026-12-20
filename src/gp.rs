@@ -42,6 +42,25 @@
 //! \qquad \alpha = P y. \\]
 //!
 //! Gradients are with respect to \\((\log\ell, \log\sigma_f^2, \log\sigma_n^2)\\).
+//!
+//! # Nested replicate noise
+//!
+//! When each time point was stimulated and harvested separately, the
+//! biological replicates at different times are different cultures, and
+//! several technical measurements (e.g. enrichments, then injections) are
+//! taken of each. The measurements are then not independent: with \\(b(i)\\)
+//! the biological unit (time, replicate) of observation \\(i\\) and \\(e(i)\\)
+//! its technical unit (time, replicate, technical replicate),
+//!
+//! \\[ y_i = \beta h + f(u_i) + \eta_{b(i)} + \zeta_{e(i)} + \varepsilon_i,\qquad
+//! \eta \sim \mathcal N(0, \sigma_b^2),\ \zeta \sim \mathcal N(0, \sigma_e^2), \\]
+//!
+//! so \\(K_{ij}\\) gains \\(\sigma_b^2\,[b(i)=b(j)] + \sigma_e^2\,[e(i)=e(j)]\\)
+//! ([`ReplicateNoise`], group labels in [`SeriesData::bio`] and
+//! [`SeriesData::tech`]). The residual \\(\sigma_n^2\\) is then the
+//! lowest level (injection). The latent curve \\(f\\) and its derivative are
+//! predicted without the replicate effects. With empty group labels or zero
+//! variances the model is exactly the independent-noise model above.
 
 use faer::Mat;
 use serde::{Deserialize, Serialize};
@@ -89,6 +108,18 @@ impl Hyper {
     }
 }
 
+/// Variances of nested replicate effects (see the module docs).
+///
+/// Both default to 0, which is the independent-noise model.
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+pub struct ReplicateNoise {
+    /// \\(\sigma_b^2\\): shared by all measurements of one biological unit.
+    pub bio_var: f64,
+    /// \\(\sigma_e^2\\): shared by all measurements of one technical unit
+    /// within a biological unit.
+    pub tech_var: f64,
+}
+
 /// How the series baseline is modelled.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -121,6 +152,13 @@ pub struct SeriesData {
     pub y: Vec<f64>,
     /// Known per-observation variance \\(s_i^2\\).
     pub obs_var: Vec<f64>,
+    /// Biological-unit label of each observation, or empty for none.
+    /// Observations with equal labels share an effect of variance
+    /// [`ReplicateNoise::bio_var`].
+    pub bio: Vec<u32>,
+    /// Technical-unit label of each observation, or empty for none
+    /// ([`ReplicateNoise::tech_var`]).
+    pub tech: Vec<u32>,
 }
 
 impl SeriesData {
@@ -154,16 +192,37 @@ impl SeriesData {
         if self.obs_var.iter().any(|&v| v < 0.0) {
             return Err(Error::InvalidInput("obs_var must be non-negative".into()));
         }
+        for (name, g) in [("bio", &self.bio), ("tech", &self.tech)] {
+            if !g.is_empty() && g.len() != self.y.len() {
+                return Err(Error::InvalidInput(format!(
+                    "{name} labels must be empty or one per observation"
+                )));
+            }
+        }
         Ok(())
+    }
+
+    fn same_bio(&self, i: usize, j: usize) -> bool {
+        !self.bio.is_empty() && self.bio[i] == self.bio[j]
+    }
+
+    fn same_tech(&self, i: usize, j: usize) -> bool {
+        !self.tech.is_empty() && self.tech[i] == self.tech[j]
     }
 }
 
-/// Training covariance \\(K = K_\theta(U,U) + \mathrm{diag}(\sigma_n^2 + s_i^2)\\).
-fn train_cov(s: &SeriesData, h: &Hyper) -> Mat<f64> {
+/// Training covariance \\(K = K_\theta(U,U) + \sigma_b^2 B + \sigma_e^2 E + \mathrm{diag}(\sigma_n^2 + s_i^2)\\).
+fn train_cov(s: &SeriesData, h: &Hyper, r: &ReplicateNoise) -> Mat<f64> {
     let k = h.kernel();
     let n = s.len();
     Mat::from_fn(n, n, |i, j| {
-        let v = k.k(s.u[i] - s.u[j]);
+        let mut v = k.k(s.u[i] - s.u[j]);
+        if s.same_bio(i, j) {
+            v += r.bio_var;
+        }
+        if s.same_tech(i, j) {
+            v += r.tech_var;
+        }
         if i == j {
             v + h.noise_var + s.obs_var[i]
         } else {
@@ -177,6 +236,7 @@ fn train_cov(s: &SeriesData, h: &Hyper) -> Mat<f64> {
 #[derive(Debug, Clone)]
 pub struct GpPosterior {
     hyper: Hyper,
+    rep: ReplicateNoise,
     mean: MeanModel,
     u: Vec<f64>,
     /// Lower Cholesky factor of K.
@@ -209,20 +269,33 @@ impl GpPosterior {
     ///
     /// ```
     /// use phospho_velocity::gp::{GpPosterior, Hyper, MeanModel, SeriesData};
-    /// let s = SeriesData { u: vec![0.0, 15.0, 60.0], y: vec![20.0, 21.0, 20.5], obs_var: vec![0.0; 3] };
+    /// let s = SeriesData { u: vec![0.0, 15.0, 60.0], y: vec![20.0, 21.0, 20.5], obs_var: vec![0.0; 3], ..Default::default() };
     /// let h = Hyper { length_scale: 20.0, signal_var: 1.0, noise_var: 0.05 };
     /// let post = GpPosterior::fit(&s, h, MeanModel::Constant).unwrap();
     /// let p = post.predict(&[0.0, 30.0]);
     /// assert!(p.f_mean[0] > 19.0 && p.f_mean[0] < 21.0); // not pulled toward 0
     /// ```
     pub fn fit(s: &SeriesData, hyper: Hyper, mean: MeanModel) -> Result<Self> {
+        Self::fit_rep(s, hyper, ReplicateNoise::default(), mean)
+    }
+
+    /// [`GpPosterior::fit`] with nested replicate noise (see the module docs).
+    pub fn fit_rep(
+        s: &SeriesData,
+        hyper: Hyper,
+        rep: ReplicateNoise,
+        mean: MeanModel,
+    ) -> Result<Self> {
         s.check()?;
         let n = s.len();
         if n == 0 {
             return Err(Error::InvalidInput("empty series".into()));
         }
-        let k = train_cov(s, &hyper);
-        let (l, jitter) = cholesky_jitter(&k, hyper.signal_var + hyper.noise_var)?;
+        let k = train_cov(s, &hyper, &rep);
+        let (l, jitter) = cholesky_jitter(
+            &k,
+            hyper.signal_var + hyper.noise_var + rep.bio_var + rep.tech_var,
+        )?;
         let mut z = col(&s.y);
         solve_lower(l.as_ref(), &mut z); // z = L⁻¹ y
         let (w, a, beta) = match mean {
@@ -249,6 +322,7 @@ impl GpPosterior {
         let alpha = (0..n).map(|i| r[(i, 0)]).collect();
         Ok(Self {
             hyper,
+            rep,
             mean,
             u: s.u.clone(),
             l,
@@ -263,6 +337,11 @@ impl GpPosterior {
     /// Hyperparameters used.
     pub fn hyper(&self) -> Hyper {
         self.hyper
+    }
+
+    /// Replicate-noise variances used.
+    pub fn replicate_noise(&self) -> ReplicateNoise {
+        self.rep
     }
 
     /// Mean model used.
@@ -341,15 +420,32 @@ pub fn log_marginal_likelihood(
     hyper: Hyper,
     mean: MeanModel,
 ) -> Result<(f64, [f64; 3])> {
+    let (v, g) = log_marginal_likelihood_rep(s, hyper, ReplicateNoise::default(), mean)?;
+    Ok((v, [g[0], g[1], g[2]]))
+}
+
+/// [`log_marginal_likelihood`] with nested replicate noise. The gradient is
+/// with respect to \\((\log\ell, \log\sigma_f^2, \log\sigma_n^2,
+/// \log\sigma_b^2, \log\sigma_e^2)\\); the last two are 0 when the series
+/// has no labels for that level.
+pub fn log_marginal_likelihood_rep(
+    s: &SeriesData,
+    hyper: Hyper,
+    rep: ReplicateNoise,
+    mean: MeanModel,
+) -> Result<(f64, [f64; 5])> {
     s.check()?;
     let n = s.len();
     let p = mean.n_params();
     if n <= p {
         // No information left after integrating out the mean.
-        return Ok((0.0, [0.0; 3]));
+        return Ok((0.0, [0.0; 5]));
     }
-    let kmat = train_cov(s, &hyper);
-    let (l, _) = cholesky_jitter(&kmat, hyper.signal_var + hyper.noise_var)?;
+    let kmat = train_cov(s, &hyper, &rep);
+    let (l, _) = cholesky_jitter(
+        &kmat,
+        hyper.signal_var + hyper.noise_var + rep.bio_var + rep.tech_var,
+    )?;
     // K⁻¹ = L⁻ᵀ L⁻¹
     let mut kinv = Mat::<f64>::identity(n, n);
     solve_lower(l.as_ref(), &mut kinv);
@@ -373,13 +469,19 @@ pub fn log_marginal_likelihood(
     let value = -0.5 * ypy - 0.5 * logdet - 0.5 * (n - p) as f64 * LN_2PI;
 
     let k = hyper.kernel();
-    let mut g = [0.0; 3];
+    let mut g = [0.0; 5];
     for i in 0..n {
         for j in 0..n {
             let d = s.u[i] - s.u[j];
             let wij = alpha[i] * alpha[j] - pm[(i, j)];
             g[0] += wij * k.dk_dlog_length_scale(d);
             g[1] += wij * k.k(d);
+            if s.same_bio(i, j) {
+                g[3] += wij * rep.bio_var;
+            }
+            if s.same_tech(i, j) {
+                g[4] += wij * rep.tech_var;
+            }
         }
         g[2] += (alpha[i] * alpha[i] - pm[(i, i)]) * hyper.noise_var;
     }

@@ -31,6 +31,20 @@ observations \\(y_i\\) at times \\(t_i\\), \\(i = 1..n\\), typically
   original time units by the chain rule.
 * **Noise.** \\(s_i\\) is a known per-observation SD, if the input has one.
   Variances add, so the total SD is \\(\sqrt{\sigma_n^2+s_i^2}\\).
+* **Nested replicates.** When every time point was stimulated separately,
+  the biological replicates at different times are different cultures, so
+  they are not trajectories. All measurements of a (site, condition) feed one
+  curve, and repeated measurements of one unit share effects: with an
+  optional `tech_replicate` (e.g. an enrichment) in the design,
+  \\[ y_i = \beta + f(u_i) + \eta_{b(i)} + \zeta_{e(i)} + \varepsilon_i,\quad
+  \eta\sim\mathcal N(0,\sigma_b^2),\ \zeta\sim\mathcal N(0,\sigma_e^2), \\]
+  where \\(b\\) is the (time, replicate) unit and \\(e\\) the (time, replicate,
+  tech replicate) unit; \\(\varepsilon\\) is then the injection-level residual.
+  Technical repeats therefore count as repeats, not as independent
+  observations. \\(\sigma_b^2, \sigma_e^2\\) are pooled across series and only
+  estimated where the design identifies them
+  ([`crate::gp::ReplicateNoise`], [`crate::hyper::ReplicateLevels`]); with one
+  measurement per unit the model is the independent-noise one above.
 * **Baseline.** \\(\beta\\) is either fixed at 0, for log ratios or fold
   changes, or is a constant with a flat prior integrated out, for absolute
   log2 intensities (R&W §2.7). A zero-mean GP on absolute intensities would
@@ -48,7 +62,7 @@ Two or three points cannot identify a length-scale. Three modes:
 
 | mode | what is shared | method |
 |---|---|---|
-| pooled (default) | one \\(\theta\\) for all series | type-II maximum likelihood / MAP with a weak Normal prior on \\(\log\ell\\), L-BFGS (Liu & Nocedal 1989) with Moré–Thuente line search (1994), analytic gradient ([`crate::hyper`]) |
+| pooled (default) | one \\(\theta\\) (and \\(\sigma_b^2, \sigma_e^2\\) when identified) for all series | type-II maximum likelihood / MAP with a weak Normal prior on \\(\log\ell\\), L-BFGS (Liu & Nocedal 1989) with Moré–Thuente line search (1994), analytic gradient ([`crate::hyper`]) |
 | fixed | user-supplied \\(\theta\\) | none |
 | hierarchical (feature `bayes`) | per-series \\(\ell_s, \sigma^2_{f,s}\\) partially pooled, shared \\(\sigma_n^2\\) | NUTS (Hoffman & Gelman 2014) via `nuts-rs`, split-\\(\hat R\\) diagnostics (Gelman et al. 2013, §11.4). Curves are combined over draws by the law of total variance (module `bayes`, feature `bayes`) |
 

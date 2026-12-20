@@ -81,6 +81,7 @@ fn zero_mean_posterior_matches_python() {
             u: vecf(&case["t_obs"]),
             y: vecf(&case["y"]),
             obs_var: sig.iter().map(|x| x * x).collect(),
+            ..Default::default()
         };
         let x = vecf(&case["t_pred"]);
         let post = GpPosterior::fit(&s, h, MeanModel::Zero).unwrap();

@@ -19,6 +19,7 @@ fn series_strategy() -> impl Strategy<Value = SeriesData> {
                     u,
                     y,
                     obs_var: s.iter().map(|x| x * x).collect(),
+                    ..Default::default()
                 }
             })
     })
@@ -116,6 +117,7 @@ fn zero_mean_on_absolute_intensities_is_biased_but_constant_mean_is_not() {
         u: vec![0.0, 15.0, 60.0],
         y: vec![25.0, 26.0, 25.5],
         obs_var: vec![0.04; 3],
+        ..Default::default()
     };
     let h = Hyper {
         length_scale: 30.0,
@@ -150,6 +152,7 @@ fn bands_widen_between_points() {
         u: vec![0.0, 60.0],
         y: vec![0.0, 1.0],
         obs_var: vec![0.01; 2],
+        ..Default::default()
     };
     let h = Hyper {
         length_scale: 20.0,

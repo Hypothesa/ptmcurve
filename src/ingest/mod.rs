@@ -378,6 +378,15 @@ pub fn input_provenance(ing: &Ingested, design: &crate::design::Design) -> serde
         "rows_dropped": ing.dropped,
         "notes": ing.notes,
         "design": design,
+        "excluded_samples": design
+            .samples
+            .iter()
+            .filter_map(|d| {
+                d.exclude
+                    .as_ref()
+                    .map(|why| serde_json::json!({"sample": d.sample, "reason": why}))
+            })
+            .collect::<Vec<_>>(),
     })
 }
 
@@ -427,8 +436,10 @@ pub fn write_canonical(path: impl AsRef<Path>, ing: &Ingested) -> Result<()> {
 
 /// Join canonical rows with the design into a [`crate::data::Dataset`] for smoothing.
 ///
-/// `sample` becomes `replicate`/`condition`/`time` via the design; the site is
-/// the series key. Fails if any (site, sample) pair occurs twice.
+/// `sample` becomes `replicate`/`condition`/`time` (and `tech_replicate`) via
+/// the design; the site is the series key. Samples the design excludes are
+/// left out (their reasons are in [`crate::design::Design::notes`] and in
+/// [`input_provenance`]). Fails if any (site, sample) pair occurs twice.
 pub fn to_dataset(
     ing: &Ingested,
     design: &crate::design::Design,
@@ -448,6 +459,9 @@ pub fn to_dataset(
         let d = design
             .get(&r.sample)
             .ok_or_else(|| Error::Design(format!("no design entry for sample {:?}", r.sample)))?;
+        if d.exclude.is_some() {
+            continue;
+        }
         obs.push(Observation {
             site_id: r.site_id.clone(),
             condition: d.condition.clone(),
@@ -455,6 +469,7 @@ pub fn to_dataset(
             time: d.time,
             value: r.value,
             sigma: r.sigma,
+            tech_replicate: d.tech_replicate.clone(),
         });
     }
     Dataset::new(

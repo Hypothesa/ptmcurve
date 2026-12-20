@@ -337,11 +337,13 @@ mod tests {
                 u: vec![0.0, 15.0, 60.0],
                 y: vec![20.0, 21.0, 20.4],
                 obs_var: vec![0.0; 3],
+                ..Default::default()
             },
             SeriesData {
                 u: vec![0.0, 15.0, 60.0, 60.0],
                 y: vec![18.0, 18.5, 17.0, 17.2],
                 obs_var: vec![0.01; 4],
+                ..Default::default()
             },
         ];
         let model = HierModel {

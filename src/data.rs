@@ -138,6 +138,10 @@ pub struct Observation {
     pub value: f64,
     /// Known measurement SD, if given.
     pub sigma: Option<f64>,
+    /// Technical replicate within (time, replicate), e.g. an enrichment, if
+    /// the design has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tech_replicate: Option<String>,
 }
 
 /// (site, condition) identifying one series.
@@ -237,6 +241,7 @@ impl Dataset {
             need("value")?,
         );
         let c_sigma = col("sigma");
+        let c_tech = col("tech_replicate");
         let mut obs = Vec::new();
         for (i, rec) in rdr.records().enumerate() {
             let rec = rec?;
@@ -273,12 +278,21 @@ impl Dataset {
                 time,
                 value,
                 sigma,
+                tech_replicate: c_tech
+                    .map(|c| field(c).to_string())
+                    .filter(|t| !is_missing(t)),
             });
         }
         Self::new(meta, obs)
     }
 
     /// Group rows into (site, condition) series, sorted by key.
+    ///
+    /// Observations with the same time and replicate label form one
+    /// biological unit, and with the same tech replicate as well one technical
+    /// unit ([`SeriesData::bio`], [`SeriesData::tech`]). Labels are left empty
+    /// when every unit holds a single observation, which is then the
+    /// independent-noise model.
     pub fn series(&self) -> Vec<Series> {
         let mut groups: BTreeMap<SeriesKey, Vec<usize>> = BTreeMap::new();
         for (i, o) in self.observations.iter().enumerate() {
@@ -312,6 +326,25 @@ impl Dataset {
                         .iter()
                         .map(|&i| self.observations[i].sigma.map_or(0.0, |s| s * s))
                         .collect(),
+                    bio: unit_labels(used.iter().map(|&i| {
+                        let o = &self.observations[i];
+                        (o.time.to_bits(), o.replicate.as_str(), None)
+                    })),
+                    tech: if used
+                        .iter()
+                        .all(|&i| self.observations[i].tech_replicate.is_some())
+                    {
+                        unit_labels(used.iter().map(|&i| {
+                            let o = &self.observations[i];
+                            (
+                                o.time.to_bits(),
+                                o.replicate.as_str(),
+                                o.tech_replicate.as_deref(),
+                            )
+                        }))
+                    } else {
+                        Vec::new()
+                    },
                 };
                 let mut distinct = times.clone();
                 distinct.dedup();
@@ -325,6 +358,22 @@ impl Dataset {
                 }
             })
             .collect()
+    }
+}
+
+/// Dense labels for unit keys; empty if no unit has two members.
+fn unit_labels<'a>(keys: impl Iterator<Item = (u64, &'a str, Option<&'a str>)>) -> Vec<u32> {
+    let mut ids: BTreeMap<(u64, &str, Option<&str>), u32> = BTreeMap::new();
+    let labels: Vec<u32> = keys
+        .map(|k| {
+            let n = ids.len() as u32;
+            *ids.entry(k).or_insert(n)
+        })
+        .collect();
+    if ids.len() == labels.len() {
+        Vec::new()
+    } else {
+        labels
     }
 }
 

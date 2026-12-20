@@ -27,7 +27,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::data::{Dataset, Series, SeriesKey, Warp};
 use crate::error::{Error, Result};
-use crate::gp::{GpPosterior, Hyper, MeanModel, SeriesData};
+use crate::gp::{GpPosterior, Hyper, MeanModel, ReplicateNoise, SeriesData};
 use crate::hyper::{HyperFit, HyperPrior, fit_pooled, initial_guess};
 use crate::linalg::cholesky_jitter;
 
@@ -151,6 +151,8 @@ pub struct SmoothResult {
     pub hyper: Hyper,
     /// Fit details (pooled mode only).
     pub hyper_fit: Option<HyperFit>,
+    /// Nested replicate-noise variances used (pooled mode; zero otherwise).
+    pub replicate_noise: ReplicateNoise,
     /// Sampler details (hierarchical mode only).
     #[cfg(feature = "bayes")]
     pub bayes_fit: Option<crate::bayes::BayesFit>,
@@ -194,7 +196,7 @@ fn default_grid(ds: &Dataset) -> Vec<f64> {
 /// for s in 0..20 {
 ///     for (t, y) in [(0.0, 20.0), (15.0, 21.0), (60.0, 20.5)] {
 ///         obs.push(Observation { site_id: format!("s{s}"), condition: "A".into(),
-///             replicate: "1".into(), time: t, value: y + 0.1 * s as f64, sigma: None });
+///             replicate: "1".into(), time: t, value: y + 0.1 * s as f64, sigma: None, tech_replicate: None });
 ///     }
 /// }
 /// let ds = Dataset::new(meta, obs).unwrap();
@@ -233,6 +235,15 @@ pub fn smooth(ds: &Dataset, opts: &SmoothOptions) -> Result<SmoothResult> {
             (fit.hyper, Some(fit))
         }
         #[cfg(feature = "bayes")]
+        HyperMode::Hierarchical(_) if data.iter().any(|d| !d.bio.is_empty()) => {
+            return Err(Error::InvalidInput(
+                "hierarchical mode does not model nested replicate noise; \
+                 use pooled hyperparameters for designs with several measurements \
+                 per (time, replicate)"
+                    .into(),
+            ));
+        }
+        #[cfg(feature = "bayes")]
         HyperMode::Hierarchical(bo) => {
             let fit = crate::bayes::fit_hierarchical(&data, mean_model, bo)?;
             let g = fit.global_mean;
@@ -242,6 +253,10 @@ pub fn smooth(ds: &Dataset, opts: &SmoothOptions) -> Result<SmoothResult> {
             (h, None)
         }
     };
+    let rep = hyper_fit
+        .as_ref()
+        .map(|f| f.replicate_noise)
+        .unwrap_or_default();
     let grid = match &opts.grid {
         Some(g) => {
             if g.iter().any(|t| !t.is_finite()) {
@@ -272,7 +287,7 @@ pub fn smooth(ds: &Dataset, opts: &SmoothOptions) -> Result<SmoothResult> {
             let mut r = smooth_series(
                 s,
                 ds.meta.warp,
-                &hypers,
+                (&hypers, rep),
                 mean_model,
                 &grid,
                 opts,
@@ -293,6 +308,7 @@ pub fn smooth(ds: &Dataset, opts: &SmoothOptions) -> Result<SmoothResult> {
     Ok(SmoothResult {
         hyper,
         hyper_fit,
+        replicate_noise: rep,
         #[cfg(feature = "bayes")]
         bayes_fit,
         mean_model,
@@ -354,7 +370,7 @@ fn shape_options(
 fn smooth_series(
     s: &Series,
     warp: Warp,
-    hypers: &[Hyper],
+    (hypers, rep): (&[Hyper], ReplicateNoise),
     mean: MeanModel,
     grid: &[f64],
     opts: &SmoothOptions,
@@ -404,7 +420,7 @@ fn smooth_series(
     let mut v_var = vec![0.0; m];
     let mut parts = Vec::with_capacity(hypers.len());
     for &h in hypers {
-        let post = GpPosterior::fit(&s.data, h, mean)?;
+        let post = GpPosterior::fit_rep(&s.data, h, rep, mean)?;
         let p = post.predict(&u);
         out.baseline += post.baseline() / nd;
         out.jitter = out.jitter.max(post.jitter());

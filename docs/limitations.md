@@ -49,6 +49,8 @@ What this package does not do, and where its numbers need care.
 * **Stationary kernel.** Responses that are fast early and slow late fit
   poorly on a linear time axis. The log-time warp helps; choose it before
   looking at the results.
+* **Nested replicate noise is pooled-mode only.** Hierarchical (NUTS) mode
+  refuses designs with several measurements per (time, replicate).
 * **Conditions are independent.** No information is shared between the
   curves of one site in different conditions, beyond the shared
   hyperparameters.

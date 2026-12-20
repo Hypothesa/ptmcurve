@@ -141,6 +141,40 @@ fn design_from_names_table_and_errors() {
 }
 
 #[test]
+fn design_table_tech_replicate_and_exclusions() {
+    let p = tmp(
+        "sites_for_exclude.txt",
+        &mq_sites("Contaminant", &[("P1", "3", "S", "", "", [2.0, 4.0])]),
+    );
+    let ing = read(&p).unwrap();
+    let table = tmp(
+        "design_exclude.csv",
+        "sample,condition,replicate,tech_replicate,time,time_unit,exclude\n\
+         A_15min_1,A,1,e1,15,min,\n\
+         A_60min_1,A,1,e2,,,re-run superseded (Table S2)\n",
+    );
+    let d = design::resolve(&ing.samples, &p, Some(&table)).unwrap();
+    assert_eq!(
+        d.get("A_15min_1").unwrap().tech_replicate.as_deref(),
+        Some("e1")
+    );
+    assert!(
+        d.notes
+            .iter()
+            .any(|n| n.contains("A_60min_1") && n.contains("superseded"))
+    );
+    let ds = ingest::to_dataset(&ing, &d, "t", phospho_velocity::data::Warp::Identity).unwrap();
+    assert_eq!(ds.observations.len(), 1);
+    assert_eq!(ds.observations[0].tech_replicate.as_deref(), Some("e1"));
+    let prov = ingest::input_provenance(&ing, &d);
+    assert_eq!(prov["excluded_samples"][0]["sample"], "A_60min_1");
+    assert_eq!(
+        prov["excluded_samples"][0]["reason"],
+        "re-run superseded (Table S2)"
+    );
+}
+
+#[test]
 fn sdrf_design_matches_data_file_stems() {
     let sdrf = tmp(
         "x.sdrf.tsv",

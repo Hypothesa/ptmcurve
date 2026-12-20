@@ -196,6 +196,8 @@ pub fn design_from_sdrf(t: &RawTable, path: &Path, samples: &[String]) -> Result
                     condition: c,
                     replicate: r,
                     time: f64::from_bits(t),
+                    tech_replicate: None,
+                    exclude: None,
                 });
             }
             _ => {
