@@ -5,7 +5,7 @@
 //!
 //! 1. an explicit design file, if given: an SDRF-Proteomics file (detected
 //!    by its `source name` column) or a minimal design table with columns
-//!    `sample, condition, replicate, time` and optional `time_unit`,
+//!    `sample, condition, replicate, time, time_unit` and optional
 //!    `tech_replicate` (a technical unit within a biological replicate, e.g.
 //!    an enrichment; see [`crate::gp::ReplicateNoise`]) and `exclude` (a
 //!    non-empty reason drops that sample, and the reason is kept in the
@@ -14,6 +14,11 @@
 //! 3. the sample names, only when every name matches one unambiguous pattern
 //!    (see [`infer_from_names`]);
 //! 4. otherwise an error that lists the samples and asks for a design table.
+//!
+//! Times are always returned in minutes ([`Design::time_unit`] is `"min"`).
+//! Every source must give one time unit (`s`, `min`, `h`, `d`, `week` or a
+//! spelled-out form) for all its samples; mixed units in one file are an
+//! error, and months / years (no fixed length) are refused.
 //!
 //! Every sample in the data must be covered; nothing is guessed silently, and
 //! [`Design::source`] and [`Design::notes`] say how the design was obtained.
@@ -25,6 +30,7 @@ use serde::Serialize;
 
 use crate::error::{Error, Result};
 use crate::ingest::{FileFormat, read_raw};
+use crate::sdrf::{normalise_unit, to_minutes};
 
 /// Design of one sample.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -71,7 +77,7 @@ pub enum DesignSource {
 pub struct Design {
     /// Per-sample entries, in data sample order.
     pub samples: Vec<SampleDesign>,
-    /// Unit of `time`.
+    /// Unit of `time`: always `"min"` (inputs are converted).
     pub time_unit: String,
     /// Where it came from.
     pub source: DesignSource,
@@ -121,7 +127,7 @@ pub fn resolve(samples: &[String], data_path: &Path, explicit: Option<&Path>) ->
     infer_from_names(samples).map_err(|why| {
         Error::Design(format!(
             "no SDRF file found and the sample names do not determine the design ({why}).\n\
-             Provide a design table (CSV/TSV) with columns sample, condition, replicate, time[, time_unit] \
+             Provide a design table (CSV/TSV) with columns sample, condition, replicate, time, time_unit \
              covering these {} samples: {}",
             samples.len(),
             samples.join(", ")
@@ -156,7 +162,7 @@ fn read_design_file(path: &Path, samples: &[String]) -> Result<Design> {
         need("replicate")?,
         need("time")?,
     );
-    let cu = col("time_unit");
+    let cu = need("time_unit")?;
     let (ctr, cx) = (col("tech_replicate"), col("exclude"));
     let opt = |r: &Vec<String>, c: Option<usize>| {
         c.map(|c| r[c].trim().to_string()).filter(|v| !v.is_empty())
@@ -178,8 +184,16 @@ fn read_design_file(path: &Path, samples: &[String]) -> Result<Design> {
                 )));
             }
         };
-        if let (Some(u), None) = (cu, &exclude) {
-            units.push(r[u].clone());
+        if exclude.is_none() {
+            let u = normalise_unit(&r[cu]).ok_or_else(|| {
+                Error::Design(format!(
+                    "{} row {}: time_unit {:?} is missing or not a known unit",
+                    path.display(),
+                    i + 2,
+                    r[cu]
+                ))
+            })?;
+            units.push(u);
         }
         if map
             .insert(
@@ -195,11 +209,18 @@ fn read_design_file(path: &Path, samples: &[String]) -> Result<Design> {
             )));
         }
     }
-    units.sort();
+    units.sort_unstable();
     units.dedup();
     if units.len() > 1 {
         return Err(Error::Design(format!(
-            "{}: mixed time units {units:?}",
+            "{}: mixed time units {units:?} in one file; use one unit for every sample",
+            path.display()
+        )));
+    }
+    let unit = units.first().copied().unwrap_or("min");
+    if to_minutes(1.0, unit).is_none() {
+        return Err(Error::Design(format!(
+            "{}: time unit {unit:?} has no fixed length in minutes",
             path.display()
         )));
     }
@@ -212,6 +233,9 @@ fn read_design_file(path: &Path, samples: &[String]) -> Result<Design> {
     }
     let extra = map.len() - samples.len();
     let mut notes = vec![];
+    if unit != "min" {
+        notes.push(format!("times converted from {unit} to minutes"));
+    }
     if extra > 0 {
         notes.push(format!(
             "{extra} design rows have no matching sample in the data"
@@ -231,13 +255,13 @@ fn read_design_file(path: &Path, samples: &[String]) -> Result<Design> {
                     sample: s.clone(),
                     condition: c,
                     replicate: r,
-                    time: t,
+                    time: to_minutes(t, unit).unwrap(),
                     tech_replicate: tr,
                     exclude: x,
                 }
             })
             .collect(),
-        time_unit: units.pop().unwrap_or_else(|| "unspecified".into()),
+        time_unit: "min".into(),
         source: DesignSource::Table {
             path: path.display().to_string(),
         },
@@ -264,15 +288,6 @@ fn time_token(tok: &str) -> Option<(f64, &'static str)> {
     Some((v, unit))
 }
 
-fn to_minutes(v: f64, unit: &str) -> f64 {
-    match unit {
-        "s" => v / 60.0,
-        "h" => v * 60.0,
-        "d" => v * 1440.0,
-        _ => v,
-    }
-}
-
 /// Replicate token: `1`, `r1`, `rep1`, `R2`, `br3`.
 fn rep_token(tok: &str) -> Option<String> {
     let l = tok.to_ascii_lowercase();
@@ -290,7 +305,7 @@ fn rep_token(tok: &str) -> Option<String> {
 /// `m`, `min`, `h`, `hr`, `d`, …) and the **last** token is a replicate
 /// (`1`, `r1`, `rep1`, `br1`) distinct from the time token. The condition is
 /// the remaining tokens joined with `_` (empty → `"all"`). Every sample must
-/// match. Mixed units are converted to minutes. A bare number is never taken
+/// match, all with the same time unit; times are returned in minutes. A bare number is never taken
 /// as a time, and a replicate index is never taken as a time.
 ///
 /// ```
@@ -354,17 +369,21 @@ pub fn infer_from_names(samples: &[String]) -> std::result::Result<Design, Strin
     let mut units: Vec<&str> = parsed.iter().map(|p| p.4).collect();
     units.sort_unstable();
     units.dedup();
-    let (unit, convert) = if units.len() == 1 {
-        (units[0].to_string(), false)
-    } else {
-        ("min".to_string(), true)
-    };
+    if units.len() > 1 {
+        return Err(format!(
+            "sample names mix time units {units:?}; use one unit for every sample"
+        ));
+    }
+    let unit = units[0];
+    if to_minutes(1.0, unit).is_none() {
+        return Err(format!("time unit {unit:?} has no fixed length in minutes"));
+    }
     let mut notes = vec![format!(
         "design inferred from {} sample names",
         samples.len()
     )];
-    if convert {
-        notes.push(format!("mixed time units {units:?} converted to minutes"));
+    if unit != "min" {
+        notes.push(format!("times converted from {unit} to minutes"));
     }
     let entries: Vec<SampleDesign> = parsed
         .into_iter()
@@ -372,7 +391,7 @@ pub fn infer_from_names(samples: &[String]) -> std::result::Result<Design, Strin
             sample: s,
             condition: c,
             replicate: r,
-            time: if convert { to_minutes(v, u) } else { v },
+            time: to_minutes(v, u).unwrap(),
             tech_replicate: None,
             exclude: None,
         })
@@ -388,13 +407,13 @@ pub fn infer_from_names(samples: &[String]) -> std::result::Result<Design, Strin
     }
     for e in &entries {
         notes.push(format!(
-            "{} → condition {:?}, replicate {:?}, time {} {}",
-            e.sample, e.condition, e.replicate, e.time, unit
+            "{} → condition {:?}, replicate {:?}, time {} min",
+            e.sample, e.condition, e.replicate, e.time
         ));
     }
     Ok(Design {
         samples: entries,
-        time_unit: unit,
+        time_unit: "min".into(),
         source: DesignSource::SampleNames {
             pattern: "<condition tokens>_<number><time unit>_<replicate>".into(),
         },

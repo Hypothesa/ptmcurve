@@ -179,7 +179,7 @@ fn sdrf_design_matches_data_file_stems() {
     let sdrf = tmp(
         "x.sdrf.tsv",
         "source name\tcharacteristics[biological replicate]\tassay name\tcomment[data file]\tfactor value[time]\tfactor value[treatment]\n\
-         s1\t1\trun 1\tA_15min_1.raw\t15 minute\tEGF\n\
+         s1\t1\trun 1\tA_15min_1.raw\t0.25 hour\tEGF\n\
          s2\t1\trun 2\tA_60min_1.raw\t1 hour\tEGF\n",
     );
     let names: Vec<String> = ["A_15min_1", "A_60min_1"]
@@ -190,6 +190,78 @@ fn sdrf_design_matches_data_file_stems() {
     assert_eq!(d.time_unit, "min");
     assert_eq!(d.get("A_60min_1").unwrap().time, 60.0);
     assert_eq!(d.get("A_15min_1").unwrap().condition, "EGF");
+}
+
+#[test]
+fn time_units_are_required_single_and_converted_to_minutes() {
+    let p = tmp(
+        "sites_for_units.txt",
+        &mq_sites("Contaminant", &[("P1", "3", "S", "", "", [2.0, 4.0])]),
+    );
+    let ing = read(&p).unwrap();
+    let names = &ing.samples;
+    let (a, b) = (&names[0], &names[1]);
+    let table = |name: &str, body: &str| tmp(name, body);
+    // Hours are converted.
+    let t = table(
+        "units_h.csv",
+        &format!("sample,condition,replicate,time,time_unit\n{a},A,1,0.5,h\n{b},A,1,24,hours\n"),
+    );
+    let d = design::resolve(names, &p, Some(&t)).unwrap();
+    assert_eq!(d.time_unit, "min");
+    assert_eq!(d.get(a).unwrap().time, 30.0);
+    assert_eq!(d.get(b).unwrap().time, 1440.0);
+    assert!(d.notes.iter().any(|n| n.contains("from h to minutes")));
+    // Mixed units in one file are an error, not a silent conversion.
+    let t = table(
+        "units_mixed.csv",
+        &format!("sample,condition,replicate,time,time_unit\n{a},A,1,45,min\n{b},A,1,24,h\n"),
+    );
+    let e = design::resolve(names, &p, Some(&t))
+        .unwrap_err()
+        .to_string();
+    assert!(e.contains("mixed time units"), "{e}");
+    // The unit column is required, and a blank or unknown unit is an error.
+    let t = table(
+        "units_none.csv",
+        &format!("sample,condition,replicate,time\n{a},A,1,0\n{b},A,1,10\n"),
+    );
+    let e = design::resolve(names, &p, Some(&t))
+        .unwrap_err()
+        .to_string();
+    assert!(e.contains("time_unit"), "{e}");
+    let t = table(
+        "units_blank.csv",
+        &format!("sample,condition,replicate,time,time_unit\n{a},A,1,0,min\n{b},A,1,10,\n"),
+    );
+    let e = design::resolve(names, &p, Some(&t))
+        .unwrap_err()
+        .to_string();
+    assert!(e.contains("time_unit"), "{e}");
+    // Months have no fixed length.
+    let t = table(
+        "units_month.csv",
+        &format!("sample,condition,replicate,time,time_unit\n{a},A,1,0,month\n{b},A,1,1,month\n"),
+    );
+    assert!(design::resolve(names, &p, Some(&t)).is_err());
+}
+
+#[test]
+fn sdrf_mixed_time_units_are_an_error() {
+    let sdrf = tmp(
+        "mixed.sdrf.tsv",
+        "source name\tcharacteristics[biological replicate]\tassay name\tcomment[data file]\tfactor value[time]\tfactor value[treatment]\n\
+         s1\t1\trun 1\tA_15min_1.raw\t15 minute\tEGF\n\
+         s2\t1\trun 2\tA_60min_1.raw\t1 hour\tEGF\n",
+    );
+    let names: Vec<String> = ["A_15min_1", "A_60min_1"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    let e = design::resolve(&names, &sdrf, Some(&sdrf))
+        .unwrap_err()
+        .to_string();
+    assert!(e.contains("mixed time units"), "{e}");
 }
 
 proptest! {

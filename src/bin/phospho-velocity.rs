@@ -36,7 +36,7 @@ enum MM {
 
 #[derive(Args)]
 struct DesignArgs {
-    /// Design file: SDRF-Proteomics, or a table with sample, condition, replicate, time[, time_unit].
+    /// Design file: SDRF-Proteomics, or a table with sample, condition, replicate, time, time_unit (one unit per file; times are converted to minutes).
     /// Default: an *.sdrf.tsv next to the input, else inferred from unambiguous sample names.
     #[arg(long)]
     design: Option<PathBuf>,

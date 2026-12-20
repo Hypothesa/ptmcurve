@@ -55,7 +55,12 @@ pub(crate) fn parse_time_with_unit(s: &str) -> Option<(f64, &'static str)> {
     let split = s.find(|c: char| !(c.is_ascii_digit() || c == '.' || c == '-'))?;
     let (num, unit) = s.split_at(split);
     let v: f64 = num.trim().parse().ok()?;
-    let unit = match unit.trim() {
+    Some((v, normalise_unit(unit)?))
+}
+
+/// Canonical spelling of a time unit (`"minutes"` → `"min"`), if known.
+pub(crate) fn normalise_unit(unit: &str) -> Option<&'static str> {
+    let unit = match unit.trim().to_ascii_lowercase().as_str() {
         "s" | "sec" | "second" | "seconds" => "s",
         "m" | "min" | "mins" | "minute" | "minutes" => "min",
         "h" | "hr" | "hrs" | "hour" | "hours" => "h",
@@ -65,17 +70,20 @@ pub(crate) fn parse_time_with_unit(s: &str) -> Option<(f64, &'static str)> {
         "year" | "years" => "year",
         _ => return None,
     };
-    Some((v, unit))
+    Some(unit)
 }
 
-fn to_minutes(v: f64, unit: &str) -> f64 {
-    match unit {
+/// `v` in canonical `unit` → minutes. Months and years have no fixed length
+/// and are refused.
+pub(crate) fn to_minutes(v: f64, unit: &str) -> Option<f64> {
+    Some(match unit {
         "s" => v / 60.0,
+        "min" => v,
         "h" => v * 60.0,
         "d" => v * 1440.0,
         "week" => v * 10080.0,
-        _ => v,
-    }
+        _ => return None,
+    })
 }
 
 /// Build a [`Design`] for `samples` from a parsed SDRF table.
@@ -144,17 +152,17 @@ pub fn design_from_sdrf(t: &RawTable, path: &Path, samples: &[String]) -> Result
     let mut units: Vec<&str> = rows.iter().map(|r| r.time.1).collect();
     units.sort_unstable();
     units.dedup();
-    let convert = units.len() > 1;
-    if convert && units.iter().any(|u| matches!(*u, "month" | "year")) {
+    if units.len() > 1 {
         return Err(err(format!(
-            "mixed time units {units:?} include months/years, which have no fixed length"
+            "mixed time units {units:?} in one file; use one unit for every sample"
         )));
     }
-    let unit = if convert {
-        "min"
-    } else {
-        units.first().copied().unwrap_or("min")
-    };
+    let unit = units.first().copied().unwrap_or("min");
+    if to_minutes(1.0, unit).is_none() {
+        return Err(err(format!(
+            "time unit {unit:?} has no fixed length in minutes"
+        )));
+    }
 
     let mut out = Vec::new();
     let mut notes = vec![];
@@ -167,11 +175,7 @@ pub fn design_from_sdrf(t: &RawTable, path: &Path, samples: &[String]) -> Result
         let mut designs: Vec<(String, String, u64)> = hits
             .iter()
             .map(|r| {
-                let t = if convert {
-                    to_minutes(r.time.0, r.time.1)
-                } else {
-                    r.time.0
-                };
+                let t = to_minutes(r.time.0, r.time.1).unwrap();
                 (r.cond.clone(), r.rep.clone(), t.to_bits())
             })
             .collect();
@@ -208,15 +212,15 @@ pub fn design_from_sdrf(t: &RawTable, path: &Path, samples: &[String]) -> Result
         }
     }
     notes.push(format!("matched samples by {how:?}"));
-    if convert {
-        notes.push(format!("mixed time units {units:?} converted to minutes"));
+    if unit != "min" {
+        notes.push(format!("times converted from {unit} to minutes"));
     }
     if c_rep.is_none() {
         notes.push("no `characteristics[biological replicate]`; replicate = source name".into());
     }
     Ok(Design {
         samples: out,
-        time_unit: unit.to_string(),
+        time_unit: "min".to_string(),
         source: DesignSource::Sdrf {
             path: path.display().to_string(),
         },
