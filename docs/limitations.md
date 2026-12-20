@@ -23,7 +23,7 @@ What this package does not do, and where its numbers need care.
 * **Fitted ℓ is long on sparse designs.** When the data support a
   length-scale longer than the experiment, curves are nearly straight.
   That is the data's answer, not an artefact.
-  - `ptmcurve-plot`'s length-scale slider shows how much the data
+  - The length-scale slider of `figures/curves.html` shows how much the data
     support other values of ℓ.
   - Fixing a shorter ℓ (`--fixed-hyper`) makes curves bend, but it
     overrides the evidence; report it as an assumption.

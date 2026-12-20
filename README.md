@@ -120,8 +120,9 @@ cargo install --git https://github.com/bibymaths/ptmcurve --tag v0.3.0 --feature
 cargo install --git https://github.com/bibymaths/ptmcurve --tag v0.3.0 --features cli,bayes
 ```
 
-Pure Rust, with no C or LAPACK dependencies. The library and the command
-need Rust 1.89 or newer.
+Pure Rust, with no C or LAPACK dependencies. The command needs Rust 1.92 or
+newer (the PDF backend of the figures); the library without the `plot`
+feature needs 1.89.
 
 ## Use
 
@@ -188,20 +189,33 @@ and `smooth::smooth_with_progress`.
 | `observations.csv` | every input observation, unchanged, whether it was used, and its technical replicate (if the design has one) |
 | `covariance.csv`, `samples.csv`, `shapes.csv` | optional |
 | `metadata.json` | provenance |
+| `figures/` | SVG, PDF and the interactive HTML page (below) |
 
 ### Figures and the interactive viewer
 
-[`ptmcurve-plot`](ptmcurve-plot/) draws a bundle as SVG and PDF, plus one
-self-contained HTML page with hover values and, optionally, the
-length-scale slider. It is a separate tool in this repository and needs
-Rust 1.92; the library has no plotting dependencies.
+Every `ptmcurve smooth` run also writes `figures/` into the bundle:
+
+| file | contents |
+|---|---|
+| `figures/curves.svg`, `figures/curves.pdf` | the twelve sites with the largest change: 90 % and 50 % bands, posterior mean and observations, one panel per site |
+| `figures/curves.html` | the same figure in one self-contained page: hover values and a live length-scale slider that recomputes every curve in the browser |
+
+The slider runs the library's own GP posterior, compiled to WebAssembly and
+embedded in the page; no network access is needed. Next to it, a chart
+shows how strongly the data support each length-scale. `--no-plot` skips
+the figures.
+
+`ptmcurve plot` redraws a bundle with other sites or options:
 
 ```sh
-cargo build --release -p ptmcurve-plot
-cargo build -p ptmcurve-wasm --target wasm32-unknown-unknown --profile wasm   # for the slider
-target/release/ptmcurve-plot results/ --out figs/top12 \
-  --wasm target/wasm32-unknown-unknown/wasm/ptmcurve_wasm.wasm
+ptmcurve plot results/ --sites "P12345_S10,P12345_T20" --out figs/two
+ptmcurve plot results/ --top 6 --rank bend --log-time 1
+ptmcurve plot results/ --length-scales 10,30   # fixed-ℓ panels next to the fitted ones
 ```
+
+Before drawing, the fitted curves are recomputed and compared with
+`curves.csv`; a difference above 1e-8 is an error. See
+[`ptmcurve::plot`](https://bibymaths.github.io/ptmcurve/api/ptmcurve/plot/index.html).
 
 ### As a library
 

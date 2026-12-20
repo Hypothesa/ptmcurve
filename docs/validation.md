@@ -25,8 +25,8 @@ slider, a chart shows how strongly the data support each value.
 
 Each page is one self-contained HTML file with no network access. The same
 files are in the repository under `docs/gallery/` and open in any browser.
-They are made with `ptmcurve-plot` (see its README); how each page was made
-is listed in `docs/gallery/README.md`.
+They are made with `ptmcurve plot`; how each page was made is listed in
+`docs/gallery/README.md`.
 
 # Real data: subsample benchmark
 

@@ -19,7 +19,7 @@ were fixed are listed in the deviations guide (`guide::deviations`).
 - *(ingest)* Automatic readers for MaxQuant, FragPipe, Spectronaut, DIA-NN, Proteome Discoverer, PEAKS, Skyline and mzTab site reports, with tool and version detected from the columns; design from SDRF, a design table or unambiguous sample names; any PTM through the canonical long table.
 - *(cli)* `ptmcurve inspect`, `convert` and `smooth` (feature `cli`).
 - *(progress)* `Progress` trait in the library (stage, done, total, non-converged starts), reported by `smooth_with_progress` and `fit_pooled_with_progress`. The CLI renders it with indicatif (spinners, a bar with ETA, hidden when stderr is not a terminal), as `--progress json`, or not at all with `--quiet`.
-- *(plot)* `ptmcurve-plot` (SVG/PDF figures and a self-contained HTML viewer, optional log time axis) and `ptmcurve-wasm` (the GP posterior in WebAssembly for the viewer's live length-scale slider), as workspace crates outside the library.
+- *(plot)* Figures in every bundle: `ptmcurve smooth` writes `figures/curves.svg`, `.pdf` and `.html`, a self-contained page with hover values and a live length-scale slider that runs the GP posterior compiled to WebAssembly (`ptmcurve-wasm`, embedded as `plot::WASM`). `ptmcurve plot` redraws a bundle with other sites, ranking, conditions, fixed length-scales or a log time axis; `--no-plot` skips the figures. Feature `plot` (in `cli`; Rust ≥ 1.92), library API `plot::plot_bundle`.
 
 ### 📦 Output
 
@@ -52,4 +52,4 @@ were fixed are listed in the deviations guide (`guide::deviations`).
 
 ### ⚙️ CI
 
-- fmt, clippy, tests on Linux, macOS and Windows, rustdoc with `-D warnings`, MSRV 1.89, cargo-deny, package dry run; clippy and a wasm32 build for the workspace tools.
+- fmt, clippy, tests on Linux, macOS and Windows, rustdoc with `-D warnings`, MSRV 1.89 for the library without `plot` and 1.92 with every feature, cargo-deny, package dry run; clippy and a wasm32 build of `ptmcurve-wasm`, whose committed module is checked against the native posterior.

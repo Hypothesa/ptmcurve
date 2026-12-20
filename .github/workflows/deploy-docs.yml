@@ -2,7 +2,7 @@
 # PhosKinTime, KinOpt and TFOpt; the github-pages environment lets only main deploy). The site is:
 #   /            docs/index.html (landing page) and docs/assets/brand/
 #   /api/        rustdoc of the library: API reference and the guide (model, limitations, validation, deviations)
-#   /gallery/    docs/gallery/: the live interactive pages, committed (made by ptmcurve-plot; see its README)
+#   /gallery/    docs/gallery/: the live interactive pages, committed (made by `ptmcurve plot`; see its README)
 name: Deploy docs to GitHub Pages
 
 on:

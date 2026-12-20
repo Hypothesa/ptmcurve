@@ -17,22 +17,19 @@ The WebAssembly curves agree with the native ones to ≤ 2e-14 on every page.
 
 Version 0.3.0. The smoothing uses default options unless listed:
 
-| page | input | `ptmcurve smooth` | `ptmcurve-plot` |
+| page | input | `ptmcurve smooth` | `ptmcurve plot` |
 |---|---|---|---|
 | PXD000293 | `Phospho (STY)Sites.txt` (MaxQuant), design `benchmarks/designs/PXD000293.csv` | — | `--min-times 4` |
-| PXD054441 | `STY_79.9663.tsv` (FragPipe), design `benchmarks/designs/PXD054441_phospho.csv` | `--log-warp-offset 10` | `--min-times 4 --log-time 10 --conditions SH-SY5Y/NTRK1+NGF,SH-SY5Y/NTRK2+BDNF,SH-SY5Y/NTRK3+NT-3` |
+| PXD054441 | `STY_79.9663.tsv` (FragPipe), design `benchmarks/designs/PXD054441_phospho.csv` | `--log-warp-offset 10` | `--min-times 4 --conditions SH-SY5Y/NTRK1+NGF,SH-SY5Y/NTRK2+BDNF,SH-SY5Y/NTRK3+NT-3` |
 | PXD043370 | long table from the authors' collapsed site matrix, control conditions (`CTRL`, `CTRL_400nM`) removed | `--value-type log2-intensity --time-unit h` | `--min-times 3` |
 | PXD043599 | long table from the authors' fold changes, capped values set missing | `--value-type log2-fc --time-unit min` | `--min-times 5 --log-time 1 --columns 2` |
 | PXD058852 | long table from the authors' fold changes (no insulin) | `--value-type log2-fc --time-unit min` | `--min-times 3 --log-time 1 --columns 2` |
 
 The long tables are written by `benchmarks/harness` (`convert`) from the
 authors' tables deposited in PRIDE; `benchmarks/reports/` names each file
-and records the dataset's provenance and decisions. Every
-`ptmcurve-plot` call also passes `--wasm` with the module built by:
-
-```sh
-cargo build -p ptmcurve-wasm --target wasm32-unknown-unknown --profile wasm
-```
+and records the dataset's provenance and decisions. PXD054441 is drawn on a
+log time axis, log10(time + 10 min), because its bundle was smoothed under
+that warp; the two fold-change pages ask for one with `--log-time 1`.
 
 Sites are the twelve with the largest change from the first time point
 beyond one posterior SD (`--rank change`, the default). They are chosen
