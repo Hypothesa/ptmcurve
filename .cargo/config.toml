@@ -1,0 +1,6 @@
+# Only for the WebAssembly build of `ptmcurve-wasm`: ptmcurve never draws OS
+# randomness (all seeds are explicit), but `rand` links `getrandom`, which
+# refuses to compile for wasm32-unknown-unknown without a backend. The
+# "unsupported" backend always returns an error and imports nothing.
+[target.wasm32-unknown-unknown]
+rustflags = ['--cfg', 'getrandom_backend="unsupported"']

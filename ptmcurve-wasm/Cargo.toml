@@ -1,0 +1,14 @@
+[package]
+name = "ptmcurve-wasm"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.89"
+license = "BSD-3-Clause"
+publish = false
+description = "WebAssembly build of the ptmcurve GP posterior for the HTML viewer"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+ptmcurve = { version = "0.3.0", path = "..", default-features = false }

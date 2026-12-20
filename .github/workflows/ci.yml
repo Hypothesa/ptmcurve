@@ -82,12 +82,30 @@ jobs:
       - run: cargo check --locked --all-targets --all-features
       - run: cargo check --locked --lib --no-default-features
 
+  tools:
+    # ptmcurve-plot (MSRV 1.92, charton) and ptmcurve-wasm; not part of the library.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: tools
+      - run: cargo clippy --locked -p ptmcurve-plot --all-targets -- -D warnings
+      - run: cargo clippy --locked -p ptmcurve-wasm --target wasm32-unknown-unknown -- -D warnings
+      - run: cargo build --locked -p ptmcurve-wasm --target wasm32-unknown-unknown --profile wasm
+
   deny:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
+          # whole workspace: also the plotting tool and the WebAssembly crate
+          arguments: --workspace
           command: check advisories bans licenses sources
 
   package:
