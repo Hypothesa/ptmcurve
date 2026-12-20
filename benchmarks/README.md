@@ -28,4 +28,5 @@ is an undocumented sixth line, flagged and not resolved.
   [`reports/RESULTS.md`](reports/RESULTS.md) has the scored results and
   [`reports/SYNTHETIC.md`](reports/SYNTHETIC.md) the synthetic recovery study
   (known true curves).
+  [`reports/SPEED.md`](reports/SPEED.md) has run times.
 - `results/`: raw output of every run (JSON + log).

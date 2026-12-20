@@ -40,6 +40,10 @@ cli = ["dep:clap", "dep:tracing-subscriber", "dep:indicatif"]
 # Full-Bayes hierarchical mode sampled with NUTS (nuts-rs).
 bayes = ["dep:nuts-rs"]
 
+[[bench]]
+name = "smooth"
+harness = false
+
 [[bin]]
 name = "ptmcurve"
 path = "src/bin/ptmcurve/main.rs"
