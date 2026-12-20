@@ -24,6 +24,9 @@ pub enum Error {
     /// I/O error.
     #[error(transparent)]
     Io(#[from] std::io::Error),
+    /// A figure could not be drawn or written (feature `plot`).
+    #[error("plot: {0}")]
+    Plot(String),
     /// CSV parse/write error.
     #[error(transparent)]
     Csv(#[from] csv::Error),

@@ -37,9 +37,9 @@
 //! The same pipeline is available as the `ptmcurve` command (feature
 //! `cli`): `inspect`, `convert` and `smooth`. Long runs report progress
 //! through [`progress::Progress`] ([`smooth::smooth_with_progress`]).
-//! Figures and an interactive HTML viewer come from the separate
-//! `ptmcurve-plot` tool in the repository; it is not a dependency of this
-//! library.
+//! With feature `plot` (part of `cli`), `plot::plot_bundle` draws a bundle
+//! as SVG, PDF and one self-contained HTML page with a live length-scale
+//! slider; `ptmcurve smooth` writes these into every bundle.
 //!
 //! # Guide
 //!
@@ -57,7 +57,8 @@
 //! | `xlsx` | yes | reading `.xlsx` / `.xls` / `.ods` (calamine) |
 //! | `parquet` | yes | reading `.parquet` (arrow / parquet, pure Rust) |
 //! | `bayes` | no | hierarchical full-Bayes mode, NUTS via `nuts-rs` (module `bayes`) |
-//! | `cli` | no | the `ptmcurve` binary (clap, tracing-subscriber, indicatif) |
+//! | `plot` | no | figures of a bundle: SVG, PDF and an HTML page with a live length-scale slider (module `plot`, charton; Rust ≥ 1.92) |
+//! | `cli` | no | the `ptmcurve` binary (clap, tracing-subscriber, indicatif; includes `plot`) |
 #![doc(
     html_logo_url = "https://raw.githubusercontent.com/bibymaths/ptmcurve/main/docs/assets/brand/logo.svg",
     html_favicon_url = "https://raw.githubusercontent.com/bibymaths/ptmcurve/main/docs/assets/brand/favicon.svg"
@@ -88,6 +89,8 @@ pub mod hyper;
 pub mod ingest;
 pub mod kernel;
 mod linalg;
+#[cfg(feature = "plot")]
+pub mod plot;
 pub mod progress;
 pub mod sdrf;
 pub mod shapes;

@@ -10,6 +10,7 @@
 //! | `samples.csv` (optional) | series × sample × time | `site_id, condition, sample, time, value` |
 //! | `shapes.csv` (optional) | series × reported grid time | `site_id, condition, time, mean, sd, velocity_mean, velocity_sd, w_constant, w_saturating, w_transient` (parametric comparison) |
 //! | `metadata.json` | — | provenance: package version, dataset id, value type, time unit, warp, mean model, hyperparameters and fit, options; for ingested files also `input` (tool, variant, file, SHA-256, rows dropped, notes, design and its source) |
+//! | `figures/curves.svg`, `.pdf`, `.html` | — | written by `ptmcurve smooth` (feature `plot`; not by [`write_bundle`]): see the `plot` module |
 //!
 //! Hyperparameters are fitted once for all series (pooled), so the `fit_*`
 //! columns repeat the status of that one fit for every smoothed series:

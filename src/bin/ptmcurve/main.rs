@@ -129,7 +129,58 @@ enum Cmd {
         /// Posterior draws kept for curve averaging.
         #[arg(long, default_value_t = 100)]
         keep_draws: usize,
+        /// Do not write figures/ (curves.svg, curves.pdf, curves.html) into the bundle.
+        #[arg(long)]
+        no_plot: bool,
     },
+    /// Draw a bundle: SVG, PDF and an HTML page with a live length-scale slider.
+    Plot {
+        /// Bundle directory written by `ptmcurve smooth`.
+        bundle: PathBuf,
+        /// Output stem: writes <OUT>.svg, <OUT>.pdf and <OUT>.html. Default: <BUNDLE>/figures/curves.
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// Sites to plot, comma-separated. Default: the best --top sites by --rank.
+        #[arg(long, value_delimiter = ',')]
+        sites: Vec<String>,
+        /// Number of sites when --sites is not given.
+        #[arg(long, default_value_t = 12)]
+        top: usize,
+        /// How to rank sites when --sites is not given.
+        #[arg(long, value_enum, default_value = "change")]
+        rank: RankArg,
+        /// Rank only sites observed at at least this many distinct times in every drawn condition.
+        #[arg(long, default_value_t = 2)]
+        min_times: usize,
+        /// Conditions to draw, comma-separated. Default: all.
+        #[arg(long, value_delimiter = ',')]
+        conditions: Vec<String>,
+        /// Panels per row.
+        #[arg(long, default_value_t = 3)]
+        columns: usize,
+        /// Also draw every site at these fixed length-scales, next to the fitted
+        /// one (other hyperparameters at their fitted values; no slider).
+        #[arg(long, value_delimiter = ',')]
+        length_scales: Vec<f64>,
+        /// Draw time as log10(time + OFFSET) (time units, > 0). Default: log
+        /// with the warp offset for a log-warped bundle, else linear.
+        #[arg(long, value_name = "OFFSET", conflicts_with = "linear_time")]
+        log_time: Option<f64>,
+        /// Draw time linearly, also for a log-warped bundle.
+        #[arg(long)]
+        linear_time: bool,
+        /// Leave the length-scale slider (and its WebAssembly module) out of the HTML.
+        #[arg(long)]
+        no_slider: bool,
+    },
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum RankArg {
+    /// Largest change from the first time point, beyond one posterior SD.
+    Change,
+    /// Largest departure from a straight line between the end points, beyond one SD.
+    Bend,
 }
 
 #[cfg(feature = "bayes")]
@@ -255,6 +306,7 @@ fn run_cmd(cmd: Cmd, reporter: &progress::Reporter) -> BoxResult<()> {
             num_draws,
             num_chains,
             keep_draws,
+            no_plot,
         } => {
             let warp = log_warp_offset.map_or(Warp::Identity, |offset| Warp::Log { offset });
             let (ds, input_prov) = if is_plain_long_table(&input)? {
@@ -325,8 +377,85 @@ fn run_cmd(cmd: Cmd, reporter: &progress::Reporter) -> BoxResult<()> {
                 "wrote bundle to {}",
                 out.display()
             );
+            if hierarchical && !no_plot {
+                tracing::info!("no figures for a hierarchical bundle");
+            } else if !no_plot {
+                draw(
+                    &out,
+                    None,
+                    &ptmcurve::plot::PlotOptions::default(),
+                    reporter,
+                )?;
+            }
+        }
+        Cmd::Plot {
+            bundle,
+            out,
+            sites,
+            top,
+            rank,
+            min_times,
+            conditions,
+            columns,
+            length_scales,
+            log_time,
+            linear_time,
+            no_slider,
+        } => {
+            use ptmcurve::plot::{PlotOptions, Rank, TimeAxis};
+            let opts = PlotOptions {
+                sites,
+                top,
+                rank: match rank {
+                    RankArg::Change => Rank::Change,
+                    RankArg::Bend => Rank::Bend,
+                },
+                min_times,
+                conditions,
+                columns,
+                length_scales,
+                slider: !no_slider,
+                time_axis: match (log_time, linear_time) {
+                    (Some(off), _) => TimeAxis::Log(off),
+                    (None, true) => TimeAxis::Linear,
+                    (None, false) => TimeAxis::Auto,
+                },
+            };
+            draw(&bundle, out.as_deref(), &opts, reporter)?;
         }
     }
+    Ok(())
+}
+
+/// Draws `bundle` to `out` (default `<bundle>/figures/curves`) and logs what was written.
+fn draw(
+    bundle: &Path,
+    out: Option<&Path>,
+    opts: &ptmcurve::plot::PlotOptions,
+    reporter: &progress::Reporter,
+) -> BoxResult<()> {
+    let stem = out.map_or_else(|| bundle.join("figures").join("curves"), Path::to_path_buf);
+    let spin = reporter.spinner("drawing figures");
+    let r = ptmcurve::plot::plot_bundle(bundle, &stem, opts);
+    if let Some(s) = spin {
+        s.finish_and_clear();
+    }
+    let r = r?;
+    if opts.sites.is_empty() {
+        tracing::info!(
+            eligible = r.eligible,
+            drawn = r.sites.len(),
+            "ranked sites by {:?}",
+            opts.rank
+        );
+    }
+    tracing::info!(
+        max_difference = format!("{:.2e}", r.max_difference),
+        "wrote {}, {} and {}",
+        r.svg.display(),
+        r.pdf.display(),
+        r.html.display()
+    );
     Ok(())
 }
 

@@ -11,7 +11,8 @@
 //! 3. `dealloc(ptr, n)` frees a buffer.
 //!
 //! Build: `cargo build -p ptmcurve-wasm --target wasm32-unknown-unknown
-//! --profile wasm` (see `ptmcurve-plot/README.md`).
+//! --profile wasm`, then copy `ptmcurve_wasm.wasm` to `src/plot/posterior.wasm`
+//! in the repository root (see `CONTRIBUTING.md`).
 
 use ptmcurve::data::Warp;
 use ptmcurve::gp::{GpPosterior, Hyper, MeanModel, ReplicateNoise, SeriesData};

@@ -1,96 +1,158 @@
-//! `ptmcurve-plot`: figures (SVG, PDF) and a self-contained HTML viewer for
-//! a bundle written by `ptmcurve smooth`.
+//! Figures of a bundle: SVG, PDF and one self-contained HTML page with a
+//! live length-scale slider (feature `plot`).
 //!
-//! The bundle is read back into a [`ptmcurve::data::Dataset`], so every
-//! curve drawn at another length-scale is computed by the library's own
-//! [`GpPosterior`], and the curves drawn at the fitted length-scale are
-//! checked against the bundle's `curves.csv` before anything is written.
-//! See `README.md` in this directory.
+//! `ptmcurve smooth` calls [`plot_bundle`] after writing a bundle, so every
+//! run's output holds `figures/curves.svg`, `.pdf` and `.html`;
+//! `ptmcurve plot <bundle>` redraws with other sites or options.
+//!
+//! The bundle is read back into a [`Dataset`]. Every curve drawn at a
+//! length-scale other than the fitted one is computed by the library's own
+//! [`GpPosterior`], with the other hyperparameters at their fitted values.
+//! Before writing anything, the fitted curves are recomputed and compared
+//! with the bundle's `curves.csv`; a difference above 1e-8 is an error.
+//!
+//! # The HTML page
+//!
+//! One file, no network access: the SVG inline, the curve tables and series
+//! inputs as JSON, a small script, and the GP posterior compiled to
+//! WebAssembly ([`WASM`], from the `ptmcurve-wasm` crate in the repository).
+//! Moving the slider recomputes every curve in the browser with that module;
+//! next to it, a chart shows the pooled log posterior of the dataset at each
+//! length-scale relative to the fitted value (other hyperparameters fixed).
+//! Hover a panel for values. The y axes stay fixed.
+//!
+//! # Time axis
+//!
+//! [`TimeAxis::Auto`] draws time linearly, or as log10(time + c) when the
+//! bundle was smoothed under a log warp with offset c. On a log axis the
+//! page labels the ticks in time units, at the observed time points.
+//!
+//! # Fonts
+//!
+//! charton embeds the Inter font (SIL Open Font License 1.1) in the PDF.
 
 mod figure;
 mod html;
 
-use clap::{Parser, ValueEnum};
-use ptmcurve::data::{Dataset, DatasetMeta, Observation, Series, SeriesKey, ValueType, Warp};
-use ptmcurve::gp::{GpPosterior, Hyper, MeanModel, ReplicateNoise, log_marginal_likelihood_rep};
+use crate::data::{Dataset, DatasetMeta, Observation, Series, SeriesKey, ValueType, Warp};
+use crate::gp::{GpPosterior, Hyper, MeanModel, ReplicateNoise, log_marginal_likelihood_rep};
+use crate::{Error, Result};
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-type BoxResult<T> = Result<T, Box<dyn std::error::Error>>;
+type BoxResult<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 
 /// Largest allowed difference between `curves.csv` and the recomputed curve.
 const CHECK_TOL: f64 = 1e-8;
 
-#[derive(Parser)]
-#[command(
-    version,
-    about = "Figures (SVG, PDF) and a self-contained HTML viewer for a ptmcurve bundle"
-)]
-struct Cli {
-    /// Bundle directory written by `ptmcurve smooth`.
-    bundle: PathBuf,
-    /// Output stem: writes <OUT>.svg, <OUT>.pdf and <OUT>.html.
-    #[arg(long)]
-    out: PathBuf,
-    /// Sites to plot, comma-separated. Default: the best --top sites by --rank.
-    #[arg(long, value_delimiter = ',')]
-    sites: Vec<String>,
-    /// Number of sites when --sites is not given.
-    #[arg(long, default_value_t = 12)]
-    top: usize,
-    /// How to rank sites when --sites is not given.
-    #[arg(long, value_enum, default_value = "change")]
-    rank: Rank,
-    /// Rank only sites observed at at least this many distinct times in every plotted condition.
-    #[arg(long, default_value_t = 2)]
-    min_times: usize,
-    /// Conditions to draw, comma-separated. Default: all.
-    #[arg(long, value_delimiter = ',')]
-    conditions: Vec<String>,
-    /// Panels per row.
-    #[arg(long, default_value_t = 3)]
-    columns: usize,
-    /// Also draw every site at these fixed length-scales (time units), next to
-    /// the fitted one; all other hyperparameters stay at their fitted values.
-    #[arg(long, value_delimiter = ',')]
-    length_scales: Vec<f64>,
-    /// `ptmcurve-wasm` module to embed: adds a length-scale control to the HTML.
-    #[arg(long)]
-    wasm: Option<PathBuf>,
-    /// Draw time on a log axis, as log10(time + OFFSET) (time units, > 0).
-    /// Useful for uneven designs such as 0, 10, 45 min and 24 h. The HTML
-    /// viewer labels the ticks in time units, at the observed time points.
-    #[arg(long, value_name = "OFFSET")]
-    log_time: Option<f64>,
-}
+/// The GP posterior compiled to WebAssembly (`ptmcurve-wasm`, profile
+/// `wasm`), embedded in every HTML page for the length-scale slider.
+///
+/// It exports `alloc`, `dealloc` and `posterior` over `f64` buffers. A test
+/// runs it against the native posterior, so a stale module fails CI;
+/// rebuild it with
+/// `cargo build -p ptmcurve-wasm --target wasm32-unknown-unknown --profile wasm`
+/// and copy `target/wasm32-unknown-unknown/wasm/ptmcurve_wasm.wasm` here.
+pub const WASM: &[u8] = include_bytes!("posterior.wasm");
 
-#[derive(Clone, Copy, ValueEnum)]
-enum Rank {
+/// How to pick sites when none are named.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Rank {
     /// Largest change from the first time point, beyond one posterior SD.
+    #[default]
     Change,
     /// Largest departure from a straight line between the end points, beyond one SD.
     Bend,
 }
 
+/// How to draw the time axis.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum TimeAxis {
+    /// Linear, or log10(time + c) when the bundle used a log warp with offset c.
+    #[default]
+    Auto,
+    /// Linear time.
+    Linear,
+    /// log10(time + offset); the offset is in time units and must be > 0.
+    Log(f64),
+}
+
+/// What to draw.
+#[derive(Clone, Debug)]
+pub struct PlotOptions {
+    /// Sites to plot. Empty: the best [`top`](Self::top) sites by [`rank`](Self::rank).
+    pub sites: Vec<String>,
+    /// Number of sites when `sites` is empty.
+    pub top: usize,
+    /// How to rank sites when `sites` is empty.
+    pub rank: Rank,
+    /// Rank only sites observed at at least this many distinct times in every drawn condition.
+    pub min_times: usize,
+    /// Conditions to draw. Empty: all.
+    pub conditions: Vec<String>,
+    /// Panels per row.
+    pub columns: usize,
+    /// Also draw every site at these fixed length-scales, next to the fitted
+    /// one. The page then has no slider.
+    pub length_scales: Vec<f64>,
+    /// Embed the WebAssembly module and the length-scale slider in the HTML.
+    pub slider: bool,
+    /// Time axis.
+    pub time_axis: TimeAxis,
+}
+
+impl Default for PlotOptions {
+    fn default() -> Self {
+        Self {
+            sites: Vec::new(),
+            top: 12,
+            rank: Rank::Change,
+            min_times: 2,
+            conditions: Vec::new(),
+            columns: 3,
+            length_scales: Vec::new(),
+            slider: true,
+            time_axis: TimeAxis::Auto,
+        }
+    }
+}
+
+/// What [`plot_bundle`] wrote.
+#[derive(Clone, Debug)]
+pub struct PlotReport {
+    /// The SVG figure.
+    pub svg: PathBuf,
+    /// The same figure as PDF.
+    pub pdf: PathBuf,
+    /// The self-contained HTML page.
+    pub html: PathBuf,
+    /// Sites drawn, in order.
+    pub sites: Vec<String>,
+    /// Sites eligible for ranking (0 when sites were named).
+    pub eligible: usize,
+    /// Largest difference between `curves.csv` and the recomputed fitted curves.
+    pub max_difference: f64,
+}
+
 /// One point of a curve table.
 #[derive(Clone, Copy, serde::Serialize)]
-pub struct Pt {
-    pub t: f64,
-    pub mean: f64,
-    pub sd: f64,
+struct Pt {
+    t: f64,
+    mean: f64,
+    sd: f64,
 }
 
 /// One observation.
 #[derive(Clone, Copy, serde::Serialize)]
-pub struct Obs {
-    pub t: f64,
-    pub y: f64,
+struct Obs {
+    t: f64,
+    y: f64,
 }
 
 /// Inputs of one series' posterior, for the WebAssembly module.
 #[derive(serde::Serialize)]
-pub struct SeriesInput {
+struct SeriesInput {
     u: Vec<f64>,
     y: Vec<f64>,
     v: Vec<f64>,
@@ -100,24 +162,24 @@ pub struct SeriesInput {
 
 /// One panel: a site at one length-scale.
 #[derive(serde::Serialize)]
-pub struct Panel {
-    pub id: String,
-    pub length_scale: f64,
-    pub curves: BTreeMap<String, Vec<Pt>>,
-    pub obs: BTreeMap<String, Vec<Obs>>,
-    pub series: BTreeMap<String, SeriesInput>,
+struct Panel {
+    id: String,
+    length_scale: f64,
+    curves: BTreeMap<String, Vec<Pt>>,
+    obs: BTreeMap<String, Vec<Obs>>,
+    series: BTreeMap<String, SeriesInput>,
 }
 
 /// What the figure and the viewer need from a bundle.
-pub struct Bundle {
-    pub meta: DatasetMeta,
-    pub ds: Dataset,
-    pub hyper: Hyper,
-    pub rep: ReplicateNoise,
-    pub mean: MeanModel,
+struct Bundle {
+    meta: DatasetMeta,
+    ds: Dataset,
+    hyper: Hyper,
+    rep: ReplicateNoise,
+    mean: MeanModel,
     /// Normal prior on log length-scale (mean, SD), if the fit used one.
-    pub prior: Option<(f64, f64)>,
-    pub curves: BTreeMap<SeriesKey, Vec<Pt>>,
+    prior: Option<(f64, f64)>,
+    curves: BTreeMap<SeriesKey, Vec<Pt>>,
 }
 
 fn num(s: &str) -> BoxResult<f64> {
@@ -127,6 +189,9 @@ fn num(s: &str) -> BoxResult<f64> {
 fn read_bundle(dir: &Path) -> BoxResult<Bundle> {
     let m: serde_json::Value =
         serde_json::from_reader(std::fs::File::open(dir.join("metadata.json"))?)?;
+    if m["bayes_fit"].is_object() {
+        return Err("figures of a hierarchical (full-Bayes) bundle are not supported".into());
+    }
     let meta: DatasetMeta = serde_json::from_value(m["dataset"].clone())?;
     let hyper: Hyper = serde_json::from_value(m["hyper"].clone())?;
     let mean: MeanModel = serde_json::from_value(m["mean_model"].clone())?;
@@ -269,7 +334,7 @@ fn profile(b: &Bundle, series: &[Series]) -> BoxResult<(Vec<f64>, Vec<f64>)> {
         let parts: Vec<f64> = data
             .par_iter()
             .map(|s| log_marginal_likelihood_rep(s, h, b.rep, b.mean).map(|r| r.0))
-            .collect::<Result<_, _>>()?;
+            .collect::<std::result::Result<_, _>>()?;
         let lp = b
             .prior
             .map_or(0.0, |(mu, sd)| -0.5 * ((l.ln() - mu) / sd).powi(2));
@@ -304,22 +369,21 @@ fn value_label(v: ValueType) -> &'static str {
     }
 }
 
-fn main() -> std::process::ExitCode {
-    match run() {
-        Ok(()) => std::process::ExitCode::SUCCESS,
-        Err(e) => {
-            eprintln!("error: {e}");
-            std::process::ExitCode::FAILURE
-        }
-    }
+/// Draws a bundle written by `ptmcurve smooth` (or [`crate::bundle::write_bundle`]):
+/// writes `<out_stem>.svg`, `<out_stem>.pdf` and `<out_stem>.html`.
+///
+/// Fails, writing nothing, if the bundle's fitted curves are not reproduced
+/// to 1e-8, if the bundle is hierarchical, or if a named site or condition
+/// has no smoothed series.
+pub fn plot_bundle(bundle: &Path, out_stem: &Path, opts: &PlotOptions) -> Result<PlotReport> {
+    run(bundle, out_stem, opts).map_err(|e| Error::Plot(e.to_string()))
 }
 
-fn run() -> BoxResult<()> {
-    let cli = Cli::parse();
-    let b = read_bundle(&cli.bundle)?;
+fn run(dir: &Path, out: &Path, opts: &PlotOptions) -> BoxResult<PlotReport> {
+    let b = read_bundle(dir)?;
     let series = b.ds.series();
     let by_key: BTreeMap<&SeriesKey, &Series> = series.iter().map(|s| (&s.key, s)).collect();
-    let conditions: Vec<String> = if cli.conditions.is_empty() {
+    let conditions: Vec<String> = if opts.conditions.is_empty() {
         series
             .iter()
             .map(|s| s.key.condition.clone())
@@ -327,22 +391,24 @@ fn run() -> BoxResult<()> {
             .into_iter()
             .collect()
     } else {
-        cli.conditions.clone()
+        opts.conditions.clone()
     };
     let key = |site: &str, c: &str| SeriesKey {
         site_id: site.to_string(),
         condition: c.to_string(),
     };
 
-    let sites: Vec<String> = if cli.sites.is_empty() {
+    let mut eligible = 0;
+    let sites: Vec<String> = if opts.sites.is_empty() {
         let all: BTreeSet<&str> = series.iter().map(|s| s.key.site_id.as_str()).collect();
         let mut ranked: Vec<(f64, &str)> = all
             .into_iter()
             .filter(|site| {
                 conditions.iter().all(|c| {
-                    by_key
-                        .get(&key(site, c))
-                        .is_some_and(|s| s.n_distinct_times >= cli.min_times.max(2))
+                    by_key.get(&key(site, c)).is_some_and(|s| {
+                        s.n_distinct_times >= opts.min_times.max(2)
+                            && b.curves.contains_key(&key(site, c))
+                    })
                 })
             })
             .map(|site| {
@@ -351,25 +417,21 @@ fn run() -> BoxResult<()> {
                     .map(|c| {
                         b.curves
                             .get(&key(site, c))
-                            .map_or(f64::NEG_INFINITY, |cu| score(cu, cli.rank))
+                            .map_or(f64::NEG_INFINITY, |cu| score(cu, opts.rank))
                     })
                     .fold(f64::NEG_INFINITY, f64::max);
                 (sc, site)
             })
             .collect();
         ranked.sort_by(|x, y| y.0.total_cmp(&x.0).then(x.1.cmp(y.1)));
-        eprintln!(
-            "{} eligible sites; plotting the best {}",
-            ranked.len(),
-            cli.top.min(ranked.len())
-        );
+        eligible = ranked.len();
         ranked
             .iter()
-            .take(cli.top)
+            .take(opts.top)
             .map(|r| r.1.to_string())
             .collect()
     } else {
-        cli.sites.clone()
+        opts.sites.clone()
     };
     if sites.is_empty() {
         return Err("no site to plot".into());
@@ -381,10 +443,15 @@ fn run() -> BoxResult<()> {
         Warp::Log { offset } => format!("on log(t + {offset} {unit})"),
         Warp::Identity => unit.to_string(),
     };
+    let log_time = match (opts.time_axis, b.meta.warp) {
+        (TimeAxis::Log(off), _) => Some(off),
+        (TimeAxis::Auto, Warp::Log { offset }) => Some(offset),
+        _ => None,
+    };
     let fitted = b.hyper.length_scale;
-    let multi = !cli.length_scales.is_empty();
+    let multi = !opts.length_scales.is_empty();
     let scales: Vec<Option<f64>> = std::iter::once(None)
-        .chain(cli.length_scales.iter().map(|&l| Some(l)))
+        .chain(opts.length_scales.iter().map(|&l| Some(l)))
         .collect();
     let mut panels = Vec::new();
     let mut worst = 0.0f64;
@@ -458,7 +525,6 @@ fn run() -> BoxResult<()> {
             panels.push(p);
         }
     }
-    eprintln!("recomputed fitted curves vs curves.csv: max |difference| {worst:.2e}");
     if worst > CHECK_TOL {
         return Err(format!(
             "the bundle's curves are not reproduced (max difference {worst:.2e} > {CHECK_TOL:e}); not plotting"
@@ -467,8 +533,8 @@ fn run() -> BoxResult<()> {
     }
 
     let title = format!("{}: fitted ℓ = {fitted:.3} {ell_unit}", b.meta.dataset_id);
-    let columns = if multi { scales.len() } else { cli.columns };
-    if let Some(off) = cli.log_time {
+    let columns = if multi { scales.len() } else { opts.columns };
+    if let Some(off) = log_time {
         let first = panels
             .iter()
             .flat_map(|p| {
@@ -477,36 +543,43 @@ fn run() -> BoxResult<()> {
             })
             .fold(f64::INFINITY, f64::min);
         if !(off > 0.0 && first + off > 0.0) {
-            return Err(format!("--log-time {off}: need an offset > 0 with time + offset > 0 (earliest time {first})").into());
+            return Err(format!(
+                "log time axis with offset {off}: need an offset > 0 with time + offset > 0 (earliest time {first})"
+            )
+            .into());
         }
     }
     let labels = figure::Labels {
-        x: match cli.log_time {
+        x: match log_time {
             Some(off) => format!("log10(time + {off} {unit})"),
             None => format!("time ({unit})"),
         },
         y: value_label(b.meta.value_type).to_string(),
     };
-    let svg_path = ext(&cli.out, "svg");
+    if let Some(parent) = out.parent().filter(|p| !p.as_os_str().is_empty()) {
+        std::fs::create_dir_all(parent)?;
+    }
+    let (svg, pdf, html_path) = (ext(out, "svg"), ext(out, "pdf"), ext(out, "html"));
     figure::write(
         &panels,
         &conditions,
         columns,
         &labels,
-        cli.log_time,
-        (&svg_path, &ext(&cli.out, "pdf")),
+        log_time,
+        (&svg, &pdf),
     )?;
 
-    let wasm = cli.wasm.as_deref().map(std::fs::read).transpose()?;
-    let prof = match (&wasm, multi) {
-        (Some(_), false) => Some(profile(&b, &series)?),
-        _ => None,
+    let slider = opts.slider && !multi;
+    let prof = if slider {
+        Some(profile(&b, &series)?)
+    } else {
+        None
     };
     let view = html::View {
         title: &title,
         time_unit: unit,
         ell_unit: &ell_unit,
-        log_time: cli.log_time,
+        log_time,
         value_label: &labels.y,
         conditions: &conditions,
         mean_constant: b.mean == MeanModel::Constant,
@@ -527,15 +600,16 @@ fn run() -> BoxResult<()> {
     };
     html::write(
         &view,
-        &std::fs::read_to_string(&svg_path)?,
-        if multi { None } else { wasm.as_deref() },
-        &ext(&cli.out, "html"),
+        &std::fs::read_to_string(&svg)?,
+        slider.then_some(WASM),
+        &html_path,
     )?;
-    eprintln!(
-        "wrote {}, {} and {}",
-        svg_path.display(),
-        ext(&cli.out, "pdf").display(),
-        ext(&cli.out, "html").display()
-    );
-    Ok(())
+    Ok(PlotReport {
+        svg,
+        pdf,
+        html: html_path,
+        sites,
+        eligible,
+        max_difference: worst,
+    })
 }

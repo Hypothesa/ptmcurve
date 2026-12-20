@@ -6,7 +6,7 @@
 //! 3 = observations; band series are named `<panel id>|<condition>`, line and
 //! point series `<condition>`.
 
-use crate::{BoxResult, Panel};
+use super::{BoxResult, Panel};
 use charton::error::ChartonError;
 use charton::prelude::*;
 use std::path::Path;

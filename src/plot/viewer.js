@@ -1,6 +1,6 @@
-// ptmcurve-plot viewer: hover values, toggle layers, and (with the embedded
-// ptmcurve-wasm module) a length-scale control that recomputes every curve
-// with the library's own GP posterior. Data: #data (see src/html.rs).
+// ptmcurve figure viewer: hover values, toggle layers, and (with the embedded
+// WebAssembly posterior) a length-scale control that recomputes every curve
+// with the library's own GP posterior. Data: #data (see src/plot/html.rs).
 // Panels are charton's g.charton-plot groups; each panel's pixel <-> data map
 // is recovered from its drawn mean lines, whose vertices are the curve rows.
 (function () {

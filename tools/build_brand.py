@@ -192,6 +192,8 @@ def main(argv=None):
     OUT.mkdir(parents=True, exist_ok=True)
     for name, text in svgs().items():
         (OUT / name).write_text(text)
+    # The HTML figures inline the favicon; the crate package holds only src/.
+    (ROOT / "src" / "plot" / "favicon.svg").write_text(svgs()["favicon.svg"])
     if not args.no_rasters:
         rasters()
     print("wrote", ", ".join(sorted(p.name for p in OUT.iterdir())))

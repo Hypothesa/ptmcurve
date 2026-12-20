@@ -1,8 +1,8 @@
 //! One self-contained HTML file: the charton SVG inline, the curve tables
-//! and series inputs as JSON, `assets/viewer.js`, and (optionally) the
-//! `ptmcurve-wasm` module as base64. No network access, no framework.
+//! and series inputs as JSON, `viewer.js`, and (optionally) the
+//! WebAssembly posterior ([`super::WASM`]) as base64. No network access, no framework.
 
-use crate::{BoxResult, Panel};
+use super::{BoxResult, Panel};
 use std::path::Path;
 
 /// Everything the viewer script reads (`#data`).
@@ -54,13 +54,13 @@ fn esc(s: &str) -> String {
 /// Writes the page.
 pub fn write(view: &View, svg: &str, wasm: Option<&[u8]>, out: &Path) -> BoxResult<()> {
     let json = serde_json::to_string(view)?.replace("</", "<\\/");
-    let js = include_str!("../assets/viewer.js");
+    let js = include_str!("viewer.js");
     let wasm = wasm.map(base64).unwrap_or_default();
     let title = esc(view.title);
-    // The ptmcurve favicon (docs/assets/brand, made by tools/build_brand.py), inline.
+    // The ptmcurve favicon (written by tools/build_brand.py), inline.
     let icon = format!(
         "data:image/svg+xml;base64,{}",
-        base64(include_str!("../../docs/assets/brand/favicon.svg").as_bytes())
+        base64(include_str!("favicon.svg").as_bytes())
     );
     let knob = if wasm.is_empty() {
         String::new()
