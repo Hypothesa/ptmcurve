@@ -14,6 +14,7 @@
   <a href="https://www.rust-lang.org/"><img alt="Rust 1.89+" src="https://img.shields.io/badge/rust-1.89%2B-3a8fd6"></a>
   <a href="https://bibymaths.github.io/ptmcurve/gallery/"><img alt="Live examples" src="https://img.shields.io/badge/examples-live%20gallery-2ec4b6"></a>
   <a href="https://bibymaths.github.io/ptmcurve/api/ptmcurve/"><img alt="API docs" src="https://img.shields.io/badge/docs-bibymaths.github.io%2Fptmcurve-1f2a44"></a>
+  <a href="https://docs.rs/ptmcurve"><img alt="docs.rs" src="https://img.shields.io/docsrs/ptmcurve?label=docs.rs&color=3a8fd6"></a>
 </p>
 
 # ptmcurve

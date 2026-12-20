@@ -20,7 +20,10 @@ welcome. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
   section, tag `v<version>` on a green `main` and publish a GitHub release
   for the tag. Publishing the release runs `.github/workflows/publish.yml`,
   which checks the tag against `Cargo.toml`, runs the tests and publishes
-  to crates.io with the `CARGO_REGISTRY_TOKEN` secret.
+  to crates.io with the `CARGO_REGISTRY_TOKEN` secret. With the repository enabled in
+  Zenodo's GitHub integration, the release is also archived on Zenodo with
+  a DOI; its metadata come from `.zenodo.json` (Zenodo then ignores
+  `CITATION.cff`, so keep the two in step).
 
 ## Development
 

@@ -1,0 +1,60 @@
+{
+  "title": "ptmcurve: curves with uncertainty for sparse PTM time series",
+  "description": "Smooth curves with calibrated uncertainty for sparse PTM time series (2-3 time points per site), by Gaussian-process smoothing; time derivatives (velocities) come from the same posterior. Pure Rust library and command-line tool; every run also writes SVG, PDF and an interactive HTML figure with a live length-scale slider.",
+  "upload_type": "software",
+  "creators": [
+    {
+      "name": "Mishra, Abhinav",
+      "orcid": "0009-0005-3179-7408"
+    }
+  ],
+  "license": "BSD-3-Clause",
+  "keywords": [
+    "post-translational-modifications",
+    "phosphoproteomics",
+    "gaussian-processes",
+    "time-series",
+    "mass-spectrometry",
+    "bioinformatics"
+  ],
+  "access_right": "open",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/bibymaths/ptmcurve",
+      "relation": "isSupplementTo",
+      "resource_type": "software",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://crates.io/crates/ptmcurve",
+      "relation": "isIdenticalTo",
+      "resource_type": "software",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://docs.rs/ptmcurve",
+      "relation": "isDocumentedBy",
+      "resource_type": "publication-softwaredocumentation",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://bibymaths.github.io/ptmcurve/",
+      "relation": "isDocumentedBy",
+      "resource_type": "publication-softwaredocumentation",
+      "scheme": "url"
+    }
+  ],
+  "references": [
+    "Rasmussen, Carl Edward; Williams, Christopher K. I. (2006). Gaussian Processes for Machine Learning. MIT Press. https://doi.org/10.7551/mitpress/3206.001.0001",
+    "Hoffman, Matthew D.; Gelman, Andrew (2014). The No-U-Turn Sampler: adaptively setting path lengths in Hamiltonian Monte Carlo. Journal of Machine Learning Research 15, 1593–1623. https://jmlr.org/papers/v15/hoffman14a.html",
+    "Liu, Dong C.; Nocedal, Jorge (1989). On the limited memory BFGS method for large scale optimization. Mathematical Programming 45, 503–528. https://doi.org/10.1007/BF01589116",
+    "Moré, Jorge J.; Thuente, David J. (1994). Line search algorithms with guaranteed sufficient decrease. ACM Transactions on Mathematical Software 20(3), 286–307. https://doi.org/10.1145/192115.192132",
+    "Armijo, Larry (1966). Minimization of functions having Lipschitz continuous first partial derivatives. Pacific Journal of Mathematics 16(1), 1–3. https://doi.org/10.2140/pjm.1966.16.1",
+    "Stein, Michael L. (1999). Interpolation of Spatial Data: Some Theory for Kriging. Springer. https://doi.org/10.1007/978-1-4612-1494-6",
+    "Gelman, Andrew; Carlin, John B.; Stern, Hal S.; Dunson, David B.; Vehtari, Aki; Rubin, Donald B. (2013). Bayesian Data Analysis. CRC Press, 3rd ed.",
+    "Hoeting, Jennifer A.; Madigan, David; Raftery, Adrian E.; Volinsky, Chris T. (1999). Bayesian model averaging: a tutorial. Statistical Science 14(4), 382–417. https://doi.org/10.1214/ss/1009212519",
+    "Griss, Johannes et al. (2014). The mzTab Data Exchange Format: Communicating Mass-spectrometry-based Proteomics and Metabolomics Experimental Results to a Wider Audience. Molecular & Cellular Proteomics 13(10), 2765–2775. https://doi.org/10.1074/mcp.O113.036681",
+    "Dai, Chengxin et al. (2021). A proteomics sample metadata representation for multiomics integration and big data analysis. Nature Communications 12, 5854. https://doi.org/10.1038/s41467-021-26111-3",
+    "Engel, Mathias; Longden, James; Ferkinghoff-Borg, Jesper; Robin, Xavier; Saginc, Gaye; Linding, Rune (2018). Bowhead: Bayesian modelling of cell velocity during concerted cell migration. PLOS Computational Biology 14(1), e1005900. https://doi.org/10.1371/journal.pcbi.1005900"
+  ]
+}
