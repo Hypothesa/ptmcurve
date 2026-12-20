@@ -1,90 +1,95 @@
----
-hide:
-  - toc
----
+Statistical model, end to end.
 
-## Overview
+This page ties the modules together; each module documents its own formulas
+in full. Notation: one *series* is one (site, condition) pair with
+observations \\(y_i\\) at times \\(t_i\\), \\(i = 1..n\\), typically
+\\(n = 2..6\\) distinct times.
 
-phospho-velocity models the temporal dynamics of phosphosite intensities as:
+# 1. Input
 
-$$
-y_{s,c}(t) = f_{s,c}(t) + \varepsilon
-$$
+* **Quantified file → canonical table.** [`crate::ingest::read`] detects the
+  tool and variant from the column names and writes one long table: site,
+  sample, value (log2), optional SD, localisation probability and q-value.
+  Values are never imputed. Missing values stay missing and are counted.
+* **Design.** [`crate::design::resolve`] attaches condition, replicate and
+  time to every sample, from SDRF, a design table, or unambiguous sample
+  names. Otherwise it fails.
+* **Dataset.** [`crate::ingest::to_dataset`] (or a plain long table,
+  [`crate::data`]) groups observations into series. Replicates at the same
+  time are separate observations, not averaged.
 
-where $f_{s,c}(t)$ is a smooth latent trajectory for phosphosite $s$ in cell line $c$, and $\varepsilon \sim \mathcal{N}(0, \sigma^2)$ is measurement noise.
+# 2. Curve: a Gaussian process per series
 
-## Gaussian Process Trajectory
+\\[ y_i = \beta + f(u_i) + \varepsilon_i,\qquad f\sim\mathcal{GP}(0,k_\theta),\qquad
+\varepsilon_i\sim\mathcal N(0,\ \sigma_n^2 + s_i^2), \\]
 
-The latent function $f$ is modeled as a draw from a Gaussian Process:
+* **Kernel.** \\(k_\theta\\) is Matérn 5/2 ([`crate::kernel`]). Its sample paths
+  are twice mean-square differentiable (Rasmussen & Williams 2006, §4.2.1),
+  so the velocity \\(f'\\) is itself a Gaussian process.
+* **Time warp.** \\(u = t\\), or \\(u = \log(t + c)\\) with
+  [`crate::data::Warp::Log`]. Under the warp, velocities are reported in
+  original time units by the chain rule.
+* **Noise.** \\(s_i\\) is a known per-observation SD, if the input has one.
+  Variances add, so the total SD is \\(\sqrt{\sigma_n^2+s_i^2}\\).
+* **Baseline.** \\(\beta\\) is either fixed at 0, for log ratios or fold
+  changes, or is a constant with a flat prior integrated out, for absolute
+  log2 intensities (R&W §2.7). A zero-mean GP on absolute intensities would
+  pull every curve towards 0 between and beyond the data. The constant mean
+  removes that bias ([`crate::gp::MeanModel`]).
+* **Posterior.** Curve and velocity come from the same exact posterior: the
+  velocity mean is the derivative of the curve mean, and the velocity
+  variance comes from \\(\partial^2 k/\partial t\,\partial t'\\)
+  ([`crate::gp`]). The full posterior covariance over the grid is available,
+  and so are posterior sample curves.
 
-$$
-f \sim \mathcal{GP}(0, k(t, t'))
-$$
+# 3. Hyperparameters \\(\theta = (\ell, \sigma_f^2, \sigma_n^2)\\)
 
-with a **Matérn 5/2** kernel:
+Two or three points cannot identify a length-scale. Three modes:
 
-$$
-k(t, t') = \sigma_f^2 \left(1 + \frac{\sqrt{5}\,r}{\ell} + \frac{5r^2}{3\ell^2}\right) \exp\!\left(-\frac{\sqrt{5}\,r}{\ell}\right), \quad r = |t - t'|
-$$
+| mode | what is shared | method |
+|---|---|---|
+| pooled (default) | one \\(\theta\\) for all series | type-II maximum likelihood / MAP with a weak Normal prior on \\(\log\ell\\), L-BFGS (Liu & Nocedal 1989) with Moré–Thuente line search (1994), analytic gradient ([`crate::hyper`]) |
+| fixed | user-supplied \\(\theta\\) | none |
+| hierarchical (feature `bayes`) | per-series \\(\ell_s, \sigma^2_{f,s}\\) partially pooled, shared \\(\sigma_n^2\\) | NUTS (Hoffman & Gelman 2014) via `nuts-rs`, split-\\(\hat R\\) diagnostics (Gelman et al. 2013, §11.4). Curves are combined over draws by the law of total variance (module `bayes`, feature `bayes`) |
 
-where $\ell$ is the length-scale (default 30 min) and $\sigma_f^2$ is the signal variance.
+# 4. Optional comparison: parametric shapes
 
-The Matérn 5/2 kernel is once-differentiable almost surely, making it the scientifically correct choice for computing a well-defined GP derivative (phosphosite velocity).
+Three families, linear given a time constant: constant, saturating and
+transient. Each has exact evidence, and predictions are averaged over
+families and a grid of time constants (Bayesian model averaging; Hoeting et
+al. 1999). This is a cross-check on the GP, not a replacement
+([`crate::shapes`]).
 
-## Phosphosite Velocity
+# 5. Output
 
-Velocity is defined as the time derivative of the log2-intensity trajectory:
+See [`crate::bundle`]. Every grid point carries mean, SD, velocity mean and
+velocity SD. Each grid point also has an `interpolated` flag: true where no
+observation exists at that time. Each series is flagged `not_smoothable`
+(fewer than 2 distinct times) and `constrained` (the data, not the prior, set
+the band width; a heuristic of this package, threshold 0.5·σ_f). There is no
+extrapolation beyond a series' first and last observation unless asked for.
+`metadata.json` records the provenance: package version, source file and
+SHA-256, detected tool, design source, hyperparameters, options and seed.
 
-$$
-v_{s,c}(t) = \frac{d}{dt} f_{s,c}(t)
-$$
+# References
 
-In the GP-derivative approach (default), velocity is derived analytically from the **joint GP** over $(f, df/dt)$ using the derivative kernel.  Let $r = |t - t'| / \ell$:
-
-$$
-\frac{\partial k}{\partial t}(t, t') = -\sigma_f^2 \cdot \frac{5(t-t')}{3\ell^2} \cdot \left(1 + \sqrt{5}\,r\right) \exp\!\left(-\sqrt{5}\,r\right)
-$$
-
-$$
-\frac{\partial^2 k}{\partial t\,\partial t'}(t, t') = \sigma_f^2 \cdot \frac{5}{3\ell^2} \cdot \left(1 + \sqrt{5}\,r - 5r^2\right) \exp\!\left(-\sqrt{5}\,r\right)
-$$
-
-The posterior mean and variance of $df/dt$ at any $t$ are obtained by conditioning on the observations via standard GP conditioning — yielding a **full uncertainty estimate** for velocity with no finite-difference approximation.
-
-## Observation Model
-
-Following Robin et al. (2019), observation uncertainty scales inversely with phosphosite localization probability:
-
-$$
-\sigma_{\text{obs}} = \sigma_{\max} - (\sigma_{\max} - \sigma_{\min}) \cdot p_{\text{loc}}
-$$
-
-where $p_{\text{loc}} \in [0, 1]$ is the localization probability from MaxQuant.
-
-An optional empirical variance model (`ObservationModel.fit_variance_model`) fits a Robin et al. 2019 exponential relationship between $|\text{log-ratio}|$ and SD:
-
-$$
-\sigma(x) = A \cdot \exp(B \cdot \log|x|)
-$$
-
-## Bayesian Inference
-
-In Bayesian mode (PyMC), priors are placed on the GP hyperparameters:
-
-$$
-\ell \sim \text{HalfNormal}(50), \quad \sigma_f \sim \text{HalfNormal}(\text{scale}), \quad \sigma_n \sim \text{HalfNormal}(1)
-$$
-
-where `scale` defaults to 2.1 for orphan sites and is tightened for well-connected sites via the network prior (see below).
-
-The NUTS sampler is used to obtain full posterior distributions over trajectories and velocities.  Posterior velocity is computed analytically using the derivative kernel on each MCMC draw.
-
-## Network Prior
-
-Kinase–substrate edges (from KinomeXplorer / NetworKIN / Creixell et al. 2015) are used as regularization weights:
-
-$$
-\lambda_s = \frac{1}{1 + |\mathcal{K}_s|}
-$$
-
-where $|\mathcal{K}_s|$ is the number of kinases targeting site $s$.  The prior scale on $\sigma_f$ is set to $2\lambda_s + 0.1$, so well-connected sites (small $\lambda_s$) receive a tighter prior and orphan sites a wider one.
+* Rasmussen, C. E. & Williams, C. K. I. (2006). *Gaussian Processes for
+  Machine Learning.* MIT Press. doi:10.7551/mitpress/3206.001.0001
+* Liu, D. C. & Nocedal, J. (1989). On the limited memory BFGS method for
+  large scale optimization. *Mathematical Programming* 45, 503–528.
+  doi:10.1007/BF01589116
+* Moré, J. J. & Thuente, D. J. (1994). Line search algorithms with
+  guaranteed sufficient decrease. *ACM Trans. Math. Softw.* 20(3), 286–307.
+  doi:10.1145/192115.192132
+* Hoffman, M. D. & Gelman, A. (2014). The No-U-Turn Sampler: adaptively
+  setting path lengths in Hamiltonian Monte Carlo. *JMLR* 15, 1593–1623.
+* Gelman, A., Carlin, J. B., Stern, H. S., Dunson, D. B., Vehtari, A. &
+  Rubin, D. B. (2013). *Bayesian Data Analysis*, 3rd ed. CRC Press.
+* Hoeting, J. A., Madigan, D., Raftery, A. E. & Volinsky, C. T. (1999).
+  Bayesian model averaging: a tutorial. *Statistical Science* 14(4),
+  382–417. doi:10.1214/ss/1009212519
+* Griss, J. et al. (2014). The mzTab data exchange format. *Mol. Cell.
+  Proteomics* 13(10), 2765–2775. doi:10.1074/mcp.O113.036681
+* Dai, C. et al. (2021). A proteomics sample metadata representation for
+  multiomics integration and big data analysis (SDRF-Proteomics). *Nat.
+  Commun.* 12, 5854. doi:10.1038/s41467-021-26111-3

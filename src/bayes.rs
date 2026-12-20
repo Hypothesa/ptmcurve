@@ -18,8 +18,8 @@
 //! samples the \\(2S + 5\\) hyperparameters.
 //!
 //! Curves are averaged over retained draws with the law of total variance:
-//! \\(\mathbb E[f] = \mathbb E_\theta[\mathbb E[f\mid\theta]]\\),
-//! \\(\operatorname{Cov}[f] = \mathbb E_\theta[\operatorname{Cov}[f\mid\theta]] + \operatorname{Cov}_\theta[\mathbb E[f\mid\theta]]\\)
+//! \\(\mathbb E\[f\] = \mathbb E_\theta\[\mathbb E\[f\mid\theta\]\]\\),
+//! \\(\operatorname{Cov}\[f\] = \mathbb E_\theta\[\operatorname{Cov}\[f\mid\theta\]\] + \operatorname{Cov}_\theta\[\mathbb E\[f\mid\theta\]\]\\)
 //! (the same combination as `BayesianPhosphositeModel.posterior_velocity` in
 //! the Python reference, extended to the full covariance).
 
