@@ -4,6 +4,8 @@ title: "ptmcurve"
 abstract: "Smooth curves with calibrated uncertainty for sparse PTM time series (2-3 time points per site), by Gaussian-process smoothing; time derivatives (velocities) come from the same posterior."
 type: software
 version: "0.3.0"
+date-released: "2026-12-20"
+url: "https://bibymaths.github.io/ptmcurve/"
 authors:
   - family-names: "Mishra"
     given-names: "Abhinav"

@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.3.0] - not yet released
+## [0.3.0] - 2026-12-20
 
 First release of the Rust crate `ptmcurve`. It replaces the Python package
 phospho-velocity (≤ 0.2). The model is the same; what changed and which bugs
@@ -42,6 +42,8 @@ were fixed are listed in the deviations guide (`guide::deviations`).
 
 - rustdoc guide: model (with references), limitations, validation, deviations.
 - Interactive gallery (`docs/gallery/`): one page with a live length-scale slider per benchmarked dataset, with the commands that made it and the dataset references.
+- Documentation site on GitHub Pages (https://bibymaths.github.io/ptmcurve/), built and deployed by GitHub Actions: landing page, rustdoc API reference and guide, live gallery.
+- Brand (logo, wordmark, favicons; `tools/build_brand.py`) in the visual language of the PhosKinTime family.
 - README, contributing guide, code of conduct, security policy, issue and PR templates, CITATION.cff with verified references.
 
 ### 🗑️ Removed

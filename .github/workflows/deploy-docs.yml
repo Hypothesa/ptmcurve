@@ -1,0 +1,64 @@
+# Build the documentation site and deploy it to GitHub Pages on pushes to main (the same Pages workflow as
+# PhosKinTime, KinOpt and TFOpt; the github-pages environment lets only main deploy). The site is:
+#   /            docs/index.html (landing page) and docs/assets/brand/
+#   /api/        rustdoc of the library: API reference and the guide (model, limitations, validation, deviations)
+#   /gallery/    docs/gallery/: the live interactive pages, committed (made by ptmcurve-plot; see its README)
+name: Deploy docs to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build rustdoc (all features, KaTeX header as on docs.rs)
+        env:
+          RUSTDOCFLAGS: --html-in-header docs/katex-header.html -D warnings
+        run: cargo doc --locked --no-deps --all-features
+
+      - name: Assemble site
+        run: |
+          mkdir -p site/assets
+          cp docs/index.html site/
+          cp -r docs/assets/brand site/assets/brand
+          cp -r target/doc site/api
+          cp -r docs/gallery site/gallery
+          rm -f site/gallery/README.md
+          touch site/.nojekyll
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
