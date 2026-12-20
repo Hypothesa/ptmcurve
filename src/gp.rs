@@ -419,6 +419,80 @@ impl GpPosterior {
     }
 }
 
+/// Closed-form signal variance of one series with every noise term held at
+/// a fixed ratio to it (the opt-in `closed_form` scale mode,
+/// [`crate::smooth::ScaleMode`]).
+///
+/// With \\(\eta_n = \sigma_n^2/\sigma_f^2\\), \\(\eta_b = \sigma_b^2/\sigma_f^2\\) and
+/// \\(\eta_e = \sigma_e^2/\sigma_f^2\\) taken from `hyper` and `rep` (the pooled
+/// fit), the covariance is \\(K = s^2 K_\eta\\) with
+/// \\(K_\eta = R + \eta_n I + \eta_b B + \eta_e E\\), \\(R\\) the kernel's
+/// correlation matrix. Then \\(\log|K| = n\log s^2 + \log|K_\eta|\\),
+/// \\(y^\top P y = Q/s^2\\) with \\(Q = y^\top P_\eta y\\), and for the
+/// constant mean \\(\log a = \log a_\eta - \log s^2\\), so
+///
+/// \\[ \log p(y\mid s^2) = -\frac{Q}{2s^2} - \frac{n-p}{2}\log s^2 + \text{const},
+/// \qquad \hat s^2 = \frac{Q}{n-p}, \\]
+///
+/// with \\(p\\) the number of mean parameters: \\(\hat s^2 = y^\top K_\eta^{-1}y/n\\)
+/// for [`MeanModel::Zero`] and \\(\hat s^2 = (y-\hat\beta\mathbf 1)^\top
+/// K_\eta^{-1}(y-\hat\beta\mathbf 1)/(n-1)\\) for [`MeanModel::Constant`]
+/// (\\(\hat\beta\\) does not depend on \\(s^2\\)). This is the exact maximiser of
+/// [`log_marginal_likelihood_rep`] over \\(s^2\\) at fixed ratios.
+///
+/// Known per-observation variances are absolute, not proportional to
+/// \\(s^2\\), so a series with any `obs_var > 0` is an error. A series with
+/// \\(n \le p\\) has no information on \\(s^2\\) and is an error too.
+pub fn closed_form_signal_var(
+    s: &SeriesData,
+    hyper: Hyper,
+    rep: ReplicateNoise,
+    mean: MeanModel,
+) -> Result<f64> {
+    s.check()?;
+    if s.obs_var.iter().any(|&v| v > 0.0) {
+        return Err(Error::InvalidInput(
+            "the closed_form scale needs every noise term proportional to the signal variance; \
+             this series has known per-observation variances (sigma), which are absolute: \
+             use --scale ml"
+                .into(),
+        ));
+    }
+    let n = s.len();
+    let p = mean.n_params();
+    if n <= p {
+        return Err(Error::InvalidInput(format!(
+            "closed_form scale: {n} observation(s) leave no information on the signal variance"
+        )));
+    }
+    let sf = hyper.signal_var;
+    let unit = Hyper {
+        signal_var: 1.0,
+        noise_var: hyper.noise_var / sf,
+        ..hyper
+    };
+    let urep = ReplicateNoise {
+        bio_var: rep.bio_var / sf,
+        tech_var: rep.tech_var / sf,
+    };
+    let k = train_cov(s, &unit, &urep);
+    let (l, _) = cholesky_jitter(&k, 1.0 + unit.noise_var + urep.bio_var + urep.tech_var)?;
+    let mut z = col(&s.y);
+    solve_lower(l.as_ref(), &mut z); // z = L⁻¹ y
+    let zz: f64 = (0..n).map(|i| z[(i, 0)] * z[(i, 0)]).sum();
+    let q = match mean {
+        MeanModel::Zero => zz,
+        MeanModel::Constant => {
+            let mut w = Mat::<f64>::from_fn(n, 1, |_, _| 1.0);
+            solve_lower(l.as_ref(), &mut w); // w = L⁻¹ 1
+            let a: f64 = (0..n).map(|i| w[(i, 0)] * w[(i, 0)]).sum();
+            let wz: f64 = (0..n).map(|i| w[(i, 0)] * z[(i, 0)]).sum();
+            zz - wz * wz / a
+        }
+    };
+    Ok(q.max(0.0) / (n - p) as f64)
+}
+
 /// Log marginal likelihood of one series and its gradient with respect to
 /// \\((\log\ell, \log\sigma_f^2, \log\sigma_n^2)\\). See the module docs.
 pub fn log_marginal_likelihood(

@@ -60,6 +60,36 @@ impl Default for HyperMode {
     }
 }
 
+/// How each series' signal variance is set.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ScaleMode {
+    /// Pooled empirical Bayes (the default): every series uses the pooled
+    /// \\(\sigma_f^2\\), \\(\sigma_n^2\\) and replicate variances.
+    #[default]
+    Ml,
+    /// **Experimental.** \\(\ell\\) and the noise-to-signal ratios
+    /// \\(\eta_n, \eta_b, \eta_e\\) come from the pooled fit; each series gets
+    /// its own \\(s^2\\) in closed form ([`crate::gp::closed_form_signal_var`]),
+    /// and its noise variances are \\(\eta\,s^2\\). So the noise scales with
+    /// the series (a different noise model from [`ScaleMode::Ml`]), no
+    /// shrinkage is applied, and with 2–3 points \\(s^2\\) rests on 1–2 degrees
+    /// of freedom and is very noisy. Not available with known
+    /// per-observation variances or in hierarchical mode.
+    ClosedForm,
+}
+
+/// Lower bound on the closed-form \\(s^2\\), relative to the pooled
+/// \\(\sigma_f^2\\): an exactly flat series has \\(Q = 0\\), and \\(K = 0\\) cannot be
+/// factored. The value used is reported per series (`signal_var`).
+pub const CLOSED_FORM_FLOOR: f64 = 1e-12;
+
+/// Message for the statistics module (not yet implemented), which must be
+/// disabled under [`ScaleMode::ClosedForm`].
+// TODO(statistics): when the statistics module lands, disable it for
+// ScaleMode::ClosedForm with exactly this message.
+pub const CLOSED_FORM_STATS_DISABLED: &str = "statistics not validated for closed_form scale";
+
 /// Options for [`smooth`].
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SmoothOptions {
@@ -87,6 +117,9 @@ pub struct SmoothOptions {
     /// per series. [`HyperMode::Fixed`] values must name the same kernel.
     #[serde(default)]
     pub kernel: KernelKind,
+    /// Per-series scale ([`ScaleMode`]); default [`ScaleMode::Ml`].
+    #[serde(default)]
+    pub scale: ScaleMode,
 }
 
 impl Default for SmoothOptions {
@@ -102,6 +135,7 @@ impl Default for SmoothOptions {
             constrained_sd_ratio: 0.5,
             shapes: false,
             kernel: KernelKind::default(),
+            scale: ScaleMode::default(),
         }
     }
 }
@@ -143,6 +177,9 @@ pub struct SeriesResult {
     pub interpolated: Vec<bool>,
     /// Full posterior covariance of the curve, if requested.
     pub covariance: Option<Mat<f64>>,
+    /// Per-series signal variance \\(s^2\\) under [`ScaleMode::ClosedForm`]
+    /// (`None` under [`ScaleMode::Ml`] and for series not smoothed).
+    pub signal_var: Option<f64>,
     /// Posterior samples of the curve (`n_samples` × grid), if requested.
     pub samples: Option<Vec<Vec<f64>>>,
     /// Parametric model-averaged comparison on the same grid, if requested.
@@ -246,6 +283,22 @@ pub fn smooth_with_progress(
             data.push(&s.data);
         }
     }
+    if opts.scale == ScaleMode::ClosedForm {
+        #[cfg(feature = "bayes")]
+        if matches!(opts.hyper, HyperMode::Hierarchical(_)) {
+            return Err(Error::InvalidInput(
+                "the closed_form scale is not available in hierarchical mode".into(),
+            ));
+        }
+        if data.iter().any(|d| d.obs_var.iter().any(|&v| v > 0.0)) {
+            return Err(Error::InvalidInput(
+                "the closed_form scale needs every noise term proportional to the signal \
+                 variance, but the input has known per-observation sigma (absolute \
+                 variances): use --scale ml"
+                    .into(),
+            ));
+        }
+    }
     #[allow(unused_mut)]
     let mut bayes_fit: BayesFitOpt = None;
     let (hyper, hyper_fit) = match &opts.hyper {
@@ -336,15 +389,36 @@ pub fn smooth_with_progress(
                 }
                 _ => vec![hyper],
             };
+            // Closed-form scale: this series' s², noise at the pooled ratios.
+            let (hypers, rep_s, s2) = match opts.scale {
+                ScaleMode::ClosedForm if s.n_distinct_times >= 2 => {
+                    let s2 = crate::gp::closed_form_signal_var(&s.data, hyper, rep, mean_model)?
+                        // An exactly flat series has Q = 0; keep K positive definite.
+                        .max(CLOSED_FORM_FLOOR * hyper.signal_var);
+                    let f = s2 / hyper.signal_var;
+                    let h = Hyper {
+                        signal_var: s2,
+                        noise_var: hyper.noise_var * f,
+                        ..hyper
+                    };
+                    let r = ReplicateNoise {
+                        bio_var: rep.bio_var * f,
+                        tech_var: rep.tech_var * f,
+                    };
+                    (vec![h], r, Some(s2))
+                }
+                _ => (hypers, rep, None),
+            };
             let mut r = smooth_series(
                 s,
                 ds.meta.warp,
-                (&hypers, rep),
+                (&hypers, rep_s),
                 mean_model,
                 &grid,
                 opts,
                 opts.seed.wrapping_add(i as u64),
             )?;
+            r.signal_var = s2;
             if let (Some(so), false) = (&shape_opts, r.not_smoothable) {
                 r.shapes = Some(crate::shapes::fit_shapes(
                     &s.times,
@@ -447,6 +521,7 @@ fn smooth_series(
         velocity_sd: vec![],
         interpolated: vec![],
         covariance: None,
+        signal_var: None,
         samples: None,
         shapes: None,
     };

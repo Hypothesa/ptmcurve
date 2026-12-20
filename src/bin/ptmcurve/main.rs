@@ -8,7 +8,7 @@ use clap::{Args, Parser, Subcommand, ValueEnum};
 use ptmcurve::data::{Dataset, DatasetMeta, ValueType, Warp};
 use ptmcurve::gp::{Hyper, MeanModel};
 use ptmcurve::kernel::KernelKind;
-use ptmcurve::smooth::{HyperMode, SmoothOptions, smooth_with_progress};
+use ptmcurve::smooth::{HyperMode, ScaleMode, SmoothOptions, smooth_with_progress};
 use ptmcurve::{design, ingest};
 
 type BoxResult<T> = Result<T, Box<dyn std::error::Error>>;
@@ -117,6 +117,12 @@ enum Cmd {
         /// theory). A run-level setting; never fitted per series.
         #[arg(long, default_value = "matern52", value_parser = parse_kernel)]
         kernel: KernelKind,
+        /// Per-series scale: ml (default: pooled signal and noise variances) or
+        /// closed_form (EXPERIMENTAL: each series gets its own signal variance in
+        /// closed form, its noise at the pooled noise-to-signal ratios; 1-2
+        /// degrees of freedom at 2-3 points, no shrinkage; not with known sigma).
+        #[arg(long, value_enum, default_value = "ml")]
+        scale: ScaleArg,
         /// Fixed hyperparameters "length_scale,signal_var,noise_var" (skips the pooled fit).
         #[arg(long, value_name = "L,SF2,SN2", value_parser = parse_hyper3)]
         fixed_hyper: Option<[f64; 3]>,
@@ -179,6 +185,15 @@ enum Cmd {
         #[arg(long)]
         no_slider: bool,
     },
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum ScaleArg {
+    /// Pooled empirical Bayes (default).
+    Ml,
+    /// Experimental per-series closed-form signal variance.
+    #[value(name = "closed_form")]
+    ClosedForm,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -309,6 +324,7 @@ fn run_cmd(cmd: Cmd, reporter: &progress::Reporter) -> BoxResult<()> {
             fixed_hyper,
             hierarchical,
             kernel,
+            scale,
             num_tune,
             num_draws,
             num_chains,
@@ -373,6 +389,10 @@ fn run_cmd(cmd: Cmd, reporter: &progress::Reporter) -> BoxResult<()> {
                 seed,
                 shapes,
                 kernel,
+                scale: match scale {
+                    ScaleArg::Ml => ScaleMode::Ml,
+                    ScaleArg::ClosedForm => ScaleMode::ClosedForm,
+                },
                 ..Default::default()
             };
             let res = smooth_with_progress(&ds, &opts, reporter)?;
