@@ -227,3 +227,5 @@ sessions*/
 
 data/
 results/
+# Rust
+/target/
