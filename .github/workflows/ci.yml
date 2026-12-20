@@ -95,8 +95,14 @@ jobs:
         with:
           key: tools
       - run: cargo clippy --locked -p ptmcurve-plot --all-targets -- -D warnings
+      # An environment RUSTFLAGS replaces the target rustflags of .cargo/config.toml,
+      # so the getrandom backend cfg is repeated here for the wasm32 steps.
       - run: cargo clippy --locked -p ptmcurve-wasm --target wasm32-unknown-unknown -- -D warnings
+        env:
+          RUSTFLAGS: -D warnings --cfg getrandom_backend="unsupported"
       - run: cargo build --locked -p ptmcurve-wasm --target wasm32-unknown-unknown --profile wasm
+        env:
+          RUSTFLAGS: -D warnings --cfg getrandom_backend="unsupported"
 
   deny:
     runs-on: ubuntu-latest
