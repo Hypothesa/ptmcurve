@@ -54,3 +54,14 @@ What this package does not do, and where its numbers need care.
   hyperparameters.
 * **No mechanistic or network model**, and no unified time grid across
   datasets. Both are out of scope by design.
+
+## Real data used for validation
+
+* **PXD000901 has no time axis.** It is a MaxQuant format check and a
+  noise-calibration set (biological triplicates of unstimulated cell lines),
+  never a smoothing or velocity benchmark. Earlier versions of this project
+  attached 0/15/60 min to it; that was an assumption, not data.
+* **Smoothing and velocity are benchmarked only on real time courses** whose
+  times come from the deposited metadata or the publication: PXD000293
+  (MaxQuant), PXD054441 (FragPipe) and PXD043370 (Spectronaut). No DIA-NN
+  phospho time course with a deposited site table has been found yet.

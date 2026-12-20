@@ -31,8 +31,13 @@ departure from it.
    \\(f(t+\varepsilon)\\) and \\(f(t-\varepsilon)\\) was ignored, so the SD
    was too large. Here it comes from the exact derivative covariance.
 6. **Hardcoded `DEFAULT_TIME_MAP` and replicate-as-time**
-   (`preprocessing/normalize.py:18`). No time is ever assumed. It comes from
-   SDRF, a design table, or unambiguous sample names ([`crate::design`]).
+   (`preprocessing/normalize.py:18`). The Python prototype mapped the
+   PXD000901 samples to 0/15/60 min. That was an assumption, not data:
+   PXD000901 (Creixell et al., Cell 2015, doi:10.1016/j.cell.2015.08.056)
+   is unstimulated ovarian cancer cell lines in biological triplicate, with
+   **no time axis**. It is not a velocity dataset. Here no time is ever
+   assumed: it comes from SDRF, a design table, or unambiguous sample names
+   ([`crate::design`]).
 7. **Citations.** The Python docs attributed the localisation-probability
    rule and the variance model to Robin et al. (2019), and a network prior to
    Creixell et al. (2015). This package uses none of those methods, so the

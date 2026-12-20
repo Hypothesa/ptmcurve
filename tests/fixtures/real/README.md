@@ -21,8 +21,21 @@ data (PRIDE). SHA-256 sums are listed so that any later change shows up.
 | `skyline/prp_mrm_Experiment14_20180725.csv` | Skyline report pivoted by isotope label | not recorded (2018) | no | github.com/ericminikel/prp_mrm @b61d883 `data/skyline/` | CC-BY-4.0 | 754a05af |
 | `mztab/quantms_out.mzTab` | mzTab 1.0.0, OpenMS/TOPP export | OpenMS 2.8.0-pre | yes | galaxyproteomics/tools-galaxyp `tools/pmultiqc/test-data/quantms/out.mzTab` (master) | MIT | b805dc5f |
 
-PRIDE PXD000901 `Phospho (STY)Sites.txt` (MaxQuant variant with a `Contaminant`
-column) was tested locally but is not vendored: it is 82 MB.
+Tested locally, not vendored (too large):
+
+- PRIDE PXD000901 `Phospho (STY)Sites.txt` (82 MB; MaxQuant variant with a
+  `Contaminant` column; version not recorded). **No time axis, not a velocity
+  dataset**: unstimulated ovarian cancer cell lines × 3 biological
+  replicates, SILAC against a heavy spike-in standard (Creixell et al., Cell
+  2015). It serves only as a MaxQuant format check and for calibrating the
+  noise model from the triplicates. PRIDE describes five lines (Es2, Ovas,
+  Ovise, Tov-21, Koc-7c); the table has 18 experiments with six prefixes
+  (ES2, KOC7C, OVAS, OVISE, OVSAYO, TOV21, each `_1`–`_3`). The `OVSAYO`
+  set is not explained by the PRIDE record and is left unresolved.
+- PRIDE PXD000293 `combined/txt/Phospho (STY)Sites.txt` (90 MB, MaxQuant
+  1.3.0.5 per `parameters.txt`, sha256 66a84129…), range-read out of
+  `MaxQuant_output_Jurkat.zip` without downloading the archive. Detected as
+  the `Contaminant` variant: 18,619 sites, 102 experiments.
 
 ## Gaps: no openly licensed real phospho file found
 

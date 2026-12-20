@@ -47,7 +47,7 @@ const SITES_CORE: [Col; 6] = [
 static SITES_SIGS: [Signature; 2] = [
     Signature {
         variant: "contaminant column `Contaminant`",
-        versions: "tested on a real file: PRIDE PXD000901 Phospho (STY)Sites.txt (MaxQuant version is not recorded in the file)",
+        versions: "tested on real files: PRIDE PXD000293 (MaxQuant 1.3.0.5) and PXD000901 (version not recorded) Phospho (STY)Sites.txt",
         required: &[
             SITES_CORE[0],
             SITES_CORE[1],
