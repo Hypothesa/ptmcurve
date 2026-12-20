@@ -204,7 +204,8 @@ fn bundle_round_trip() {
     };
     let res = smooth(&ds, &opts).unwrap();
     let dir = std::env::temp_dir().join(format!("pv-bundle-{}", std::process::id()));
-    phospho_velocity::bundle::write_bundle(&dir, &ds, &res).unwrap();
+    let input = serde_json::json!({"source": {"tool": "test", "sha256": "abc"}});
+    phospho_velocity::bundle::write_bundle_with_input(&dir, &ds, &res, Some(&input)).unwrap();
     for f in [
         "curves.csv",
         "series.csv",
@@ -219,6 +220,7 @@ fn bundle_round_trip() {
         serde_json::from_str(&std::fs::read_to_string(dir.join("metadata.json")).unwrap()).unwrap();
     assert_eq!(meta["dataset"]["value_type"], "log2_intensity");
     assert_eq!(meta["version"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(meta["input"]["source"]["sha256"], "abc");
     let n_curve_rows = csv::Reader::from_path(dir.join("curves.csv"))
         .unwrap()
         .records()

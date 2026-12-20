@@ -9,7 +9,7 @@
 //! | `covariance.csv` (optional) | series × (i ≤ j) | `site_id, condition, time_i, time_j, cov` |
 //! | `samples.csv` (optional) | series × sample × time | `site_id, condition, sample, time, value` |
 //! | `shapes.csv` (optional) | series × reported grid time | `site_id, condition, time, mean, sd, velocity_mean, velocity_sd, w_constant, w_saturating, w_transient` (parametric comparison) |
-//! | `metadata.json` | — | provenance: package version, dataset id, value type, time unit, warp, mean model, hyperparameters and fit, options |
+//! | `metadata.json` | — | provenance: package version, dataset id, value type, time unit, warp, mean model, hyperparameters and fit, options; for ingested files also `input` (tool, variant, file, SHA-256, rows dropped, notes, design and its source) |
 //!
 //! `interpolated = true` means no observation exists at that time; it never
 //! means the value is an observation. Observations are only in
@@ -61,6 +61,9 @@ pub struct Provenance<'a> {
     pub n_constrained: usize,
     /// Input rows.
     pub n_observations: usize,
+    /// Input provenance (tool, file hash, dropped rows, design), when known.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input: Option<&'a serde_json::Value>,
 }
 
 fn fmt(v: f64) -> String {
@@ -79,6 +82,20 @@ fn writer(dir: &Path, name: &str) -> Result<csv::Writer<BufWriter<File>>> {
 
 /// Write the bundle to `dir` (created if needed).
 pub fn write_bundle(dir: impl AsRef<Path>, ds: &Dataset, res: &SmoothResult) -> Result<()> {
+    write_bundle_with_input(dir, ds, res, None)
+}
+
+/// As [`write_bundle`], also recording where the data came from under
+/// `metadata.json` → `input`. For ingested files this is
+/// [`crate::ingest::input_provenance`]: detected tool and variant, file and
+/// SHA-256, rows dropped and why, normaliser notes, and the design with its
+/// source.
+pub fn write_bundle_with_input(
+    dir: impl AsRef<Path>,
+    ds: &Dataset,
+    res: &SmoothResult,
+    input: Option<&serde_json::Value>,
+) -> Result<()> {
     let dir = dir.as_ref();
     std::fs::create_dir_all(dir)?;
 
@@ -260,6 +277,7 @@ pub fn write_bundle(dir: impl AsRef<Path>, ds: &Dataset, res: &SmoothResult) -> 
         n_not_smoothable: res.series.iter().filter(|s| s.not_smoothable).count(),
         n_constrained: res.series.iter().filter(|s| s.constrained).count(),
         n_observations: ds.observations.len(),
+        input,
     };
     serde_json::to_writer_pretty(
         BufWriter::new(File::create(dir.join("metadata.json"))?),

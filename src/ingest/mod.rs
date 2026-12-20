@@ -367,6 +367,20 @@ pub(crate) fn num(s: &str) -> Option<f64> {
     s.parse::<f64>().ok().filter(|v| v.is_finite())
 }
 
+/// Provenance of an ingested file and its design, for
+/// [`crate::bundle::write_bundle_with_input`].
+pub fn input_provenance(ing: &Ingested, design: &crate::design::Design) -> serde_json::Value {
+    serde_json::json!({
+        "source": ing.source,
+        "value_type": ing.value_type,
+        "n_sites": ing.n_sites,
+        "samples": ing.samples,
+        "rows_dropped": ing.dropped,
+        "notes": ing.notes,
+        "design": design,
+    })
+}
+
 /// Write the canonical table as CSV.
 pub fn write_canonical(path: impl AsRef<Path>, ing: &Ingested) -> Result<()> {
     let mut w = csv::Writer::from_path(path)?;

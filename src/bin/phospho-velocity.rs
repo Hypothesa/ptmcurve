@@ -104,8 +104,8 @@ enum Cmd {
         #[arg(long, default_value_t = 0)]
         seed: u64,
         /// Fixed hyperparameters "length_scale,signal_var,noise_var" (skips the pooled fit).
-        #[arg(long, value_delimiter = ',', num_args = 3)]
-        fixed_hyper: Option<Vec<f64>>,
+        #[arg(long, value_name = "L,SF2,SN2", value_parser = parse_hyper3)]
+        fixed_hyper: Option<[f64; 3]>,
         /// Full-Bayes hierarchical mode with NUTS (needs the `bayes` feature).
         #[arg(long, conflicts_with = "fixed_hyper")]
         hierarchical: bool,
@@ -179,7 +179,17 @@ fn inspect(file: &Path, design_path: Option<&Path>) -> BoxResult<()> {
     Ok(())
 }
 
-fn main() -> BoxResult<()> {
+fn main() -> std::process::ExitCode {
+    match run() {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("error: {e}");
+            std::process::ExitCode::FAILURE
+        }
+    }
+}
+
+fn run() -> BoxResult<()> {
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()),
@@ -225,7 +235,7 @@ fn main() -> BoxResult<()> {
             keep_draws,
         } => {
             let warp = log_warp_offset.map_or(Warp::Identity, |offset| Warp::Log { offset });
-            let ds = if is_plain_long_table(&input)? {
+            let (ds, input_prov) = if is_plain_long_table(&input)? {
                 let vt = value_type.ok_or("a plain long table needs --value-type")?;
                 let meta = DatasetMeta {
                     dataset_id,
@@ -237,7 +247,11 @@ fn main() -> BoxResult<()> {
                     },
                     warp,
                 };
-                Dataset::read_table(&input, meta)?
+                let prov = serde_json::json!({
+                    "source": { "tool": "long table", "file": input.display().to_string(),
+                                "sha256": ingest::sha256_file(&input)? },
+                });
+                (Dataset::read_table(&input, meta)?, prov)
             } else {
                 if value_type.is_some() || time_unit.is_some() {
                     return Err("--value-type/--time-unit apply only to a plain long table; for tool output they come from the file and the design".into());
@@ -245,7 +259,10 @@ fn main() -> BoxResult<()> {
                 let ing = ingest::read(&input)?;
                 let d = design::resolve(&ing.samples, &input, design.design.as_deref())?;
                 tracing::info!(tool = ing.source.tool, variant = ing.source.variant, design = ?d.source, "ingested");
-                ingest::to_dataset(&ing, &d, &dataset_id, warp)?
+                (
+                    ingest::to_dataset(&ing, &d, &dataset_id, warp)?,
+                    ingest::input_provenance(&ing, &d),
+                )
             };
             let opts = SmoothOptions {
                 grid,
@@ -272,7 +289,7 @@ fn main() -> BoxResult<()> {
                 ..Default::default()
             };
             let res = smooth(&ds, &opts)?;
-            phospho_velocity::bundle::write_bundle(&out, &ds, &res)?;
+            phospho_velocity::bundle::write_bundle_with_input(&out, &ds, &res, Some(&input_prov))?;
             tracing::info!(
                 series = res.series.len(),
                 not_smoothable = res.series.iter().filter(|s| s.not_smoothable).count(),
@@ -284,4 +301,20 @@ fn main() -> BoxResult<()> {
         }
     }
     Ok(())
+}
+
+/// Parse "a,b,c" into three positive numbers.
+fn parse_hyper3(s: &str) -> std::result::Result<[f64; 3], String> {
+    let v: Vec<f64> = s
+        .split(',')
+        .map(|x| x.trim().parse::<f64>().map_err(|e| format!("{x:?}: {e}")))
+        .collect::<std::result::Result<_, _>>()?;
+    match v.as_slice() {
+        [a, b, c] if v.iter().all(|x| x.is_finite() && *x > 0.0) => Ok([*a, *b, *c]),
+        [_, _, _] => Err("all three values must be positive".into()),
+        _ => Err(format!(
+            "expected 3 comma-separated values, got {}",
+            v.len()
+        )),
+    }
 }

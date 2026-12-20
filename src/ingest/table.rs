@@ -82,6 +82,12 @@ fn ext(path: &Path) -> String {
 
 /// Read any supported file into a [`RawTable`].
 pub fn read_raw(path: &Path) -> Result<RawTable> {
+    if !path.is_file() {
+        return Err(Error::InvalidInput(format!(
+            "{}: not a readable file",
+            path.display()
+        )));
+    }
     let mut t = match ext(path).as_str() {
         "xlsx" | "xlsm" | "xls" | "ods" => read_xlsx(path),
         "parquet" => read_parquet(path),
