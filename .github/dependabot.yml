@@ -11,3 +11,7 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    ignore:
+      # dtolnay/rust-toolchain is pinned by toolchain (stable, 1.89, 1.92),
+      # not by release: those refs are the MSRV checks, not versions to bump.
+      - dependency-name: "dtolnay/rust-toolchain"
