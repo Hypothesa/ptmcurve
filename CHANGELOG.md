@@ -9,6 +9,11 @@
 - *(progress)* `Progress` trait in the library (stage, done, total, non-converged starts), reported by `smooth_with_progress` and `fit_pooled_with_progress`; the CLI renders it with indicatif (spinners, a bar with ETA, hidden when stderr is not a terminal), `--progress json` or `--quiet`.
 - *(plot)* `ptmcurve-plot` (figures and a self-contained HTML viewer) and `ptmcurve-wasm` (the GP posterior in WebAssembly for the viewer's length-scale slider), as workspace crates outside the library.
 
+### 🔬 Validation
+
+- Synthetic recovery study (`benchmarks/reports/SYNTHETIC.md`): with ≥ 3 time points and a well-specified model the 50 %/90 % bands cover the true curve 0.47–0.51 / 0.87–0.91 and ℓ is recovered; with 2 time points ℓ is set by its prior and coverage depends on whether the truth matches it.
+- `smooth` warns when no series has more than 2 distinct time points.
+
 ### 🗑️ Removed
 
 - The frozen Python copy under `reference/python/` (parity established; it stays in the git history at commit `a4281e0`, and `tests/fixtures/parity.json` keeps the numbers it produced).

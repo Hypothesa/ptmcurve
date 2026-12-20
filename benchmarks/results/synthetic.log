@@ -1,0 +1,21 @@
+gp(ℓ=5)     times [0.0, 60.0]              ℓ̂    30.00  σf² 1.116  σn² 0.097  cov50 0.250 cov90 0.555 (between obs 0.242/0.543)  rmse gp 1.1705 lin 1.1573  converged true
+gp(ℓ=5)     times [0.0, 15.0, 60.0]        ℓ̂     6.02  σf² 0.967  σn² 0.099  cov50 0.470 cov90 0.870 (between obs 0.469/0.868)  rmse gp 0.9571 lin 1.0145  converged true
+gp(ℓ=5)     times [0.0, 5.0, 15.0, 60.0]   ℓ̂     5.04  σf² 1.003  σn² 0.101  cov50 0.502 cov90 0.901 (between obs 0.503/0.901)  rmse gp 0.9021 lin 0.9649  converged true
+gp(ℓ=5)     times [0.0, 5.0, 10.0, 20.0, 30.0, 60.0] ℓ̂     4.91  σf² 0.997  σn² 0.099  cov50 0.497 cov90 0.899 (between obs 0.496/0.899)  rmse gp 0.7411 lin 0.7884  converged true
+gp(ℓ=15)    times [0.0, 60.0]              ℓ̂    30.00  σf² 1.200  σn² 0.100  cov50 0.354 cov90 0.745 (between obs 0.349/0.739)  rmse gp 0.8569 lin 0.8547  converged true
+gp(ℓ=15)    times [0.0, 15.0, 60.0]        ℓ̂    15.45  σf² 1.013  σn² 0.101  cov50 0.491 cov90 0.895 (between obs 0.490/0.894)  rmse gp 0.6576 lin 0.6612  converged true
+gp(ℓ=15)    times [0.0, 5.0, 15.0, 60.0]   ℓ̂    14.99  σf² 1.004  σn² 0.100  cov50 0.501 cov90 0.901 (between obs 0.501/0.901)  rmse gp 0.6296 lin 0.6417  converged true
+gp(ℓ=15)    times [0.0, 5.0, 10.0, 20.0, 30.0, 60.0] ℓ̂    14.79  σf² 0.981  σn² 0.101  cov50 0.508 cov90 0.908 (between obs 0.509/0.909)  rmse gp 0.3770 lin 0.3921  converged true
+gp(ℓ=60)    times [0.0, 60.0]              ℓ̂    30.00  σf² 0.557  σn² 0.098  cov50 0.662 cov90 0.973 (between obs 0.668/0.976)  rmse gp 0.2763 lin 0.2763  converged true
+gp(ℓ=60)    times [0.0, 15.0, 60.0]        ℓ̂    65.58  σf² 1.136  σn² 0.101  cov50 0.487 cov90 0.890 (between obs 0.486/0.890)  rmse gp 0.1958 lin 0.2021  converged true
+gp(ℓ=60)    times [0.0, 5.0, 15.0, 60.0]   ℓ̂    60.75  σf² 1.071  σn² 0.100  cov50 0.493 cov90 0.895 (between obs 0.493/0.894)  rmse gp 0.1926 lin 0.2036  converged true
+gp(ℓ=60)    times [0.0, 5.0, 10.0, 20.0, 30.0, 60.0] ℓ̂    58.17  σf² 0.953  σn² 0.100  cov50 0.508 cov90 0.904 (between obs 0.508/0.904)  rmse gp 0.1346 lin 0.1594  converged true
+sigmoid     times [0.0, 60.0]              ℓ̂    30.00  σf² 1.242  σn² 0.101  cov50 0.656 cov90 0.945 (between obs 0.662/0.946)  rmse gp 0.5027 lin 0.4991  converged true
+sigmoid     times [0.0, 15.0, 60.0]        ℓ̂    20.83  σf² 0.928  σn² 0.098  cov50 0.683 cov90 0.946 (between obs 0.692/0.948)  rmse gp 0.3210 lin 0.3428  converged true
+sigmoid     times [0.0, 5.0, 15.0, 60.0]   ℓ̂    21.17  σf² 0.969  σn² 0.101  cov50 0.677 cov90 0.944 (between obs 0.688/0.946)  rmse gp 0.3150 lin 0.3362  converged true
+sigmoid     times [0.0, 5.0, 10.0, 20.0, 30.0, 60.0] ℓ̂    22.71  σf² 0.910  σn² 0.098  cov50 0.601 cov90 0.929 (between obs 0.613/0.932)  rmse gp 0.1732 lin 0.1577  converged true
+transient   times [0.0, 60.0]              ℓ̂    30.00  σf² 0.010  σn² 0.102  cov50 0.262 cov90 0.515 (between obs 0.253/0.502)  rmse gp 0.7608 lin 0.7732  converged true
+transient   times [0.0, 15.0, 60.0]        ℓ̂     2.75  σf² 0.439  σn² 0.099  cov50 0.791 cov90 0.957 (between obs 0.806/0.960)  rmse gp 0.4562 lin 0.4157  converged true
+transient   times [0.0, 5.0, 15.0, 60.0]   ℓ̂     0.93  σf² 0.523  σn² 0.099  cov50 0.769 cov90 0.979 (between obs 0.787/0.984)  rmse gp 0.4556 lin 0.2587  converged true
+transient   times [0.0, 5.0, 10.0, 20.0, 30.0, 60.0] ℓ̂     3.78  σf² 0.406  σn² 0.100  cov50 0.768 cov90 0.979 (between obs 0.797/0.987)  rmse gp 0.2804 lin 0.1762  converged true
+exit 0 after 12 s

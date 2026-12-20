@@ -25,5 +25,7 @@ is an undocumented sixth line, flagged and not resolved.
   time, time_unit` plus optional `tech_replicate` and `exclude`; extra
   columns are annotation).
 - `reports/`: provenance, design evidence and decisions per dataset;
-  [`reports/RESULTS.md`](reports/RESULTS.md) has the scored results.
+  [`reports/RESULTS.md`](reports/RESULTS.md) has the scored results and
+  [`reports/SYNTHETIC.md`](reports/SYNTHETIC.md) the synthetic recovery study
+  (known true curves).
 - `results/`: raw output of every run (JSON + log).

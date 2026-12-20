@@ -245,6 +245,14 @@ pub fn smooth_with_progress(
     let (hyper, hyper_fit) = match &opts.hyper {
         HyperMode::Fixed(h) => (*h, None),
         HyperMode::Pooled { prior, max_iters } => {
+            if series.iter().all(|s| s.n_distinct_times <= 2) {
+                tracing::warn!(
+                    "no series has more than 2 distinct time points: the length-scale is not \
+                     identified and is set by its prior (centred on half the median span); \
+                     the bands are calibrated only if the true dynamics match that scale \
+                     (see the limitations guide)"
+                );
+            }
             let (init, default_prior) = initial_guess(&data, mean_model);
             let fit = crate::hyper::fit_pooled_with_progress(
                 &data,
