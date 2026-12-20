@@ -12,8 +12,38 @@
 //!
 //! The experimental design (condition, replicate, time per sample) is not in
 //! any quantified file; see [`crate::design`].
+//!
+//! # Supported formats
+//!
+//! | tool | file | site id | tested on a real file |
+//! |---|---|---|---|
+//! | MaxQuant | `Phospho (STY)Sites.txt` | protein position | yes (phospho) |
+//! | MaxQuant | `evidence.txt` | peptide position | yes (no phospho in it) |
+//! | FragPipe | IonQuant `combined_site_<mod>.tsv` (21–24) | protein position | yes (phospho) |
+//! | Spectronaut | PTM site report, Normal format | protein position | yes (phospho) |
+//! | DIA-NN | `*.phosphosites_90/99.tsv` | protein position | header only |
+//! | DIA-NN | main report (`.parquet` 2.x, `.tsv` ≤ 1.9) | peptide position | yes (no phospho in it) |
+//! | Proteome Discoverer | PeptideGroups (2.4, 3.1) | protein position | yes (no phospho in it) |
+//! | PEAKS | peptide export | peptide position | yes (no phospho in it) |
+//! | Skyline | long custom report | peptide position | captions from Skyline source |
+//! | mzTab 1.0 | peptide section (OpenMS) | peptide position | yes (phospho) |
+//!
+//! "Peptide position" means the export carries no protein coordinate for a
+//! modification, so `site_id = <protein>|<peptide>|<residue><position in
+//! peptide>` and `position` is empty. Each normaliser's module documents its
+//! conventions; [`SourceProvenance::versions`] records what each variant was
+//! tested on. Formats recognised but refused, with an explanation: Spectronaut
+//! Run Pivot, Skyline isotope-label pivot, mzTab from software other than OpenMS.
 
+pub(crate) mod common;
+pub mod diann;
+pub mod fragpipe;
 pub mod maxquant;
+pub mod mztab;
+pub mod pd;
+pub mod peaks;
+pub mod skyline;
+pub mod spectronaut;
 pub mod table;
 
 use std::collections::BTreeMap;
@@ -171,7 +201,18 @@ pub trait Normaliser: Sync {
 
 /// All built-in normalisers.
 pub fn registry() -> Vec<&'static dyn Normaliser> {
-    vec![&maxquant::Sites, &maxquant::Evidence]
+    vec![
+        &maxquant::Sites,
+        &maxquant::Evidence,
+        &fragpipe::CombinedSite,
+        &spectronaut::PtmSites,
+        &diann::SiteMatrix,
+        &diann::MainReport,
+        &pd::PeptideGroups,
+        &peaks::Peptides,
+        &skyline::Report,
+        &mztab::Peptides,
+    ]
 }
 
 /// One candidate considered during detection.

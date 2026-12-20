@@ -1,15 +1,33 @@
 # Real-format fixtures
 
-Each file is an unmodified copy (or a header-preserving row subset, stated below)
-of a real export, with its source, commit/branch, licence and the tool version
-when the file or its companion records it. Only the repository licence was
-checked, not the licence of the underlying raw data.
+Every file here is an **unmodified copy** of a real export, fetched 2026-12-20.
+The table gives its source (repository, path, commit or branch), the repository
+licence, and the tool version where the file or a companion file records it.
+Only the repository licence was checked, not the licence of the underlying raw
+data (PRIDE). SHA-256 sums are listed so that any later change shows up.
 
-| file | tool / kind | version | source | licence |
-|---|---|---|---|---|
-| `maxquant/deepflr_Phospho_STY_Sites.txt` | MaxQuant Phospho (STY)Sites.txt, label-free, no experiments | not recorded | https://github.com/lmsac/DeepFLR `demo_data/Phospho_STY_Sites.txt` (branch main, fetched 2026-12-20) | BSD-3-Clause (repo `LICENSE.txt`) |
-| `maxquant/galaxy_2.0.3.0_evidence.txt` | MaxQuant evidence.txt | 2.0.3.0 (`parameters.txt`) | https://github.com/galaxyproteomics/tools-galaxyp `tools/maxquant/test-data/mqpar/txt/evidence.txt` (branch master, fetched 2026-12-20) | MIT (repo `LICENSE`) |
-| `maxquant/galaxy_2.0.3.0_parameters.txt` | MaxQuant parameters.txt (version evidence) | 2.0.3.0 | same directory | MIT |
+| file | tool / kind | version | phospho | source | licence | sha256 (prefix) |
+|---|---|---|---|---|---|---|
+| `maxquant/deepflr_Phospho_STY_Sites.txt` | MaxQuant Phospho (STY)Sites.txt, no experiments | not recorded | yes (synthetic protein) | github.com/lmsac/DeepFLR `demo_data/Phospho_STY_Sites.txt` (main) | BSD-3-Clause | 55a50354 |
+| `maxquant/galaxy_2.0.3.0_evidence.txt` | MaxQuant evidence.txt | 2.0.3.0 (`parameters.txt`) | no (BSA) | github.com/galaxyproteomics/tools-galaxyp `tools/maxquant/test-data/mqpar/txt/` (master) | MIT | c89dda0a |
+| `maxquant/galaxy_2.0.3.0_parameters.txt` | MaxQuant parameters.txt (version evidence) | 2.0.3.0 | – | same directory | MIT | 02fe0606 |
+| `fragpipe/combined_site_STY_79.9663.tsv` | FragPipe IonQuant site report | FragPipe 21–24 layout, not recorded | yes | github.com/prolfqua/prolfquappPTMreaders @5e866ce `inst/extdata/FP_combined_STY/` | MIT | 432d7104 |
+| `spectronaut/Report_test.tsv` | Spectronaut PTM site report, Normal format | not recorded (SN 20 columns) | yes | prolfqua/prolfquappPTMreaders @5e866ce `inst/extdata/BGS_site/` | MIT | 9be1968a |
+| `diann/pwiz_diann2.0_rep.parquet` | DIA-NN main report (parquet) | 2.0 (per the commit adding it) | no | github.com/ProteoWizard/pwiz `pwiz_tools/BiblioSpec/tests/inputs/diann2-parquet/rep.parquet` (master) | Apache-2.0 | 6ccbaf4a |
+| `diann/alphabase_diann_1.8.1_report_head.tsv` | DIA-NN main report (tsv), first 100 rows, re-saved by pandas | 1.8.1 (file name) | no | github.com/MannLabs/alphabase `tests/integration/input_data/` (main) | Apache-2.0 | 5c916d12 |
+| `pd/PXD051554_mini_PeptideGroups_pd2.4.txt` | Proteome Discoverer PeptideGroups | 2.4 | no | github.com/MassDynamics/pd-to-md-format-converter @1ffe436 `tests/data/PXD051554/` | data CC0 (PRIDE), repo Apache-2.0 | d9f7e685 |
+| `pd/PXD059385_mini_PeptideGroups_pd3.1.txt` | Proteome Discoverer PeptideGroups | 3.1.0.638 | no | same repo, `tests/data/PXD059385/` | data CC0, repo Apache-2.0 | 0d22cb6e |
+| `peaks/PrIntMap_PEAKS.db.peptides.H4.OptimizationHXMS.csv` | PEAKS Online DB peptides | not recorded | no | github.com/Champion-Lab/PrIntMap-R @4e91acf `example_data/` | MIT | 0490bf44 |
+| `skyline/prp_mrm_Experiment14_20180725.csv` | Skyline report pivoted by isotope label | not recorded (2018) | no | github.com/ericminikel/prp_mrm @b61d883 `data/skyline/` | CC-BY-4.0 | 754a05af |
+| `mztab/quantms_out.mzTab` | mzTab 1.0.0, OpenMS/TOPP export | OpenMS 2.8.0-pre | yes | galaxyproteomics/tools-galaxyp `tools/pmultiqc/test-data/quantms/out.mzTab` (master) | MIT | b805dc5f |
 
-PRIDE PXD000901 `Phospho (STY)Sites.txt` (variant with a `Contaminant` column) was
-tested locally but is not vendored: it is 82 MB.
+PRIDE PXD000901 `Phospho (STY)Sites.txt` (MaxQuant variant with a `Contaminant`
+column) was tested locally but is not vendored: it is 82 MB.
+
+## Gaps: no openly licensed real phospho file found
+
+DIA-NN (main report, `phosphosites_90/99.tsv`, `site_report.parquet`),
+Proteome Discoverer, PEAKS, Skyline (long report), MaxQuant evidence.txt with
+phospho, FragPipe 25 `combined_site.tsv`, Spectronaut Run Pivot report. For these,
+`tests/ingest.rs` uses small synthetic files that keep the verified column names.
+A real phospho export for any of them is the most useful contribution.

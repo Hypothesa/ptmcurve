@@ -1,0 +1,2 @@
+# Real-format fixtures are byte-exact copies (sha256 in their README): never convert line endings.
+tests/fixtures/real/** -text

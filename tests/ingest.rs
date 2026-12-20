@@ -181,3 +181,131 @@ proptest! {
         }
     }
 }
+
+// ---- synthetic phospho inputs with real-format headers ----------------------
+// Real openly licensed fixtures for these tools contain no phospho; these
+// files keep the verified column names and use made-up values.
+
+#[test]
+fn diann_site_matrix_synthetic() {
+    let p = tmp(
+        "report.phosphosites_90.tsv",
+        "Protein\tProtein.Names\tGene.Names\tResidue\tSite\tSequence\t/data/run_0min_1.d\t/data/run_30min_1.d\n\
+         P12345\tX_HUMAN\tGENEX\tS\t30\tYRPPPLDSIRLPRYV\t0\t34690.2\n",
+    );
+    let ing = read(&p).unwrap();
+    assert_eq!(
+        (ing.source.tool, ing.source.file_kind),
+        ("DIA-NN", "phosphosites_90/99.tsv")
+    );
+    assert_eq!(ing.rows[0].site_id, "P12345_S30");
+    assert!(ing.rows[0].value.is_nan());
+    assert!((ing.rows[1].value - 34690.2f64.log2()).abs() < 1e-12);
+    assert!(ing.notes.iter().any(|n| n.contains("0.90")));
+}
+
+#[test]
+fn diann_main_report_synthetic_sums_precursors() {
+    let p = tmp(
+        "report.tsv",
+        "File.Name\tRun\tProtein.Group\tGenes\tModified.Sequence\tPrecursor.Id\tPrecursor.Normalised\tQ.Value\tPTM.Site.Confidence\n\
+         /d/a.raw\ta\tP1;P2\tG1\tAAS(UniMod:21)K\tAAS(UniMod:21)K2\t100\t0.001\t0.9\n\
+         /d/a.raw\ta\tP1;P2\tG1\tAAS(UniMod:21)K\tAAS(UniMod:21)K3\t50\t0.002\t0.95\n\
+         /d/b.raw\tb\tP1;P2\tG1\tAASK\tAASK2\t10\t0.001\t0\n",
+    );
+    let ing = read(&p).unwrap();
+    assert_eq!(ing.samples, vec!["a", "b"]);
+    let a = &ing.rows[0];
+    assert_eq!(a.site_id, "P1|AASK|S3");
+    assert!((a.value - 150f64.log2()).abs() < 1e-12);
+    assert_eq!((a.localization_prob, a.q_value), (Some(0.95), Some(0.001)));
+    assert!(ing.rows[1].value.is_nan()); // b: site not seen → explicit missing
+    assert_eq!(
+        ing.dropped.get("precursor without phospho (UniMod:21)"),
+        Some(&1)
+    );
+}
+
+#[test]
+fn pd_peptide_groups_synthetic() {
+    let p = tmp(
+        "x_PeptideGroups.txt",
+        "\"Annotated Sequence\"\t\"Modifications\"\t\"Contaminant\"\t\"Master Protein Accessions\"\t\"Positions in Master Proteins\"\t\"Modifications in Master Proteins\"\t\"q-Value\"\t\"Abundance: F1: Sample\"\t\"Abundance: F2: Sample\"\n\
+         \"[K].AAsK.[R]\"\t\"1xPhospho [S3(98.5)]\"\t\"False\"\t\"E9Q0S6\"\t\"E9Q0S6 [1466-1469]\"\t\"E9Q0S6 1xPhospho [S1468(98.5)]\"\t\"0.001\"\t\"1000\"\t\" \"\n\
+         \"[K].PEPTIDE.[R]\"\t\"\"\t\"False\"\t\"E9Q0S6\"\t\"E9Q0S6 [10-16]\"\t\"\"\t\"0.001\"\t\"5\"\t\"6\"\n",
+    );
+    let ing = read(&p).unwrap();
+    assert_eq!(ing.source.tool, "Proteome Discoverer");
+    assert_eq!(ing.samples, vec!["F1: Sample", "F2: Sample"]);
+    assert_eq!(ing.rows[0].site_id, "E9Q0S6_S1468");
+    assert_eq!(ing.rows[0].localization_prob, Some(0.985));
+    assert!((ing.rows[0].value - 1000f64.log2()).abs() < 1e-12);
+    assert!(ing.rows[1].value.is_nan()); // " " = missing
+}
+
+#[test]
+fn peaks_and_skyline_synthetic() {
+    let p = tmp(
+        "peptides.csv",
+        "Peptide,-10LgP,Accession,PTM,AScore,Area A_0min_1,Area A_10min_1,Decoy\n\
+         K.AAS(+79.97)K.R,50,P1:GENE,Phosphorylation (STY),S3:Phosphorylation (STY):1000.00,100,0,False\n\
+         K.AAS(+79.97)K.R,50,P1:GENE,Phosphorylation (STY),,1,1,True\n",
+    );
+    let ing = read(&p).unwrap();
+    assert_eq!(ing.source.tool, "PEAKS");
+    assert_eq!(ing.rows[0].site_id, "P1|AASK|S3");
+    assert_eq!(ing.rows[0].localization_prob, None);
+    assert!(ing.rows[1].value.is_nan());
+    assert_eq!(ing.dropped.get("decoy (Decoy = True)"), Some(&1));
+
+    let p = tmp(
+        "sky.csv",
+        "Protein Name,Protein Gene,Peptide Modified Sequence,Replicate Name,Total Area\n\
+         sp|P1|X,G,AAS[+80]K,R0,100\nsp|P1|X,G,AAS[+80]K,R1,#N/A\nDecoys,,AAS[+80]K,R0,5\n",
+    );
+    let ing = read(&p).unwrap();
+    assert_eq!((ing.source.tool, ing.samples.len()), ("Skyline", 2));
+    assert_eq!(ing.rows[0].site_id, "sp|P1|X|AASK|S3");
+    assert!(ing.rows[1].value.is_nan());
+    assert_eq!(ing.dropped.get("decoy (protein `Decoys`)"), Some(&1));
+}
+
+#[test]
+fn maxquant_evidence_synthetic_phospho() {
+    let p = tmp(
+        "evidence.txt",
+        "Sequence\tModified sequence\tPhospho (STY) Probabilities\tPhospho (STY)\tProteins\tLeading razor protein\tRaw file\tExperiment\tCharge\tIntensity\tReverse\tPotential contaminant\n\
+         AASK\t_AAS(Phospho (STY))K_\tAAS(0.98)K\t1\tP1\tP1\ta\tA_0min_1\t2\t100\t\t\n\
+         AASK\t_AAS(Phospho (STY))K_\tAAS(0.9)K\t1\tP1\tP1\ta\tA_0min_1\t3\t28\t\t\n\
+         AASK\t_AASK_\t\t0\tP1\tP1\tb\tA_5min_1\t2\t7\t\t\n",
+    );
+    let ing = read(&p).unwrap();
+    assert_eq!(ing.source.file_kind, "evidence.txt");
+    assert_eq!(ing.rows[0].site_id, "P1|AASK|S3");
+    assert!((ing.rows[0].value - 128f64.log2()).abs() < 1e-12);
+    assert_eq!(ing.rows[0].localization_prob, Some(0.98));
+}
+
+#[test]
+fn r_mangled_headers_are_a_near_miss_not_a_match() {
+    // MSstatsConvert-style rewritten MaxQuant evidence header
+    let p = tmp(
+        "mq_ev.csv",
+        "Sequence,Modified.sequence,Raw.file,Charge,Intensity,Reverse,Potential.contaminant,Leading.razor.protein\nA,_A_,r,2,1,,,P\n",
+    );
+    let e = read(&p).unwrap_err().to_string();
+    assert!(
+        e.contains("MaxQuant") && e.contains("Modified sequence"),
+        "{e}"
+    );
+}
+
+#[test]
+fn unparseable_quantity_is_an_error() {
+    let p = tmp(
+        "report.phosphosites_99.tsv",
+        "Protein\tProtein.Names\tGene.Names\tResidue\tSite\tSequence\trun1\nP1\tX\tG\tS\t3\tAAA\tabc\n",
+    );
+    let e = read(&p).unwrap_err().to_string();
+    assert!(e.contains("\"abc\""), "{e}");
+}

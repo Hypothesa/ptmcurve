@@ -39,8 +39,11 @@ pub struct RawTable {
     pub rows: Vec<Vec<String>>,
     /// Physical format.
     pub format: FileFormat,
-    /// For mzTab: all lines of the file. Empty otherwise.
+    /// For mzTab: all lines of the file (the `PEH`/`PEP` section is also
+    /// exposed as `headers`/`rows`, without the prefix column). Empty otherwise.
     pub lines: Vec<String>,
+    /// The file this table was read from.
+    pub path: std::path::PathBuf,
 }
 
 impl RawTable {
@@ -79,10 +82,44 @@ fn ext(path: &Path) -> String {
 
 /// Read any supported file into a [`RawTable`].
 pub fn read_raw(path: &Path) -> Result<RawTable> {
-    match ext(path).as_str() {
+    let mut t = match ext(path).as_str() {
         "xlsx" | "xlsm" | "xls" | "ods" => read_xlsx(path),
         "parquet" => read_parquet(path),
         _ => read_text(path),
+    }?;
+    t.path = path.to_path_buf();
+    Ok(t)
+}
+
+/// mzTab: expose the peptide section (`PEH`/`PEP`) as the table.
+fn mztab_table(lines: Vec<String>) -> RawTable {
+    let split = |l: &str| -> Vec<String> {
+        l.split('\t')
+            .skip(1)
+            .map(|c| c.trim().to_string())
+            .collect()
+    };
+    let headers = lines
+        .iter()
+        .find(|l| l.starts_with("PEH\t"))
+        .map(|l| split(l))
+        .unwrap_or_default();
+    let n = headers.len();
+    let rows = lines
+        .iter()
+        .filter(|l| l.starts_with("PEP\t"))
+        .map(|l| {
+            let mut r = split(l);
+            r.resize(n, String::new());
+            r
+        })
+        .collect();
+    RawTable {
+        headers,
+        rows,
+        format: FileFormat::MzTab,
+        lines,
+        path: Default::default(),
     }
 }
 
@@ -98,12 +135,7 @@ fn read_text(path: &Path) -> Result<RawTable> {
         let lines = BufReader::new(File::open(path)?)
             .lines()
             .collect::<std::io::Result<Vec<_>>>()?;
-        return Ok(RawTable {
-            headers: vec![],
-            rows: vec![],
-            format: FileFormat::MzTab,
-            lines,
-        });
+        return Ok(mztab_table(lines));
     }
     let count = |c: char| first.matches(c).count();
     let (delim, format) = [
@@ -123,16 +155,26 @@ fn read_text(path: &Path) -> Result<RawTable> {
     let mut rdr = csv::ReaderBuilder::new()
         .delimiter(delim as u8)
         .flexible(true)
-        .quoting(format != FileFormat::Tsv)
+        // tab-separated exports are usually unquoted (MaxQuant, DIA-NN, FragPipe);
+        // Proteome Discoverer quotes every field, which shows on the first line
+        .quoting(format != FileFormat::Tsv || first.starts_with('"'))
         .from_path(path)?;
     let headers: Vec<String> = rdr.headers()?.iter().map(clean_header).collect();
     let n = headers.len();
     let mut rows = Vec::new();
-    for r in rdr.records() {
+    for (i, r) in rdr.records().enumerate() {
         let r = r?;
         let mut row: Vec<String> = r.iter().map(|c| c.trim().to_string()).collect();
         if row.iter().all(|c| c.is_empty()) {
             continue;
+        }
+        if row.len() > n && row[n..].iter().any(|c| !c.is_empty()) {
+            return Err(Error::InvalidInput(format!(
+                "{}: data row {} has {} cells but the header has {n}",
+                path.display(),
+                i + 1,
+                row.len()
+            )));
         }
         row.resize(n, String::new());
         rows.push(row);
@@ -142,6 +184,7 @@ fn read_text(path: &Path) -> Result<RawTable> {
         rows,
         format,
         lines: vec![],
+        path: Default::default(),
     })
 }
 
@@ -174,6 +217,7 @@ fn read_xlsx(path: &Path) -> Result<RawTable> {
         rows,
         format: FileFormat::Xlsx,
         lines: vec![],
+        path: Default::default(),
     })
 }
 
@@ -233,6 +277,7 @@ fn read_parquet(path: &Path) -> Result<RawTable> {
         rows,
         format: FileFormat::Parquet,
         lines: vec![],
+        path: Default::default(),
     })
 }
 
