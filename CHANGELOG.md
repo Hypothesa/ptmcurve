@@ -3,17 +3,39 @@
 ### 🚀 Features
 
 - Implement production-grade phospho-velocity Python package
+- Rust crate with Matérn 5/2 kernel and GP posterior for curve and velocity
+- Long-table input, pooled empirical-Bayes hyperparameters, smoothing driver and output bundle
+- MaxQuant adapter driven by an explicit sample sheet, and a clap CLI
+- *(bayes)* Hierarchical full-Bayes mode sampled with nuts-rs
+- *(shapes)* Parametric constant/saturating/transient families with Bayesian model averaging
+- *(ingest)* Auto-detected tool readers, canonical schema, design resolution
+- *(cli)* Inspect, convert and smooth via automatic ingestion
+- *(ingest)* FragPipe, Spectronaut, DIA-NN, Proteome Discoverer, PEAKS, Skyline and mzTab normalisers
 
 ### 🐛 Bug Fixes
 
 - Address code review issues
 - Address code review issues - NaN guard in run_bayesian_velocity, improved interpolation test, docstring spelling
+- *(cli)* Accept --fixed-hyper L,SF2,SN2; readable errors; input provenance in metadata.json
 
 ### 💼 Other
 
 - Adjust indentation for readability in hierarchical Bayesian model instantiation and GP inference typing annotations
 - Remove finite-diff, gp_fd, rbf, and method/kernel_type config options
+- MSRV 1.89, calamine 0.40, faer without npy
+
+### 📚 Documentation
+
+- Drop mkdocs site in favour of rustdoc with KaTeX header
+- Crate front page, model / limitations / deviations guide in rustdoc
+- Contributing guide, code of conduct, security policy, issue/PR templates
+- README for the Rust crate, CITATION.cff with verified references
 
 ### 🎨 Styling
 
 - Apply ruff formatting
+
+### ⚙️ Miscellaneous Tasks
+
+- Freeze Python implementation under reference/python and add parity fixtures
+- Fmt, clippy, tests on 3 OSes, docs, MSRV, cargo-deny, package dry run
