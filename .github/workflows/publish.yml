@@ -1,0 +1,34 @@
+name: Publish to crates.io
+
+# Runs when a GitHub release is published. The release's tag must be
+# v<version> with <version> the one in Cargo.toml.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: tag matches the package version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 \
+            | python3 -c 'import json,sys; print(next(p["version"] for p in json.load(sys.stdin)["packages"] if p["name"]=="ptmcurve"))')
+          echo "tag $TAG, package $version"
+          test "$TAG" = "v$version"
+      - run: cargo test --locked --release --all-features
+      - run: cargo publish --locked -p ptmcurve
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}

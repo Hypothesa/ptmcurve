@@ -16,6 +16,11 @@ welcome. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
   messages (`feat:`, `fix:`, `docs:`, …). `git cliff` drafts the changelog
   from them; edit the draft into a readable release section before a
   release.
+* **Releases.** Set the version in `Cargo.toml`, finish the changelog
+  section, tag `v<version>` on a green `main` and publish a GitHub release
+  for the tag. Publishing the release runs `.github/workflows/publish.yml`,
+  which checks the tag against `Cargo.toml`, runs the tests and publishes
+  to crates.io with the `CARGO_REGISTRY_TOKEN` secret.
 
 ## Development
 
