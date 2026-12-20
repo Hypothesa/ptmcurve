@@ -5,9 +5,17 @@
 #   /gallery/    docs/gallery/: the live interactive pages, committed (made by `ptmcurve plot`; see its README)
 name: Deploy docs to GitHub Pages
 
+# Only when the site's sources change: the landing page, brand and gallery
+# (docs/), or the rustdoc (src/, the guide pages, the manifest).
 on:
   push:
     branches: [main]
+    paths:
+      - "docs/**"
+      - "src/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/deploy-docs.yml"
   workflow_dispatch:
 
 permissions:

@@ -42,7 +42,12 @@ RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features
 
 CI runs the same commands on Linux, macOS and Windows. It also checks that
 the library builds with Rust 1.89 without `plot` (and `cli`, which includes
-it), that everything builds with Rust 1.92, and runs `cargo deny`.
+it), that everything builds with Rust 1.92, and runs `cargo deny`. CI runs
+for release tags, by hand (`workflow_dispatch`), and for pushes and pull
+requests that change code, the manifest, the guide pages in `docs/*.md` or
+the README; changes only to the site, gallery, brand or reports skip it.
+The docs site redeploys only when `docs/`, `src/` or the manifest change. Put
+`[skip ci]` in a commit message to skip every workflow for that push.
 
 The slider of the HTML figures runs `src/plot/posterior.wasm`, built from
 the `ptmcurve-wasm` workspace member. `tests/plot_wasm.rs` runs it against

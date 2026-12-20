@@ -1,10 +1,42 @@
 name: CI
 
+# Runs for a release tag (always: path filters do not apply to tags), for
+# pushes and pull requests that change what is built, tested or packaged,
+# and by hand. Changes only to the docs site, the gallery, the brand assets,
+# the benchmark reports or other prose skip it.
 on:
   push:
     branches: [main]
     tags: ["v*.*.*"]
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "benches/**"
+      - "examples/**"
+      - "ptmcurve-wasm/**"
+      - "docs/*.md"              # rustdoc guide pages (include_str!), packaged
+      - "docs/katex-header.html"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".cargo/**"
+      - "deny.toml"
+      - "README.md"              # packaged; checked by the package job
+      - ".github/workflows/ci.yml"
   pull_request:
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "benches/**"
+      - "examples/**"
+      - "ptmcurve-wasm/**"
+      - "docs/*.md"              # rustdoc guide pages (include_str!), packaged
+      - "docs/katex-header.html"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".cargo/**"
+      - "deny.toml"
+      - "README.md"              # packaged; checked by the package job
+      - ".github/workflows/ci.yml"
   workflow_dispatch:
 
 permissions:
