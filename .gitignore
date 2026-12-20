@@ -224,6 +224,7 @@ sessions*/
 # Test fixtures — override the data*/ and *.tsv/*.txt exclusions above
 !tests/data/
 !tests/data/**
+!tests/fixtures/real/**
 
 /data/
 /results/
