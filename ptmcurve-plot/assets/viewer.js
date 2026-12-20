@@ -9,6 +9,9 @@
   const svg = document.querySelector("#wrap svg");
   const tip = document.getElementById("tip");
   const Z50 = 0.6744897501960817, Z90 = 1.6448536269514722;
+  // Data x coordinate of a time: linear, or log(t + offset) on a log axis.
+  const X = D.log_time == null ? function (t) { return t; } : function (t) { return Math.log10(t + D.log_time); };
+  const T = D.log_time == null ? function (x) { return x; } : function (x) { return Math.pow(10, x) - D.log_time; };
   const byId = {};
   D.panels.forEach(function (p) { byId[p.id] = p; });
 
@@ -37,7 +40,14 @@
   const panels = [];
   svg.querySelectorAll("g.charton-plot").forEach(function (g) {
     const band = g.querySelector('[data-layer="0"] [data-series]');
-    const P = band && byId[band.getAttribute("data-series").split("|")[0]];
+    // Band series are named "<site id>|<condition>". Site ids and conditions
+    // may themselves contain "|", so match the known condition suffixes.
+    const name = band ? band.getAttribute("data-series") : "";
+    let P = null;
+    D.conditions.forEach(function (c) {
+      const sfx = "|" + c;
+      if (!P && name.length > sfx.length && name.endsWith(sfx)) P = byId[name.slice(0, -sfx.length)] || null;
+    });
     if (!P) return;
     const xs = [], ys = [], paths = {};
     D.conditions.forEach(function (c) {
@@ -46,7 +56,7 @@
       if (!paths[c][2]) return;
       vertices(paths[c][2]).forEach(function (v, i) {
         const r = P.curves[c][i];
-        if (r) { xs.push([r.t, v[0]]); ys.push([r.mean, v[1]]); }
+        if (r) { xs.push([X(r.t), v[0]]); ys.push([r.mean, v[1]]); }
       });
     });
     const clip = g.getAttribute("clip-path").match(/#([^)]+)/);
@@ -55,6 +65,32 @@
     panels.push({ P: P, x: fit(xs), y: fit(ys), paths: paths,
       box: ["x", "y", "width", "height"].map(function (k) { return +r.getAttribute(k); }) });
   });
+
+  // ---- log time axis: ticks at the observed times, labelled in time units ----
+  if (D.log_time != null) {
+    const seen = {};
+    D.panels.forEach(function (p) { D.conditions.forEach(function (c) { (p.obs[c] || []).forEach(function (o) { seen[o.t] = 1; }); }); });
+    const times = Object.keys(seen).map(Number).sort(function (a, b) { return a - b; });
+    svg.querySelectorAll("g.charton-axis-x").forEach(function (ax) {
+      const lab = ax.querySelector("g.charton-tick-label text[data-value]");
+      const tk = ax.querySelector("g.charton-tick"), tl = ax.querySelector("g.charton-tick-label");
+      if (!lab || !tk || !tl || !tk.querySelector("path")) return;
+      const v = +lab.getAttribute("data-value"), px = +lab.getAttribute("x");
+      const Q = panels.find(function (q) { return Math.abs(q.x.a + q.x.b * v - px) < 1; });
+      if (!Q) return;
+      const mark = tk.querySelector("path").cloneNode(), m = vertices(mark);
+      while (tk.firstChild) tk.removeChild(tk.firstChild);
+      while (tl.firstChild) tl.removeChild(tl.firstChild);
+      times.forEach(function (t) {
+        const x = (Q.x.a + Q.x.b * X(t)).toFixed(3);
+        const p = mark.cloneNode(); p.setAttribute("d", "M " + x + " " + m[0][1] + " L " + x + " " + m[1][1]); tk.appendChild(p);
+        const s = lab.cloneNode(); s.setAttribute("x", x); s.setAttribute("data-value", t); s.textContent = String(+t.toPrecision(4)); tl.appendChild(s);
+      });
+    });
+    svg.querySelectorAll("text").forEach(function (e) {
+      if (e.textContent.indexOf("log10(time + ") === 0) e.textContent = "time (" + D.time_unit + "), log scale";
+    });
+  }
 
   // ---- hover ----
   const cross = document.createElementNS("http://www.w3.org/2000/svg", "line");
@@ -74,7 +110,7 @@
     const p = pt.matrixTransform(svg.getScreenCTM().inverse());
     const Q = panels.find(function (q) { return p.x >= q.box[0] && p.x <= q.box[0] + q.box[2] && p.y >= q.box[1] && p.y <= q.box[1] + q.box[3]; });
     if (!Q) { tip.style.display = "none"; cross.style.display = "none"; return; }
-    const t = (p.x - Q.x.a) / Q.x.b, P = Q.P;
+    const t = T((p.x - Q.x.a) / Q.x.b), P = Q.P;
     const out = [P.id + "   t = " + t.toFixed(1) + " " + D.time_unit + "   ℓ = " + P.length_scale.toPrecision(4)];
     D.conditions.forEach(function (c) {
       const cur = P.curves[c];
@@ -83,7 +119,7 @@
       out.push(c + "\n  mean " + f(q.mean) + "   sd " + f(q.sd) +
         "\n  50% [" + f(q.mean - Z50 * q.sd) + ", " + f(q.mean + Z50 * q.sd) + "]" +
         "\n  90% [" + f(q.mean - Z90 * q.sd) + ", " + f(q.mean + Z90 * q.sd) + "]");
-      const near = P.obs[c].filter(function (o) { return Math.abs(Q.x.b * (o.t - t)) < 4; });
+      const near = P.obs[c].filter(function (o) { return Math.abs(Q.x.b * (X(o.t) - X(t))) < 4; });
       if (near.length) out.push("  observed (" + near.length + "): " + near.map(function (o) { return o.y.toFixed(2); }).join(", "));
     });
     cross.setAttribute("x1", p.x); cross.setAttribute("x2", p.x);
@@ -117,7 +153,7 @@
     return rc === 0 ? t.map(function (tt, i) { return { t: tt, mean: m[i], sd: sd[i] }; }) : null;
   }
   function d(Q, pts) {
-    return pts.map(function (v, i) { return (i ? "L " : "M ") + (Q.x.a + Q.x.b * v[0]).toFixed(3) + " " + (Q.y.a + Q.y.b * v[1]).toFixed(3); }).join(" ");
+    return pts.map(function (v, i) { return (i ? "L " : "M ") + (Q.x.a + Q.x.b * X(v[0])).toFixed(3) + " " + (Q.y.a + Q.y.b * v[1]).toFixed(3); }).join(" ");
   }
   const L = D.profile[0], dl = D.profile[1], lo = Math.log(L[0]), hi = Math.log(L[L.length - 1]);
   const ell = document.getElementById("ell"), ellv = document.getElementById("ellv"), note = document.getElementById("profnote");
@@ -139,7 +175,7 @@
     L.map(function (l, i) { return (i ? "L" : "M") + px(l).toFixed(1) + " " + py(dl[i]).toFixed(1); }).join(" ") +
     '"/><line id="fitl" stroke="#2a7" y1="0" y2="64"/><line id="curl" stroke="#d33" y1="0" y2="64"/>' +
     '<text x="4" y="62" font-size="9">' + L[0].toPrecision(2) + '</text><text x="316" y="62" font-size="9" text-anchor="end">' +
-    L[L.length - 1].toPrecision(3) + " " + D.time_unit + '</text><text x="160" y="62" font-size="9" text-anchor="middle">green = fitted, red = shown</text>';
+    L[L.length - 1].toPrecision(3) + " " + D.ell_unit + '</text><text x="160" y="62" font-size="9" text-anchor="middle">green = fitted, red = shown</text>';
   prof.querySelector("#fitl").setAttribute("x1", px(D.hyper[0])); prof.querySelector("#fitl").setAttribute("x2", px(D.hyper[0]));
 
   function update(l) {
@@ -159,7 +195,7 @@
       });
     });
     const dv = slice(l);
-    ellv.textContent = "ℓ = " + l.toPrecision(4) + " " + D.time_unit + "  (fitted " + D.hyper[0].toPrecision(4) + ")";
+    ellv.textContent = "ℓ = " + l.toPrecision(4) + " " + D.ell_unit + "  (fitted " + D.hyper[0].toPrecision(4) + ")";
     const cl = prof.querySelector("#curl"); cl.setAttribute("x1", px(l)); cl.setAttribute("x2", px(l));
     note.textContent = "Pooled log posterior vs the fitted ℓ: " + dv.toFixed(1) + " (" + D.n_series +
       " series; the other hyperparameters stay at their fitted values; a drop of more than a few units means the data reject this ℓ). The y axes stay fixed.";

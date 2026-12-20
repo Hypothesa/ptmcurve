@@ -48,7 +48,14 @@ impl Cols {
     }
 }
 
-fn layers(panels: &[Panel], conds: &[String]) -> BoxResult<LayeredChart> {
+fn layers(panels: &[Panel], conds: &[String], log_time: Option<f64>) -> BoxResult<LayeredChart> {
+    // charton's line mark has no log scale: draw log10(t + offset) on a
+    // linear axis instead (the viewer relabels the ticks in real time).
+    let tx = |t: f64| match log_time {
+        Some(off) => (t + off).log10(),
+        None => t,
+    };
+    let xe = || alt::x("time");
     let (mut b90, mut b50) = (Cols::default(), Cols::default());
     let (mut line, mut pts) = (Cols::default(), Cols::default());
     for p in panels {
@@ -61,14 +68,14 @@ fn layers(panels: &[Panel], conds: &[String]) -> BoxResult<LayeredChart> {
                     .map(|q| (q.t, q.mean + z * q.sd))
                     .chain(cur.iter().rev().map(|q| (q.t, q.mean - z * q.sd)));
                 for (x, y) in ring {
-                    b.push(&p.id, c, g.clone(), x, y);
+                    b.push(&p.id, c, g.clone(), tx(x), y);
                 }
             }
             for q in cur {
-                line.push(&p.id, c, c.clone(), q.t, q.mean);
+                line.push(&p.id, c, c.clone(), tx(q.t), q.mean);
             }
             for o in &p.obs[c] {
-                pts.push(&p.id, c, c.clone(), o.t, o.y);
+                pts.push(&p.id, c, c.clone(), tx(o.t), o.y);
             }
         }
     }
@@ -77,21 +84,21 @@ fn layers(panels: &[Panel], conds: &[String]) -> BoxResult<LayeredChart> {
             .mark_polygon()?
             .configure_polygon(|m| m.with_opacity(a).with_stroke("none"))
             .encode((
-                alt::x("time"),
+                xe(),
                 alt::y("value"),
                 alt::path_group("path_group"),
                 alt::color("condition"),
             ))
     };
     let l = Chart::build(line.ds()?)?.mark_line()?.encode((
-        alt::x("time"),
+        xe(),
         alt::y("value"),
         alt::color("condition"),
     ))?;
     let p = Chart::build(pts.ds()?)?
         .mark_point()?
         .configure_point(|m| m.with_size(2.5))
-        .encode((alt::x("time"), alt::y("value"), alt::color("condition")))?;
+        .encode((xe(), alt::y("value"), alt::color("condition")))?;
     Ok(poly(b90.ds()?, 0.15)?
         .and(poly(b50.ds()?, 0.3)?)
         .and(l)
@@ -104,16 +111,17 @@ pub fn write(
     conds: &[String],
     columns: usize,
     labels: &Labels,
+    log_time: Option<f64>,
     (svg, pdf): (&Path, &Path),
 ) -> BoxResult<()> {
     let chart = if panels.len() == 1 {
-        layers(panels, conds)?
+        layers(panels, conds, log_time)?
             .with_title(panels[0].id.clone())
             .with_size(640, 420)
     } else {
         let cols = columns.clamp(1, panels.len());
         let rows = panels.len().div_ceil(cols);
-        layers(panels, conds)?
+        layers(panels, conds, log_time)?
             .facet(
                 FacetSpec::wrap("site")
                     .with_columns(cols)

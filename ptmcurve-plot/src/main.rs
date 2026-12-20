@@ -58,6 +58,11 @@ struct Cli {
     /// `ptmcurve-wasm` module to embed: adds a length-scale control to the HTML.
     #[arg(long)]
     wasm: Option<PathBuf>,
+    /// Draw time on a log axis, as log10(time + OFFSET) (time units, > 0).
+    /// Useful for uneven designs such as 0, 10, 45 min and 24 h. The HTML
+    /// viewer labels the ticks in time units, at the observed time points.
+    #[arg(long, value_name = "OFFSET")]
+    log_time: Option<f64>,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -371,6 +376,11 @@ fn run() -> BoxResult<()> {
     }
 
     let unit = &b.meta.time_unit;
+    // ℓ lives on the smoothing axis: time, or log(time + offset) under a warp.
+    let ell_unit = match b.meta.warp {
+        Warp::Log { offset } => format!("on log(t + {offset} {unit})"),
+        Warp::Identity => unit.to_string(),
+    };
     let fitted = b.hyper.length_scale;
     let multi = !cli.length_scales.is_empty();
     let scales: Vec<Option<f64>> = std::iter::once(None)
@@ -382,8 +392,8 @@ fn run() -> BoxResult<()> {
         for &ls in &scales {
             let id = match (multi, ls) {
                 (false, _) => site.clone(),
-                (true, None) => format!("{site} · ℓ = {fitted:.3} {unit} (fitted)"),
-                (true, Some(l)) => format!("{site} · ℓ = {l} {unit} (fixed)"),
+                (true, None) => format!("{site} · ℓ = {fitted:.3} {ell_unit} (fitted)"),
+                (true, Some(l)) => format!("{site} · ℓ = {l} {ell_unit} (fixed)"),
             };
             let mut p = Panel {
                 id,
@@ -456,10 +466,25 @@ fn run() -> BoxResult<()> {
         .into());
     }
 
-    let title = format!("{}: fitted ℓ = {fitted:.3} {unit}", b.meta.dataset_id);
+    let title = format!("{}: fitted ℓ = {fitted:.3} {ell_unit}", b.meta.dataset_id);
     let columns = if multi { scales.len() } else { cli.columns };
+    if let Some(off) = cli.log_time {
+        let first = panels
+            .iter()
+            .flat_map(|p| {
+                let c = p.curves.values().flatten().map(|q| q.t);
+                c.chain(p.obs.values().flatten().map(|o| o.t))
+            })
+            .fold(f64::INFINITY, f64::min);
+        if !(off > 0.0 && first + off > 0.0) {
+            return Err(format!("--log-time {off}: need an offset > 0 with time + offset > 0 (earliest time {first})").into());
+        }
+    }
     let labels = figure::Labels {
-        x: format!("time ({unit})"),
+        x: match cli.log_time {
+            Some(off) => format!("log10(time + {off} {unit})"),
+            None => format!("time ({unit})"),
+        },
         y: value_label(b.meta.value_type).to_string(),
     };
     let svg_path = ext(&cli.out, "svg");
@@ -468,6 +493,7 @@ fn run() -> BoxResult<()> {
         &conditions,
         columns,
         &labels,
+        cli.log_time,
         (&svg_path, &ext(&cli.out, "pdf")),
     )?;
 
@@ -479,6 +505,8 @@ fn run() -> BoxResult<()> {
     let view = html::View {
         title: &title,
         time_unit: unit,
+        ell_unit: &ell_unit,
+        log_time: cli.log_time,
         value_label: &labels.y,
         conditions: &conditions,
         mean_constant: b.mean == MeanModel::Constant,

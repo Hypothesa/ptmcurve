@@ -10,6 +10,10 @@ use std::path::Path;
 pub struct View<'a> {
     pub title: &'a str,
     pub time_unit: &'a str,
+    /// Unit of the length-scale: the time unit, or the log-time axis under a warp.
+    pub ell_unit: &'a str,
+    /// Time drawn on a log axis as time + this offset.
+    pub log_time: Option<f64>,
     pub value_label: &'a str,
     pub conditions: &'a [String],
     pub mean_constant: bool,
