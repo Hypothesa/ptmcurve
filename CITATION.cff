@@ -1,69 +1,172 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite it as below, along with the relevant methodological papers."
-title: "PhosphoVelocity"
-abstract: "A Bayesian phosphosite velocity modeling pipeline for LC-MS/MS time-course phosphoproteomics data."
+message: "If you use this software, please cite it as below, and the methods you rely on (listed under references)."
+title: "phospho-velocity"
+abstract: "Gaussian-process smoothing with honest uncertainty, and posterior velocities, for sparse phosphoproteomics time series; reads the output of common proteomics software directly."
 type: software
+version: "0.3.0"
 authors:
   - family-names: "Mishra"
     given-names: "Abhinav"
     orcid: "https://orcid.org/0009-0005-3179-7408"
 repository-code: "https://github.com/bibymaths/phospho-velocity"
-url: "https://bibymaths.github.io/phospho-velocity/"
 keywords:
   - phosphoproteomics
-  - bayesian-inference
   - gaussian-processes
+  - time-series
   - mass-spectrometry
   - bioinformatics
 license: "BSD-3-Clause"
 
+# Methods implemented by this package. Each entry was checked against
+# OpenAlex / Crossref.
 references:
-  - type: article
-    title: "Probability-based detection of phosphoproteomic uncertainty reveals rare signaling events driven by oncogenic kinase gene fusion"
+  - type: book
+    title: "Gaussian Processes for Machine Learning"
     authors:
-      - family-names: "Robin"
-        given-names: "X."
-      - family-names: "Linding"
-        given-names: "R."
-    year: 2019
-    doi: "10.1101/621961"
-    journal: "Systems Biology"
+      - family-names: "Rasmussen"
+        given-names: "Carl Edward"
+      - family-names: "Williams"
+        given-names: "Christopher K. I."
+    year: 2006
+    publisher:
+      name: "MIT Press"
+    doi: "10.7551/mitpress/3206.001.0001"
+    notes: "Matérn 5/2 kernel and its mean-square differentiability (§4.2.1); GP regression with an integrated constant mean (§2.7); marginal-likelihood gradients (§5.4)."
 
   - type: article
-    title: "Unmasking Determinants of Specificity in the Human Kinome"
+    title: "The No-U-Turn Sampler: adaptively setting path lengths in Hamiltonian Monte Carlo"
     authors:
-      - family-names: "Creixell"
-        given-names: "P."
-      - family-names: "Linding"
-        given-names: "R."
-    year: 2015
-    doi: "10.1016/j.cell.2015.08.057"
-    journal: "Cell"
-    volume: 163
-    issue: 1
+      - family-names: "Hoffman"
+        given-names: "Matthew D."
+      - family-names: "Gelman"
+        given-names: "Andrew"
+    year: 2014
+    journal: "Journal of Machine Learning Research"
+    volume: 15
+    start: 1593
+    end: 1623
+    url: "https://jmlr.org/papers/v15/hoffman14a.html"
+    notes: "Hierarchical mode (feature `bayes`), via the nuts-rs crate."
 
   - type: article
-    title: "Kinome-wide Decoding of Network-Attacking Mutations Rewiring Cancer Signaling"
+    title: "On the limited memory BFGS method for large scale optimization"
     authors:
-      - family-names: "Creixell"
-        given-names: "P."
-      - family-names: "Linding"
-        given-names: "R."
-    year: 2015
-    doi: "10.1016/j.cell.2015.08.056"
-    journal: "Cell"
-    volume: 163
-    issue: 1
+      - family-names: "Liu"
+        given-names: "Dong C."
+      - family-names: "Nocedal"
+        given-names: "Jorge"
+    year: 1989
+    journal: "Mathematical Programming"
+    volume: 45
+    start: 503
+    end: 528
+    doi: "10.1007/BF01589116"
+    notes: "Pooled empirical-Bayes hyperparameter fit (L-BFGS, via argmin)."
 
+  - type: article
+    title: "Line search algorithms with guaranteed sufficient decrease"
+    authors:
+      - family-names: "Moré"
+        given-names: "Jorge J."
+      - family-names: "Thuente"
+        given-names: "David J."
+    year: 1994
+    journal: "ACM Transactions on Mathematical Software"
+    volume: 20
+    issue: 3
+    start: 286
+    end: 307
+    doi: "10.1145/192115.192132"
+
+  - type: book
+    title: "Bayesian Data Analysis"
+    authors:
+      - family-names: "Gelman"
+        given-names: "Andrew"
+      - family-names: "Carlin"
+        given-names: "John B."
+      - family-names: "Stern"
+        given-names: "Hal S."
+      - family-names: "Dunson"
+        given-names: "David B."
+      - family-names: "Vehtari"
+        given-names: "Aki"
+      - family-names: "Rubin"
+        given-names: "Donald B."
+    year: 2013
+    edition: "3rd"
+    publisher:
+      name: "CRC Press"
+    notes: "Split-R-hat convergence diagnostic (§11.4)."
+
+  - type: article
+    title: "Bayesian model averaging: a tutorial"
+    authors:
+      - family-names: "Hoeting"
+        given-names: "Jennifer A."
+      - family-names: "Madigan"
+        given-names: "David"
+      - family-names: "Raftery"
+        given-names: "Adrian E."
+      - family-names: "Volinsky"
+        given-names: "Chris T."
+    year: 1999
+    journal: "Statistical Science"
+    volume: 14
+    issue: 4
+    start: 382
+    end: 417
+    doi: "10.1214/ss/1009212519"
+    notes: "Optional parametric shape comparison."
+
+  - type: article
+    title: "The mzTab Data Exchange Format: Communicating Mass-spectrometry-based Proteomics and Metabolomics Experimental Results to a Wider Audience"
+    authors:
+      - family-names: "Griss"
+        given-names: "Johannes"
+      - name: "et al."
+    year: 2014
+    journal: "Molecular & Cellular Proteomics"
+    volume: 13
+    issue: 10
+    start: 2765
+    end: 2775
+    doi: "10.1074/mcp.O113.036681"
+    notes: "mzTab input."
+
+  - type: article
+    title: "A proteomics sample metadata representation for multiomics integration and big data analysis"
+    authors:
+      - family-names: "Dai"
+        given-names: "Chengxin"
+      - name: "et al."
+    year: 2021
+    journal: "Nature Communications"
+    volume: 12
+    start: 5854
+    doi: "10.1038/s41467-021-26111-3"
+    notes: "SDRF-Proteomics design input."
+
+  # Loose inspiration only: no method from this paper is implemented.
   - type: article
     title: "Bowhead: Bayesian modelling of cell velocity during concerted cell migration"
     authors:
       - family-names: "Engel"
-        given-names: "M."
+        given-names: "Mathias"
+      - family-names: "Longden"
+        given-names: "James"
+      - family-names: "Ferkinghoff-Borg"
+        given-names: "Jesper"
+      - family-names: "Robin"
+        given-names: "Xavier"
+      - family-names: "Saginc"
+        given-names: "Gaye"
       - family-names: "Linding"
-        given-names: "R."
+        given-names: "Rune"
     year: 2018
-    doi: "10.1371/journal.pcbi.1005900"
     journal: "PLOS Computational Biology"
     volume: 14
     issue: 1
+    start: e1005900
+    doi: "10.1371/journal.pcbi.1005900"
+    notes: "Inspiration for the idea of a velocity read-out; no method from it is used."
