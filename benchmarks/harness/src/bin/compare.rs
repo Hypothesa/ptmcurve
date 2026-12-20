@@ -33,6 +33,133 @@ struct Args {
     /// JSON summary.
     #[arg(long)]
     out: PathBuf,
+    /// Also write the tables as Markdown.
+    #[arg(long)]
+    markdown: Option<PathBuf>,
+}
+
+fn label(v: &str) -> String {
+    let (k, s) = v.split_once(' ').unwrap_or((v, "ml"));
+    let k = match k.parse::<ptmcurve::kernel::KernelKind>() {
+        Ok(k) => k.label().to_string(),
+        Err(_) => k.to_string(),
+    };
+    match s {
+        "ml" => format!("{k}, ml"),
+        _ => format!("{k}, {s} (experimental)"),
+    }
+}
+
+/// Markdown tables of one dataset (as committed under benchmarks/results/kernels).
+fn markdown(reports: &[serde_json::Value], names: &[String], out: &serde_json::Value) -> String {
+    use std::fmt::Write;
+    let cov = out["coverage_assessable"].as_bool().unwrap_or(false);
+    let r0 = &reports[0];
+    let mut m = String::new();
+    let _ = writeln!(m, "### {}\n", out["dataset"].as_str().unwrap_or_default());
+    let _ = writeln!(
+        m,
+        "{} series; times {}; coverage assessable: {}. Bootstrap: {} paired resamples of series, seed {}. \
+         Δ columns: variant minus {}, with the 95 % paired-bootstrap interval; ** = the interval excludes 0. \
+         Series of one protein are not independent, so the intervals are optimistic.\n",
+        r0["n_series"],
+        serde_json::to_string(&r0["times"])
+            .unwrap_or_default()
+            .replace(',', ", "),
+        if cov { "True" } else { "False" },
+        out["bootstrap"]["resamples"],
+        out["bootstrap"]["seed"],
+        label(&names[0]),
+    );
+    let _ = writeln!(m, "Fit status and runtime:\n");
+    let _ = writeln!(
+        m,
+        "| variant | subsets fitted / total (per k) | runtime (s) |\n|---|---|---|"
+    );
+    for (r, n) in reports.iter().zip(names) {
+        let st: Vec<String> = r["per_k"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|p| {
+                let t = p["n_subsets"].as_u64().unwrap_or(0);
+                let f = p["n_subsets_fit_failed"].as_u64().unwrap_or(0);
+                format!("k={}: {}/{t}", p["k"], t - f)
+            })
+            .collect();
+        let _ = writeln!(
+            m,
+            "| {} | {} | {:.0} |",
+            label(n),
+            st.join(", "),
+            r["runtime_s"].as_f64().unwrap_or(f64::NAN)
+        );
+    }
+    let ci = |t: &serde_json::Value| -> String {
+        match t.as_array() {
+            Some(a) => {
+                let (p, lo, hi) = (
+                    a[0].as_f64().unwrap(),
+                    a[1].as_f64().unwrap(),
+                    a[2].as_f64().unwrap(),
+                );
+                let mark = if lo > 0.0 || hi < 0.0 { " **" } else { "" };
+                format!("{p:+.4} [{lo:+.4}, {hi:+.4}]{mark}")
+            }
+            None => "n/a".into(),
+        }
+    };
+    let pm = |t: &serde_json::Value, d: usize| -> String {
+        match t.as_array() {
+            Some(a) => format!(
+                "{:.d$} ± {:.d$}",
+                a[0].as_f64().unwrap(),
+                a[1].as_f64().unwrap()
+            ),
+            None => "n/a".into(),
+        }
+    };
+    for g in out["groups"].as_array().into_iter().flatten() {
+        let _ = writeln!(
+            m,
+            "\n**{}** ({} series scored by every variant)\n",
+            g["group"].as_str().unwrap_or(""),
+            g["n_series"]
+        );
+        let _ = writeln!(
+            m,
+            "| variant | cov 50 % (± SD) | cov 90 % (± SD) | RMSE (± SD) | mean 90 % width | Δ\\|cov50−0.5\\| | Δ\\|cov90−0.9\\| | ΔRMSE |\n|---|---|---|---|---|---|---|---|"
+        );
+        for (i, v) in g["variants"].as_array().into_iter().flatten().enumerate() {
+            let vr = &v["vs_reference"];
+            let (d50, d90, dr) = if i == 0 {
+                ("—".into(), "—".into(), "—".into())
+            } else {
+                (
+                    ci(&vr["abs_cov50_error"]),
+                    ci(&vr["abs_cov90_error"]),
+                    ci(&vr["rmse"]),
+                )
+            };
+            let _ = writeln!(
+                m,
+                "| {} | {} | {} | {} | {:.3} | {d50} | {d90} | {dr} |",
+                label(&names[i]),
+                pm(&v["coverage50"], 3),
+                pm(&v["coverage90"], 3),
+                pm(&v["rmse"], 4),
+                v["mean_width90"][0].as_f64().unwrap_or(f64::NAN),
+            );
+            if v["series_left_out"].as_u64().unwrap_or(0) > 0 {
+                let _ = writeln!(
+                    m,
+                    "| ({} series of this variant not scored by all variants, left out) | | | | | | | |",
+                    v["series_left_out"]
+                );
+            }
+        }
+    }
+    m
 }
 
 #[derive(Clone, Copy, Default)]
@@ -99,6 +226,7 @@ fn pct(v: &mut [f64], q: f64) -> f64 {
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let a = Args::parse();
     let mut names = Vec::new();
+    let mut reports = Vec::new();
     let mut data = Vec::new();
     let mut coverage = true;
     let mut dataset = String::new();
@@ -112,6 +240,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             j["options"]["scale"].as_str().unwrap_or("ml")
         ));
         data.push(read_tsv(&r.with_extension("tsv"))?);
+        reports.push(j);
     }
     let ks: Vec<usize> = data[0].keys().copied().collect();
     let mut groups: Vec<(String, Vec<BTreeMap<Key, S>>)> = ks
@@ -210,5 +339,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "groups": report,
     });
     std::fs::write(&a.out, serde_json::to_string_pretty(&out)?)?;
+    if let Some(p) = &a.markdown {
+        std::fs::write(p, markdown(&reports, &names, &out))?;
+    }
     Ok(())
 }
