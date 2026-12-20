@@ -140,7 +140,13 @@ impl SeriesData {
                 "u, y and obs_var must have the same length".into(),
             ));
         }
-        if self.u.iter().chain(&self.y).chain(&self.obs_var).any(|v| !v.is_finite()) {
+        if self
+            .u
+            .iter()
+            .chain(&self.y)
+            .chain(&self.obs_var)
+            .any(|v| !v.is_finite())
+        {
             return Err(Error::InvalidInput(
                 "SeriesData must contain only finite values".into(),
             ));
@@ -232,7 +238,12 @@ impl GpPosterior {
         };
         // α = K⁻¹(y − β̂ 1) = L⁻ᵀ (z − β̂ w)
         let mut r = Mat::from_fn(n, 1, |i, _| {
-            z[(i, 0)] - if mean == MeanModel::Constant { beta * w[i] } else { 0.0 }
+            z[(i, 0)]
+                - if mean == MeanModel::Constant {
+                    beta * w[i]
+                } else {
+                    0.0
+                }
         });
         solve_lower_transpose(l.as_ref(), &mut r);
         let alpha = (0..n).map(|i| r[(i, 0)]).collect();

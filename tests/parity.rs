@@ -9,13 +9,20 @@ use phospho_velocity::kernel::Matern52;
 use serde_json::Value;
 
 fn fixtures() -> Value {
-    let s = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/parity.json"))
-        .expect("fixture file");
+    let s = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/parity.json"
+    ))
+    .expect("fixture file");
     serde_json::from_str(&s).unwrap()
 }
 
 fn vecf(v: &Value) -> Vec<f64> {
-    v.as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect()
+    v.as_array()
+        .unwrap()
+        .iter()
+        .map(|x| x.as_f64().unwrap())
+        .collect()
 }
 
 fn mat(v: &Value) -> Vec<Vec<f64>> {
@@ -31,7 +38,10 @@ fn kernel_matches_python() {
     let fx = fixtures();
     let mut checked = 0;
     for case in fx["kernel"].as_array().unwrap() {
-        let k = Matern52::new(case["length_scale"].as_f64().unwrap(), case["signal_var"].as_f64().unwrap());
+        let k = Matern52::new(
+            case["length_scale"].as_f64().unwrap(),
+            case["signal_var"].as_f64().unwrap(),
+        );
         let t = vecf(&case["t"]);
         let tp = vecf(&case["tp"]);
         for (name, f) in [
@@ -45,7 +55,10 @@ fn kernel_matches_python() {
                 for (j, tj) in tp.iter().enumerate() {
                     let got = f(&k, ti - tj);
                     let e = expect[i][j];
-                    assert!(close(got, e, 1e-10, 1e-300), "{name}[{i},{j}]: {got} vs {e}");
+                    assert!(
+                        close(got, e, 1e-10, 1e-300),
+                        "{name}[{i},{j}]: {got} vs {e}"
+                    );
                     checked += 1;
                 }
             }
@@ -80,12 +93,26 @@ fn zero_mean_posterior_matches_python() {
         let vscale = h.kernel().derivative_var().sqrt();
         let fscale = h.signal_var.sqrt();
         for j in 0..x.len() {
-            assert!(close(p.v_mean[j], vm[j], 1e-8, 1e-8 * vscale), "case {c} v_mean[{j}]");
+            assert!(
+                close(p.v_mean[j], vm[j], 1e-8, 1e-8 * vscale),
+                "case {c} v_mean[{j}]"
+            );
             // compare variances: sd² parity at 1e-8 relative to prior derivative variance
-            assert!(close(p.v_var[j], vs[j] * vs[j], 1e-8, 1e-8 * vscale * vscale), "case {c} v_var[{j}]: {} vs {}", p.v_var[j], vs[j]*vs[j]);
-            assert!(close(p.f_mean[j], fm[j], 1e-8, 1e-8 * fscale), "case {c} f_mean[{j}]");
-            for i in 0..x.len() {
-                assert!(close(p.f_cov[(i, j)], fc[i][j], 1e-8, 1e-8 * h.signal_var), "case {c} f_cov[{i},{j}]");
+            assert!(
+                close(p.v_var[j], vs[j] * vs[j], 1e-8, 1e-8 * vscale * vscale),
+                "case {c} v_var[{j}]: {} vs {}",
+                p.v_var[j],
+                vs[j] * vs[j]
+            );
+            assert!(
+                close(p.f_mean[j], fm[j], 1e-8, 1e-8 * fscale),
+                "case {c} f_mean[{j}]"
+            );
+            for (i, row) in fc.iter().enumerate() {
+                assert!(
+                    close(p.f_cov[(i, j)], row[j], 1e-8, 1e-8 * h.signal_var),
+                    "case {c} f_cov[{i},{j}]"
+                );
             }
         }
     }

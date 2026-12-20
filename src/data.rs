@@ -1,0 +1,340 @@
+//! Input data model: a plain long table plus dataset metadata.
+//!
+//! One row per observation:
+//!
+//! | column | type | notes |
+//! |---|---|---|
+//! | `site_id` | string | opaque identifier |
+//! | `condition` | string | cell line, treatment, … |
+//! | `replicate` | string | opaque; replicates at the same time are separate observations |
+//! | `time` | number | in `time_unit`; required and finite for every row |
+//! | `value` | number or empty | empty / `NA` / `NaN` = missing, kept and reported |
+//! | `sigma` | number or empty (optional column) | known measurement SD of `value` |
+//!
+//! Time comes from the table only: there is no built-in mapping from sample
+//! names or replicate numbers to time points.
+
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+
+use crate::error::{Error, Result};
+use crate::gp::{MeanModel, SeriesData};
+
+/// The quantity in the `value` column.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ValueType {
+    /// Absolute log2 intensity (e.g. ~20–30 for MS1 intensities).
+    Log2Intensity,
+    /// log2 ratio against a reference channel or sample.
+    Log2Ratio,
+    /// log2 fold change against a baseline time point.
+    Log2Fc,
+}
+
+impl ValueType {
+    /// Default mean model: an unknown constant baseline for absolute
+    /// intensities, zero for relative quantities.
+    pub fn default_mean_model(self) -> MeanModel {
+        match self {
+            ValueType::Log2Intensity => MeanModel::Constant,
+            ValueType::Log2Ratio | ValueType::Log2Fc => MeanModel::Zero,
+        }
+    }
+}
+
+impl std::str::FromStr for ValueType {
+    type Err = Error;
+    fn from_str(s: &str) -> Result<Self> {
+        match s {
+            "log2_intensity" => Ok(Self::Log2Intensity),
+            "log2_ratio" => Ok(Self::Log2Ratio),
+            "log2_fc" => Ok(Self::Log2Fc),
+            _ => Err(Error::InvalidInput(format!(
+                "unknown value_type {s:?} (expected log2_intensity, log2_ratio or log2_fc)"
+            ))),
+        }
+    }
+}
+
+/// Monotone time warp \\(u = g(t)\\) applied before the GP.
+///
+/// Phospho time courses are usually front-loaded (e.g. 0, 1, 5, 15, 60 min);
+/// a log warp lets one stationary length-scale cover both fast early and slow
+/// late dynamics. Velocities are reported in original time units via the chain
+/// rule \\(df/dt = g'(t)\, df/du\\).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Warp {
+    /// \\(u = t\\).
+    Identity,
+    /// \\(u = \ln(t + c)\\), \\(c > 0\\); requires \\(t > -c\\).
+    Log {
+        /// Offset \\(c\\), in time units.
+        offset: f64,
+    },
+}
+
+impl Warp {
+    /// \\(g(t)\\).
+    pub fn apply(&self, t: f64) -> f64 {
+        match *self {
+            Warp::Identity => t,
+            Warp::Log { offset } => (t + offset).ln(),
+        }
+    }
+
+    /// \\(g'(t)\\).
+    pub fn derivative(&self, t: f64) -> f64 {
+        match *self {
+            Warp::Identity => 1.0,
+            Warp::Log { offset } => 1.0 / (t + offset),
+        }
+    }
+
+    fn validate(&self, t: f64) -> Result<()> {
+        if let Warp::Log { offset } = *self {
+            if offset.is_nan() || offset <= 0.0 {
+                return Err(Error::InvalidInput("log warp offset must be > 0".into()));
+            }
+            if (t + offset).is_nan() || t + offset <= 0.0 {
+                return Err(Error::InvalidInput(format!(
+                    "time {t} is not > -offset ({}) for the log warp",
+                    -offset
+                )));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Dataset-level metadata recorded in the output provenance.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DatasetMeta {
+    /// Free-form dataset identifier (e.g. a PRIDE accession).
+    pub dataset_id: String,
+    /// Unit of the `time` column (e.g. `"min"`).
+    pub time_unit: String,
+    /// What `value` is.
+    pub value_type: ValueType,
+    /// Time warp.
+    pub warp: Warp,
+}
+
+/// One row of the long table.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Observation {
+    /// Site identifier.
+    pub site_id: String,
+    /// Condition.
+    pub condition: String,
+    /// Replicate label.
+    pub replicate: String,
+    /// Time in `time_unit`.
+    pub time: f64,
+    /// Observed value; NaN means missing.
+    pub value: f64,
+    /// Known measurement SD, if given.
+    pub sigma: Option<f64>,
+}
+
+/// (site, condition) identifying one series.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct SeriesKey {
+    /// Site identifier.
+    pub site_id: String,
+    /// Condition.
+    pub condition: String,
+}
+
+/// One (site, condition) series, ready for the GP.
+#[derive(Debug, Clone)]
+pub struct Series {
+    /// Identifier.
+    pub key: SeriesKey,
+    /// Indices into [`Dataset::observations`] of all rows of this series,
+    /// including missing values.
+    pub rows: Vec<usize>,
+    /// Finite observations in warped time.
+    pub data: SeriesData,
+    /// Original times of the finite observations (same order as `data`).
+    pub times: Vec<f64>,
+    /// Number of rows whose value was missing.
+    pub n_missing: usize,
+    /// Number of distinct observed times among finite observations.
+    pub n_distinct_times: usize,
+}
+
+impl Series {
+    /// First observed time (original units), if any.
+    pub fn t_first(&self) -> Option<f64> {
+        self.times.iter().copied().reduce(f64::min)
+    }
+    /// Last observed time (original units), if any.
+    pub fn t_last(&self) -> Option<f64> {
+        self.times.iter().copied().reduce(f64::max)
+    }
+}
+
+/// A validated long table with its metadata.
+#[derive(Debug, Clone)]
+pub struct Dataset {
+    /// Metadata.
+    pub meta: DatasetMeta,
+    /// All rows, in input order. Nothing is dropped or imputed.
+    pub observations: Vec<Observation>,
+}
+
+impl Dataset {
+    /// Build and validate a dataset.
+    pub fn new(meta: DatasetMeta, observations: Vec<Observation>) -> Result<Self> {
+        for (i, o) in observations.iter().enumerate() {
+            if !o.time.is_finite() {
+                return Err(Error::InvalidInput(format!("row {i}: time must be finite")));
+            }
+            meta.warp.validate(o.time)?;
+            if o.value.is_infinite() {
+                return Err(Error::InvalidInput(format!("row {i}: value is infinite")));
+            }
+            if o.sigma.is_some_and(|s| !s.is_finite() || s < 0.0) {
+                return Err(Error::InvalidInput(format!(
+                    "row {i}: sigma must be finite and >= 0"
+                )));
+            }
+        }
+        Ok(Self { meta, observations })
+    }
+
+    /// Read a long table (CSV or TSV; delimiter from the extension, `.tsv`/`.txt` = tab).
+    pub fn read_table(path: impl AsRef<Path>, meta: DatasetMeta) -> Result<Self> {
+        let path = path.as_ref();
+        let delim = match path.extension().and_then(|e| e.to_str()) {
+            Some("tsv") | Some("txt") | Some("tab") => b'\t',
+            _ => b',',
+        };
+        let mut rdr = csv::ReaderBuilder::new().delimiter(delim).from_path(path)?;
+        Self::from_reader(&mut rdr, meta)
+    }
+
+    /// Read a long table from any `csv::Reader`.
+    pub fn from_reader<R: std::io::Read>(
+        rdr: &mut csv::Reader<R>,
+        meta: DatasetMeta,
+    ) -> Result<Self> {
+        let headers = rdr.headers()?.clone();
+        let col = |name: &str| headers.iter().position(|h| h.trim() == name);
+        let need = |name: &str| {
+            col(name)
+                .ok_or_else(|| Error::InvalidInput(format!("missing required column {name:?}")))
+        };
+        let (c_site, c_cond, c_rep, c_time, c_val) = (
+            need("site_id")?,
+            need("condition")?,
+            need("replicate")?,
+            need("time")?,
+            need("value")?,
+        );
+        let c_sigma = col("sigma");
+        let mut obs = Vec::new();
+        for (i, rec) in rdr.records().enumerate() {
+            let rec = rec?;
+            let field = |c: usize| rec.get(c).unwrap_or("").trim();
+            let time = parse_num(field(c_time)).ok_or_else(|| {
+                Error::InvalidInput(format!(
+                    "row {}: time {:?} is not a number",
+                    i + 1,
+                    field(c_time)
+                ))
+            })?;
+            let value = parse_num(field(c_val)).unwrap_or(f64::NAN);
+            if value.is_nan() && !is_missing(field(c_val)) {
+                return Err(Error::InvalidInput(format!(
+                    "row {}: value {:?} is neither a number nor a missing marker",
+                    i + 1,
+                    field(c_val)
+                )));
+            }
+            let sigma = match c_sigma {
+                Some(c) if !is_missing(field(c)) => Some(parse_num(field(c)).ok_or_else(|| {
+                    Error::InvalidInput(format!(
+                        "row {}: sigma {:?} is not a number",
+                        i + 1,
+                        field(c)
+                    ))
+                })?),
+                _ => None,
+            };
+            obs.push(Observation {
+                site_id: field(c_site).to_string(),
+                condition: field(c_cond).to_string(),
+                replicate: field(c_rep).to_string(),
+                time,
+                value,
+                sigma,
+            });
+        }
+        Self::new(meta, obs)
+    }
+
+    /// Group rows into (site, condition) series, sorted by key.
+    pub fn series(&self) -> Vec<Series> {
+        let mut groups: BTreeMap<SeriesKey, Vec<usize>> = BTreeMap::new();
+        for (i, o) in self.observations.iter().enumerate() {
+            groups
+                .entry(SeriesKey {
+                    site_id: o.site_id.clone(),
+                    condition: o.condition.clone(),
+                })
+                .or_default()
+                .push(i);
+        }
+        groups
+            .into_iter()
+            .map(|(key, rows)| {
+                let mut used: Vec<usize> = rows
+                    .iter()
+                    .copied()
+                    .filter(|&i| self.observations[i].value.is_finite())
+                    .collect();
+                used.sort_by(|&a, &b| {
+                    self.observations[a]
+                        .time
+                        .partial_cmp(&self.observations[b].time)
+                        .unwrap()
+                });
+                let times: Vec<f64> = used.iter().map(|&i| self.observations[i].time).collect();
+                let data = SeriesData {
+                    u: times.iter().map(|&t| self.meta.warp.apply(t)).collect(),
+                    y: used.iter().map(|&i| self.observations[i].value).collect(),
+                    obs_var: used
+                        .iter()
+                        .map(|&i| self.observations[i].sigma.map_or(0.0, |s| s * s))
+                        .collect(),
+                };
+                let mut distinct = times.clone();
+                distinct.dedup();
+                Series {
+                    n_missing: rows.len() - used.len(),
+                    n_distinct_times: distinct.len(),
+                    key,
+                    rows,
+                    data,
+                    times,
+                }
+            })
+            .collect()
+    }
+}
+
+fn is_missing(s: &str) -> bool {
+    matches!(s, "" | "NA" | "na" | "NaN" | "nan" | "null" | "NULL")
+}
+
+fn parse_num(s: &str) -> Option<f64> {
+    if is_missing(s) {
+        return None;
+    }
+    s.parse::<f64>().ok().filter(|v| !v.is_nan())
+}

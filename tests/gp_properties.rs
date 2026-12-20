@@ -2,7 +2,7 @@
 //! velocity = derivative of the posterior mean, marginal-likelihood gradient,
 //! and the constant-mean (baseline) behaviour.
 
-use phospho_velocity::gp::{log_marginal_likelihood, GpPosterior, Hyper, MeanModel, SeriesData};
+use phospho_velocity::gp::{GpPosterior, Hyper, MeanModel, SeriesData, log_marginal_likelihood};
 use phospho_velocity::kernel::Matern52;
 use proptest::prelude::*;
 
@@ -15,7 +15,11 @@ fn series_strategy() -> impl Strategy<Value = SeriesData> {
         )
             .prop_map(|(mut u, y, s)| {
                 u.sort_by(|a, b| a.partial_cmp(b).unwrap());
-                SeriesData { u, y, obs_var: s.iter().map(|x| x * x).collect() }
+                SeriesData {
+                    u,
+                    y,
+                    obs_var: s.iter().map(|x| x * x).collect(),
+                }
             })
     })
 }
@@ -39,8 +43,8 @@ proptest! {
         let fd2 = -(k.dk_dt(d + h) - k.dk_dt(d - h)) / (2.0 * h);
         prop_assert!((k.d2k_dtdtp(d) - fd2).abs() <= 1e-6 * s / (l * l) + 1e-7 * fd2.abs());
         // ∂k/∂log ℓ
-        let e = 1e-6;
-        let fdl = (Matern52::new(l * (e as f64).exp(), s).k(d) - Matern52::new(l * (-e as f64).exp(), s).k(d)) / (2.0 * e);
+        let e: f64 = 1e-6;
+        let fdl = (Matern52::new(l * e.exp(), s).k(d) - Matern52::new(l * (-e).exp(), s).k(d)) / (2.0 * e);
         prop_assert!((k.dk_dlog_length_scale(d) - fdl).abs() <= 1e-6 * s);
     }
 
@@ -108,22 +112,53 @@ proptest! {
 fn zero_mean_on_absolute_intensities_is_biased_but_constant_mean_is_not() {
     // Deviation 1 (bug 1): a zero-mean GP pulls log2 intensities (~25) toward 0
     // between and beyond observations; the constant-mean model does not.
-    let s = SeriesData { u: vec![0.0, 15.0, 60.0], y: vec![25.0, 26.0, 25.5], obs_var: vec![0.04; 3] };
-    let h = Hyper { length_scale: 30.0, signal_var: 1.0, noise_var: 1e-6 };
-    let z = GpPosterior::fit(&s, h, MeanModel::Zero).unwrap().predict(&[37.5, 120.0]);
-    let c = GpPosterior::fit(&s, h, MeanModel::Constant).unwrap().predict(&[37.5, 120.0]);
+    let s = SeriesData {
+        u: vec![0.0, 15.0, 60.0],
+        y: vec![25.0, 26.0, 25.5],
+        obs_var: vec![0.04; 3],
+    };
+    let h = Hyper {
+        length_scale: 30.0,
+        signal_var: 1.0,
+        noise_var: 1e-6,
+    };
+    let z = GpPosterior::fit(&s, h, MeanModel::Zero)
+        .unwrap()
+        .predict(&[37.5, 120.0]);
+    let c = GpPosterior::fit(&s, h, MeanModel::Constant)
+        .unwrap()
+        .predict(&[37.5, 120.0]);
     // between points the zero-mean curve already sags below both neighbours
-    assert!(z.f_mean[0] < 25.0 && c.f_mean[0] > 25.0, "{} {}", z.f_mean[0], c.f_mean[0]);
+    assert!(
+        z.f_mean[0] < 25.0 && c.f_mean[0] > 25.0,
+        "{} {}",
+        z.f_mean[0],
+        c.f_mean[0]
+    );
     // past the last point it decays toward 0, the constant-mean curve toward the baseline
     assert!(z.f_mean[1] < 15.0, "zero mean {}", z.f_mean[1]);
-    assert!((c.f_mean[1] - 25.5).abs() < 1.0, "constant mean {}", c.f_mean[1]);
+    assert!(
+        (c.f_mean[1] - 25.5).abs() < 1.0,
+        "constant mean {}",
+        c.f_mean[1]
+    );
 }
 
 #[test]
 fn bands_widen_between_points() {
-    let s = SeriesData { u: vec![0.0, 60.0], y: vec![0.0, 1.0], obs_var: vec![0.01; 2] };
-    let h = Hyper { length_scale: 20.0, signal_var: 1.0, noise_var: 1e-4 };
-    let p = GpPosterior::fit(&s, h, MeanModel::Constant).unwrap().predict(&[0.0, 30.0, 60.0]);
+    let s = SeriesData {
+        u: vec![0.0, 60.0],
+        y: vec![0.0, 1.0],
+        obs_var: vec![0.01; 2],
+    };
+    let h = Hyper {
+        length_scale: 20.0,
+        signal_var: 1.0,
+        noise_var: 1e-4,
+    };
+    let p = GpPosterior::fit(&s, h, MeanModel::Constant)
+        .unwrap()
+        .predict(&[0.0, 30.0, 60.0]);
     assert!(p.f_cov[(1, 1)] > 2.0 * p.f_cov[(0, 0)]);
     assert!(p.f_cov[(1, 1)] > 2.0 * p.f_cov[(2, 2)]);
 }

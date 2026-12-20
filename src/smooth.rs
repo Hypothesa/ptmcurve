@@ -1,0 +1,353 @@
+//! Smoothing driver: pooled hyperparameters, then one GP posterior per
+//! (site, condition) series, evaluated on a caller-supplied grid.
+//!
+//! # Flags
+//!
+//! * `interpolated[j]` is `true` when no finite observation of the series
+//!   lies at grid time `j`. Every value on the grid is a model estimate; this
+//!   only marks where there is no data at all.
+//! * `not_smoothable` (series): fewer than 2 distinct observed times. No curve
+//!   is produced.
+//! * `constrained` (series): the mean posterior SD of the curve over the
+//!   reported grid is at most `constrained_sd_ratio` × \\(\sigma_f\\) (default
+//!   0.5). This is this package's own heuristic, not a published rule: it says
+//!   the data, not the prior, set the band width.
+//!
+//! # Extrapolation
+//!
+//! By default grid points before the first or after the last observed time of
+//! a series are not reported. Set [`SmoothOptions::extrapolate`] to report them.
+
+use faer::Mat;
+use rand::rngs::StdRng;
+use rand::{RngExt, SeedableRng};
+use rand_distr::StandardNormal;
+use rayon::prelude::*;
+use serde::{Deserialize, Serialize};
+
+use crate::data::{Dataset, Series, SeriesKey, Warp};
+use crate::error::{Error, Result};
+use crate::gp::{GpPosterior, Hyper, MeanModel, SeriesData};
+use crate::hyper::{HyperFit, HyperPrior, fit_pooled, initial_guess};
+use crate::linalg::cholesky_jitter;
+
+/// How hyperparameters are chosen.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum HyperMode {
+    /// Pooled empirical Bayes over all series (default). `prior: None` uses
+    /// the data-driven default from [`initial_guess`].
+    Pooled {
+        /// Prior override.
+        prior: Option<HyperPrior>,
+        /// L-BFGS iteration cap.
+        max_iters: u64,
+    },
+    /// Use these values as given (e.g. transferred from a dense reference dataset).
+    Fixed(Hyper),
+}
+
+impl Default for HyperMode {
+    fn default() -> Self {
+        HyperMode::Pooled {
+            prior: None,
+            max_iters: 200,
+        }
+    }
+}
+
+/// Options for [`smooth`].
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SmoothOptions {
+    /// Grid in original time units. `None`: 50 evenly spaced points over the
+    /// dataset's observed time range.
+    pub grid: Option<Vec<f64>>,
+    /// Report grid points outside each series' observed time range.
+    pub extrapolate: bool,
+    /// Mean model; `None` = default for the dataset's value type.
+    pub mean_model: Option<MeanModel>,
+    /// Hyperparameter mode.
+    pub hyper: HyperMode,
+    /// Posterior curve samples per series (0 = none).
+    pub n_samples: usize,
+    /// Keep the full posterior covariance of each curve.
+    pub keep_covariance: bool,
+    /// RNG seed for samples; series `i` uses `seed + i`.
+    pub seed: u64,
+    /// Threshold for the `constrained` flag.
+    pub constrained_sd_ratio: f64,
+}
+
+impl Default for SmoothOptions {
+    fn default() -> Self {
+        Self {
+            grid: None,
+            extrapolate: false,
+            mean_model: None,
+            hyper: HyperMode::default(),
+            n_samples: 0,
+            keep_covariance: false,
+            seed: 0,
+            constrained_sd_ratio: 0.5,
+        }
+    }
+}
+
+/// Smoothed output of one series.
+#[derive(Debug, Clone)]
+pub struct SeriesResult {
+    /// Identifier.
+    pub key: SeriesKey,
+    /// Number of input rows (incl. missing).
+    pub n_rows: usize,
+    /// Rows with a missing value.
+    pub n_missing: usize,
+    /// Distinct observed times.
+    pub n_distinct_times: usize,
+    /// First / last observed time.
+    pub t_range: Option<(f64, f64)>,
+    /// Fewer than 2 distinct observed times: no curve.
+    pub not_smoothable: bool,
+    /// See module docs.
+    pub constrained: bool,
+    /// Mean posterior SD over the reported grid divided by \\(\sigma_f\\).
+    pub mean_sd_ratio: f64,
+    /// Estimated baseline (constant mean model), else 0.
+    pub baseline: f64,
+    /// Jitter added to factor K.
+    pub jitter: f64,
+    /// Reported grid times (original units).
+    pub time: Vec<f64>,
+    /// Posterior mean of the curve.
+    pub mean: Vec<f64>,
+    /// Posterior SD of the curve.
+    pub sd: Vec<f64>,
+    /// Posterior mean of \\(df/dt\\) (original time units).
+    pub velocity_mean: Vec<f64>,
+    /// Posterior SD of \\(df/dt\\).
+    pub velocity_sd: Vec<f64>,
+    /// No observation at this grid time.
+    pub interpolated: Vec<bool>,
+    /// Full posterior covariance of the curve, if requested.
+    pub covariance: Option<Mat<f64>>,
+    /// Posterior samples of the curve (`n_samples` × grid), if requested.
+    pub samples: Option<Vec<Vec<f64>>>,
+}
+
+/// Output of [`smooth`].
+#[derive(Debug, Clone)]
+pub struct SmoothResult {
+    /// Hyperparameters used.
+    pub hyper: Hyper,
+    /// Fit details (pooled mode only).
+    pub hyper_fit: Option<HyperFit>,
+    /// Mean model used.
+    pub mean_model: MeanModel,
+    /// The grid requested (before per-series range restriction).
+    pub grid: Vec<f64>,
+    /// Per-series results, in [`Dataset::series`] order.
+    pub series: Vec<SeriesResult>,
+    /// Options used.
+    pub options: SmoothOptions,
+}
+
+fn default_grid(ds: &Dataset) -> Vec<f64> {
+    let (lo, hi) = ds
+        .observations
+        .iter()
+        .filter(|o| o.value.is_finite())
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), o| {
+            (a.min(o.time), b.max(o.time))
+        });
+    if !lo.is_finite() || hi <= lo {
+        return vec![];
+    }
+    (0..50).map(|i| lo + (hi - lo) * i as f64 / 49.0).collect()
+}
+
+/// Smooth every series of a dataset.
+///
+/// ```
+/// use phospho_velocity::data::*;
+/// use phospho_velocity::smooth::{smooth, SmoothOptions};
+/// let meta = DatasetMeta { dataset_id: "toy".into(), time_unit: "min".into(),
+///     value_type: ValueType::Log2Intensity, warp: Warp::Identity };
+/// let mut obs = vec![];
+/// for s in 0..20 {
+///     for (t, y) in [(0.0, 20.0), (15.0, 21.0), (60.0, 20.5)] {
+///         obs.push(Observation { site_id: format!("s{s}"), condition: "A".into(),
+///             replicate: "1".into(), time: t, value: y + 0.1 * s as f64, sigma: None });
+///     }
+/// }
+/// let ds = Dataset::new(meta, obs).unwrap();
+/// let res = smooth(&ds, &SmoothOptions::default()).unwrap();
+/// assert_eq!(res.series.len(), 20);
+/// assert!(!res.series[0].not_smoothable);
+/// ```
+pub fn smooth(ds: &Dataset, opts: &SmoothOptions) -> Result<SmoothResult> {
+    let mean_model = opts
+        .mean_model
+        .unwrap_or(ds.meta.value_type.default_mean_model());
+    let series = ds.series();
+    let data: Vec<&SeriesData> = series
+        .iter()
+        .filter(|s| s.n_distinct_times >= 2)
+        .map(|s| &s.data)
+        .collect();
+    let (hyper, hyper_fit) = match &opts.hyper {
+        HyperMode::Fixed(h) => (*h, None),
+        HyperMode::Pooled { prior, max_iters } => {
+            let (init, default_prior) = initial_guess(&data, mean_model);
+            let fit = fit_pooled(
+                &data,
+                mean_model,
+                init,
+                prior.unwrap_or(default_prior),
+                *max_iters,
+            )?;
+            tracing::info!(?fit.hyper, iterations = fit.iterations, "pooled hyperparameters");
+            (fit.hyper, Some(fit))
+        }
+    };
+    let grid = match &opts.grid {
+        Some(g) => {
+            if g.iter().any(|t| !t.is_finite()) {
+                return Err(Error::InvalidInput("grid must be finite".into()));
+            }
+            let mut g = g.clone();
+            g.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            g.dedup();
+            g
+        }
+        None => default_grid(ds),
+    };
+    let results = series
+        .par_iter()
+        .enumerate()
+        .map(|(i, s)| {
+            smooth_series(
+                s,
+                ds.meta.warp,
+                hyper,
+                mean_model,
+                &grid,
+                opts,
+                opts.seed.wrapping_add(i as u64),
+            )
+        })
+        .collect::<Result<Vec<_>>>()?;
+    Ok(SmoothResult {
+        hyper,
+        hyper_fit,
+        mean_model,
+        grid,
+        series: results,
+        options: opts.clone(),
+    })
+}
+
+fn smooth_series(
+    s: &Series,
+    warp: Warp,
+    hyper: Hyper,
+    mean: MeanModel,
+    grid: &[f64],
+    opts: &SmoothOptions,
+    seed: u64,
+) -> Result<SeriesResult> {
+    let t_range = s.t_first().zip(s.t_last());
+    let mut out = SeriesResult {
+        key: s.key.clone(),
+        n_rows: s.rows.len(),
+        n_missing: s.n_missing,
+        n_distinct_times: s.n_distinct_times,
+        t_range,
+        not_smoothable: s.n_distinct_times < 2,
+        constrained: false,
+        mean_sd_ratio: f64::NAN,
+        baseline: 0.0,
+        jitter: 0.0,
+        time: vec![],
+        mean: vec![],
+        sd: vec![],
+        velocity_mean: vec![],
+        velocity_sd: vec![],
+        interpolated: vec![],
+        covariance: None,
+        samples: None,
+    };
+    if out.not_smoothable {
+        return Ok(out);
+    }
+    let (lo, hi) = t_range.expect("non-empty");
+    let span = (hi - lo).abs().max(1.0);
+    let tol = 1e-9 * span;
+    let time: Vec<f64> = grid
+        .iter()
+        .copied()
+        .filter(|&t| opts.extrapolate || (t >= lo - tol && t <= hi + tol))
+        .collect();
+    let post = GpPosterior::fit(&s.data, hyper, mean)?;
+    let u: Vec<f64> = time.iter().map(|&t| warp.apply(t)).collect();
+    let p = post.predict(&u);
+    let sd: Vec<f64> = (0..time.len())
+        .map(|j| p.f_cov[(j, j)].max(0.0).sqrt())
+        .collect();
+    let gprime: Vec<f64> = time.iter().map(|&t| warp.derivative(t)).collect();
+    out.velocity_mean = (0..time.len()).map(|j| p.v_mean[j] * gprime[j]).collect();
+    out.velocity_sd = (0..time.len())
+        .map(|j| p.v_var[j].sqrt() * gprime[j].abs())
+        .collect();
+    out.interpolated = time
+        .iter()
+        .map(|&t| !s.times.iter().any(|&o| (o - t).abs() <= tol))
+        .collect();
+    out.mean_sd_ratio = if sd.is_empty() {
+        f64::NAN
+    } else {
+        sd.iter().sum::<f64>() / sd.len() as f64 / hyper.signal_var.sqrt()
+    };
+    out.constrained = out.mean_sd_ratio <= opts.constrained_sd_ratio;
+    out.baseline = post.baseline();
+    out.jitter = post.jitter();
+    if opts.n_samples > 0 && !time.is_empty() {
+        out.samples = Some(draw_samples(
+            &p.f_mean,
+            &p.f_cov,
+            opts.n_samples,
+            seed,
+            hyper.signal_var,
+        )?);
+    }
+    if opts.keep_covariance {
+        out.covariance = Some(p.f_cov);
+    }
+    out.time = time;
+    out.mean = p.f_mean;
+    out.sd = sd;
+    Ok(out)
+}
+
+/// Draw `n` samples from \\(\mathcal N(\mu, \Sigma)\\) using a jittered Cholesky factor.
+fn draw_samples(
+    mu: &[f64],
+    cov: &Mat<f64>,
+    n: usize,
+    seed: u64,
+    scale: f64,
+) -> Result<Vec<Vec<f64>>> {
+    let m = mu.len();
+    let (l, _) = cholesky_jitter(cov, scale.max(1e-12) * 1e2)?;
+    let mut rng = StdRng::seed_from_u64(seed);
+    let mut z = vec![0.0; m];
+    Ok((0..n)
+        .map(|_| {
+            for zi in z.iter_mut() {
+                *zi = rng.sample(StandardNormal);
+            }
+            (0..m)
+                .map(|i| mu[i] + (0..=i).map(|k| l[(i, k)] * z[k]).sum::<f64>())
+                .collect()
+        })
+        .collect())
+}

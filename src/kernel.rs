@@ -75,7 +75,10 @@ impl Matern52 {
     pub fn d2k_dtdtp(&self, d: f64) -> f64 {
         let l = self.length_scale;
         let r = d.abs() / l;
-        self.signal_var * (5.0 / (3.0 * l * l)) * (1.0 + SQRT5 * r - 5.0 * r * r) * (-SQRT5 * r).exp()
+        self.signal_var
+            * (5.0 / (3.0 * l * l))
+            * (1.0 + SQRT5 * r - 5.0 * r * r)
+            * (-SQRT5 * r).exp()
     }
 
     /// \\(\partial k/\partial \log\ell\\) at lag \\(d\\) (for marginal-likelihood gradients).

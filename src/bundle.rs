@@ -1,0 +1,228 @@
+//! Output bundle: plain CSV tables plus `metadata.json`, readable without this
+//! package.
+//!
+//! | file | one row per | columns |
+//! |---|---|---|
+//! | `curves.csv` | series × reported grid time | `site_id, condition, time, mean, sd, velocity_mean, velocity_sd, interpolated` |
+//! | `series.csv` | series | `site_id, condition, n_rows, n_missing, n_distinct_times, t_first, t_last, not_smoothable, constrained, mean_sd_ratio, baseline, jitter` |
+//! | `observations.csv` | input row | `site_id, condition, replicate, time, value, sigma, used` (all rows, unchanged; missing values empty) |
+//! | `covariance.csv` (optional) | series × (i ≤ j) | `site_id, condition, time_i, time_j, cov` |
+//! | `samples.csv` (optional) | series × sample × time | `site_id, condition, sample, time, value` |
+//! | `metadata.json` | — | provenance: package version, dataset id, value type, time unit, warp, mean model, hyperparameters and fit, options |
+//!
+//! `interpolated = true` means no observation exists at that time; it never
+//! means the value is an observation. Observations are only in
+//! `observations.csv`.
+
+use std::fs::File;
+use std::io::BufWriter;
+use std::path::Path;
+
+use serde::Serialize;
+
+use crate::data::{Dataset, DatasetMeta};
+use crate::error::Result;
+use crate::gp::{Hyper, MeanModel};
+use crate::hyper::HyperFit;
+use crate::smooth::{SmoothOptions, SmoothResult};
+
+/// Contents of `metadata.json`.
+#[derive(Debug, Serialize)]
+pub struct Provenance<'a> {
+    /// Always `"phospho-velocity"`.
+    pub package: &'static str,
+    /// Crate version that wrote the bundle.
+    pub version: &'static str,
+    /// Bundle format version.
+    pub format_version: u32,
+    /// Dataset metadata (id, time unit, value type, warp).
+    pub dataset: &'a DatasetMeta,
+    /// Mean model.
+    pub mean_model: MeanModel,
+    /// Kernel name.
+    pub kernel: &'static str,
+    /// Hyperparameters used (warped-time units for the length-scale).
+    pub hyper: Hyper,
+    /// Pooled fit details, if fitted.
+    pub hyper_fit: Option<&'a HyperFit>,
+    /// Requested grid.
+    pub grid: &'a [f64],
+    /// Options.
+    pub options: &'a SmoothOptions,
+    /// Counts.
+    pub n_series: usize,
+    /// Series flagged not smoothable.
+    pub n_not_smoothable: usize,
+    /// Series flagged constrained.
+    pub n_constrained: usize,
+    /// Input rows.
+    pub n_observations: usize,
+}
+
+fn fmt(v: f64) -> String {
+    if v.is_finite() {
+        format!("{v:?}")
+    } else {
+        String::new()
+    }
+}
+
+fn writer(dir: &Path, name: &str) -> Result<csv::Writer<BufWriter<File>>> {
+    Ok(csv::Writer::from_writer(BufWriter::new(File::create(
+        dir.join(name),
+    )?)))
+}
+
+/// Write the bundle to `dir` (created if needed).
+pub fn write_bundle(dir: impl AsRef<Path>, ds: &Dataset, res: &SmoothResult) -> Result<()> {
+    let dir = dir.as_ref();
+    std::fs::create_dir_all(dir)?;
+
+    let mut w = writer(dir, "curves.csv")?;
+    w.write_record([
+        "site_id",
+        "condition",
+        "time",
+        "mean",
+        "sd",
+        "velocity_mean",
+        "velocity_sd",
+        "interpolated",
+    ])?;
+    for s in &res.series {
+        for j in 0..s.time.len() {
+            w.write_record([
+                s.key.site_id.as_str(),
+                &s.key.condition,
+                &fmt(s.time[j]),
+                &fmt(s.mean[j]),
+                &fmt(s.sd[j]),
+                &fmt(s.velocity_mean[j]),
+                &fmt(s.velocity_sd[j]),
+                if s.interpolated[j] { "true" } else { "false" },
+            ])?;
+        }
+    }
+    w.flush()?;
+
+    let mut w = writer(dir, "series.csv")?;
+    w.write_record([
+        "site_id",
+        "condition",
+        "n_rows",
+        "n_missing",
+        "n_distinct_times",
+        "t_first",
+        "t_last",
+        "not_smoothable",
+        "constrained",
+        "mean_sd_ratio",
+        "baseline",
+        "jitter",
+    ])?;
+    for s in &res.series {
+        let (a, b) = s.t_range.unwrap_or((f64::NAN, f64::NAN));
+        w.write_record([
+            s.key.site_id.as_str(),
+            &s.key.condition,
+            &s.n_rows.to_string(),
+            &s.n_missing.to_string(),
+            &s.n_distinct_times.to_string(),
+            &fmt(a),
+            &fmt(b),
+            &s.not_smoothable.to_string(),
+            &s.constrained.to_string(),
+            &fmt(s.mean_sd_ratio),
+            &fmt(s.baseline),
+            &fmt(s.jitter),
+        ])?;
+    }
+    w.flush()?;
+
+    let mut w = writer(dir, "observations.csv")?;
+    w.write_record([
+        "site_id",
+        "condition",
+        "replicate",
+        "time",
+        "value",
+        "sigma",
+        "used",
+    ])?;
+    for o in &ds.observations {
+        w.write_record([
+            o.site_id.as_str(),
+            &o.condition,
+            &o.replicate,
+            &fmt(o.time),
+            &fmt(o.value),
+            &o.sigma.map(fmt).unwrap_or_default(),
+            if o.value.is_finite() { "true" } else { "false" },
+        ])?;
+    }
+    w.flush()?;
+
+    if res.options.keep_covariance {
+        let mut w = writer(dir, "covariance.csv")?;
+        w.write_record(["site_id", "condition", "time_i", "time_j", "cov"])?;
+        for s in &res.series {
+            if let Some(c) = &s.covariance {
+                for i in 0..s.time.len() {
+                    for j in i..s.time.len() {
+                        w.write_record([
+                            s.key.site_id.as_str(),
+                            &s.key.condition,
+                            &fmt(s.time[i]),
+                            &fmt(s.time[j]),
+                            &fmt(c[(i, j)]),
+                        ])?;
+                    }
+                }
+            }
+        }
+        w.flush()?;
+    }
+
+    if res.options.n_samples > 0 {
+        let mut w = writer(dir, "samples.csv")?;
+        w.write_record(["site_id", "condition", "sample", "time", "value"])?;
+        for s in &res.series {
+            if let Some(samples) = &s.samples {
+                for (k, row) in samples.iter().enumerate() {
+                    for (j, v) in row.iter().enumerate() {
+                        w.write_record([
+                            s.key.site_id.as_str(),
+                            &s.key.condition,
+                            &k.to_string(),
+                            &fmt(s.time[j]),
+                            &fmt(*v),
+                        ])?;
+                    }
+                }
+            }
+        }
+        w.flush()?;
+    }
+
+    let prov = Provenance {
+        package: env!("CARGO_PKG_NAME"),
+        version: env!("CARGO_PKG_VERSION"),
+        format_version: 1,
+        dataset: &ds.meta,
+        mean_model: res.mean_model,
+        kernel: "matern52",
+        hyper: res.hyper,
+        hyper_fit: res.hyper_fit.as_ref(),
+        grid: &res.grid,
+        options: &res.options,
+        n_series: res.series.len(),
+        n_not_smoothable: res.series.iter().filter(|s| s.not_smoothable).count(),
+        n_constrained: res.series.iter().filter(|s| s.constrained).count(),
+        n_observations: ds.observations.len(),
+    };
+    serde_json::to_writer_pretty(
+        BufWriter::new(File::create(dir.join("metadata.json"))?),
+        &prov,
+    )?;
+    Ok(())
+}
