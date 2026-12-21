@@ -52,7 +52,15 @@ fn assert_kernel_output_unchanged(dir: &Path) -> serde_json::Value {
     let old = read(&fixture.join("metadata.json"));
     // A build with the `bayes` feature also writes `"bayes_fit": null`; the
     // fixture was written without it.
-    let new = read(&dir.join("metadata.json")).replace("  \"bayes_fit\": null,\n", "");
+    // The fixture was written by 0.3.0: the package version is the expected
+    // difference.
+    let new = read(&dir.join("metadata.json"))
+        .replace("  \"bayes_fit\": null,\n", "")
+        .replacen(
+            &format!("\"version\": \"{}\"", env!("CARGO_PKG_VERSION")),
+            "\"version\": \"0.3.0\"",
+            1,
+        );
     let body = old.trim_end().strip_suffix('}').unwrap().trim_end();
     assert!(
         new.starts_with(body),

@@ -1,6 +1,13 @@
 # Changelog
 
-## [Unreleased]
+## [0.4.0] - 2026-12-21
+
+### ⚠️ Breaking changes
+
+- `Hyper` has a new public field `kernel` (struct literals need it; Matérn 5/2 is the 0.3.0 kernel).
+- `Hyper::kernel()` returns `kernel::AnyKernel` instead of `Matern52`; `Hyper::from_log` takes the kernel as its first argument.
+- `SmoothOptions` has new fields `kernel` and `scale` (struct literals without `..Default::default()` need them).
+- The default output gains `stats.csv`, `contrasts.csv` and a `statistics` section in `metadata.json` (`--no-stats` turns the statistics off). The smoothing numbers are unchanged with the default kernel.
 
 ### 🚀 Features
 
