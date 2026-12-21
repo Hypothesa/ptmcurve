@@ -1,5 +1,6 @@
 //! Baseline interpolants and subset enumeration for the subsample benchmark.
 
+pub mod load;
 pub mod progress;
 
 /// Piecewise-linear interpolation through `(x, y)` (sorted, distinct `x`) at
