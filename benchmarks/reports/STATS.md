@@ -38,3 +38,262 @@ replicate labels) of a smoothable series. No dataset has known SDs.
 
 The two fold-change tables have one value per series and time: the
 moderated t and F are `not_available` there.
+
+## Step 7: gate and real-data summary
+
+### Gate
+
+`cargo test --release --test stats_gate -- --nocapture`: 9 tests, all pass
+(27.6 s on 96 cores).
+
+Distribution functions and Smyth's moment estimators (15 000 simulated
+series):
+
+```
+t CDF(2.2281389; 10) = 0.975000002; F CDF(4.102821; 2, 10) = 0.950000000
+d_g = 4, d0 = 4, s0^2 = 4: d0/(d0+d_g) = 0.5080, s0^2 = 4.0436
+d_g = 1000, d0 = 4: d0/(d0+d_g) = 0.00392
+constant variances: d0 = inf in 19/40 simulations, else d0/(d0+d_g) >= 0.9
+```
+
+The brief's third Smyth target, d0 = ∞ for constant variances, is met only
+when the estimated excess spread is ≤ 0, which happens in about half of the
+simulations (19 of 40); otherwise d0 is finite and large. The test checks
+d0 = ∞ or d0 / (d0 + d_g) ≥ 0.9 in all 40 simulations, and d0 = ∞ in 10 to 30
+of them. Not tuned.
+
+Null calibration of the log-likelihood ratio: 20 000 flat series per row,
+drawn from the fixture's design patterns weighted by their counts, under the
+pooled fit of that kernel on the full dataset; each series has its own
+reference sample of B = 9999 (seed 20261221 + series index). Pass: rejection
+in [0.04, 0.06] and KS p > 0.01.
+
+| dataset | kernel | patterns | series | rejection at 0.05 | KS D | KS p |
+|---|---|---|---|---|---|---|
+| PXD000293 | Matérn 5/2 | 366 | 20000 | 0.0503 | 0.0040 | 0.906 |
+| PXD000293 | Matérn 3/2 | 366 | 20000 | 0.0524 | 0.0081 | 0.149 |
+| PXD000293 | Matérn 7/2 | 366 | 20000 | 0.0489 | 0.0053 | 0.639 |
+| PXD000293 | squared exponential (reference, outside theory) | 366 | 20000 | 0.0493 | 0.0068 | 0.312 |
+| PXD043370 | Matérn 5/2 | 3 | 20000 | 0.0507 | 0.0070 | 0.288 |
+| PXD043370 | Matérn 3/2 | 3 | 20000 | 0.0478 | 0.0058 | 0.510 |
+| PXD043370 | Matérn 7/2 | 3 | 20000 | 0.0491 | 0.0048 | 0.757 |
+| PXD043370 | squared exponential (reference, outside theory) | 3 | 20000 | 0.0515 | 0.0076 | 0.197 |
+| PXD043599_masked | Matérn 5/2 | 17 | 20000 | 0.0493 | 0.0077 | 0.186 |
+| PXD043599_masked | Matérn 3/2 | 17 | 20000 | 0.0504 | 0.0045 | 0.801 |
+| PXD043599_masked | Matérn 7/2 | 17 | 20000 | 0.0508 | 0.0060 | 0.466 |
+| PXD043599_masked | squared exponential (reference, outside theory) | 17 | 20000 | 0.0527 | 0.0046 | 0.790 |
+| PXD054441 | Matérn 5/2 | 258 | 20000 | 0.0507 | 0.0042 | 0.881 |
+| PXD054441 | Matérn 3/2 | 258 | 20000 | 0.0469 | 0.0066 | 0.347 |
+| PXD054441 | Matérn 7/2 | 258 | 20000 | 0.0496 | 0.0077 | 0.186 |
+| PXD054441 | squared exponential (reference, outside theory) | 258 | 20000 | 0.0486 | 0.0060 | 0.477 |
+| PXD058852 | Matérn 5/2 | 1 | 20000 | 0.0498 | 0.0070 | 0.280 |
+| PXD058852 | Matérn 3/2 | 1 | 20000 | 0.0519 | 0.0042 | 0.881 |
+| PXD058852 | Matérn 7/2 | 1 | 20000 | 0.0491 | 0.0050 | 0.686 |
+| PXD058852 | squared exponential (reference, outside theory) | 1 | 20000 | 0.0516 | 0.0068 | 0.312 |
+
+Shared reference (production path, one reference per design pattern), same
+series, null seeds 1–20. Information only: the KS p-values are not a valid
+uniformity test for p-values that share one reference sample
+(`docs/statistics.md`). An earlier version of the gate used one shared
+reference (seed 1) and failed KS for three kernels on PXD043599 (p 0.0016,
+0.0022, 0.0072; rejection 0.045–0.049); the gate was changed to independent
+references by decision, the method was not changed.
+
+| dataset | kernel | rejection at 0.05: min / mean / max | KS p: min / median | seeds with KS p ≤ 0.01 |
+|---|---|---|---|---|
+| PXD000293 | Matérn 5/2 | 0.0502 / 0.0506 / 0.0511 | 0.686 / 0.872 | 0/20 |
+| PXD000293 | Matérn 3/2 | 0.0516 / 0.0521 / 0.0524 | 0.100 / 0.192 | 0/20 |
+| PXD000293 | Matérn 7/2 | 0.0488 / 0.0492 / 0.0496 | 0.466 / 0.603 | 0/20 |
+| PXD000293 | squared exponential (reference, outside theory) | 0.0488 / 0.0493 / 0.0499 | 0.385 / 0.445 | 0/20 |
+| PXD043370 | Matérn 5/2 | 0.0454 / 0.0503 / 0.0544 | 0.000 / 0.014 | 6/20 |
+| PXD043370 | Matérn 3/2 | 0.0428 / 0.0475 / 0.0515 | 0.000 / 0.016 | 9/20 |
+| PXD043370 | Matérn 7/2 | 0.0423 / 0.0483 / 0.0523 | 0.000 / 0.075 | 6/20 |
+| PXD043370 | squared exponential (reference, outside theory) | 0.0462 / 0.0508 / 0.0550 | 0.000 / 0.050 | 5/20 |
+| PXD043599_masked | Matérn 5/2 | 0.0459 / 0.0488 / 0.0542 | 0.001 / 0.058 | 2/20 |
+| PXD043599_masked | Matérn 3/2 | 0.0467 / 0.0496 / 0.0548 | 0.010 / 0.216 | 1/20 |
+| PXD043599_masked | Matérn 7/2 | 0.0475 / 0.0503 / 0.0542 | 0.002 / 0.050 | 6/20 |
+| PXD043599_masked | squared exponential (reference, outside theory) | 0.0494 / 0.0525 / 0.0563 | 0.003 / 0.100 | 1/20 |
+| PXD054441 | Matérn 5/2 | 0.0498 / 0.0508 / 0.0521 | 0.375 / 0.745 | 0/20 |
+| PXD054441 | Matérn 3/2 | 0.0461 / 0.0471 / 0.0479 | 0.114 / 0.366 | 0/20 |
+| PXD054441 | Matérn 7/2 | 0.0492 / 0.0499 / 0.0508 | 0.048 / 0.164 | 0/20 |
+| PXD054441 | squared exponential (reference, outside theory) | 0.0481 / 0.0488 / 0.0495 | 0.122 / 0.404 | 0/20 |
+| PXD058852 | Matérn 5/2 | 0.0459 / 0.0492 / 0.0522 | 0.000 / 0.084 | 4/20 |
+| PXD058852 | Matérn 3/2 | 0.0478 / 0.0515 / 0.0544 | 0.000 / 0.107 | 4/20 |
+| PXD058852 | Matérn 7/2 | 0.0455 / 0.0489 / 0.0523 | 0.000 / 0.020 | 8/20 |
+| PXD058852 | squared exponential (reference, outside theory) | 0.0466 / 0.0508 / 0.0534 | 0.000 / 0.035 | 6/20 |
+
+Power and realised FDR (Matérn 5/2 at known hyperparameters, constant mean,
+two replicates per time, noise SD 1, a step of δ noise SDs after the first
+time; 10 000 series, 10 % changed):
+
+| distinct times | δ (noise SD) | power at α = 0.05 | realised FDR at q = 0.05 | discoveries |
+|---|---|---|---|---|
+| 2 | 0.5 | 0.088 | 0.000 | 0 |
+| 2 | 1 | 0.162 | 0.000 | 0 |
+| 2 | 2 | 0.524 | 0.000 | 21 |
+| 2 | 3 | 0.841 | 0.033 | 490 |
+| 3 | 0.5 | 0.069 | 0.000 | 0 |
+| 3 | 1 | 0.150 | 0.000 | 0 |
+| 3 | 2 | 0.446 | 0.071 | 42 |
+| 3 | 3 | 0.839 | 0.059 | 442 |
+| 5 | 0.5 | 0.060 | 0.000 | 0 |
+| 5 | 1 | 0.110 | 0.000 | 0 |
+| 5 | 2 | 0.351 | 0.000 | 0 |
+| 5 | 3 | 0.690 | 0.033 | 121 |
+
+Contrast coverage (5000 series per kernel drawn from the GP prior at the
+true hyperparameters, 5 times × 2 replicates) and the null cache:
+
+```
+matern52: 95 % contrast coverage 0.9472 over 20000 contrasts of 5000 series
+matern32: 95 % contrast coverage 0.9543 over 20000 contrasts of 5000 series
+matern52: 60 series, 4 patterns: cached = uncached
+matern72: 95 % contrast coverage 0.9505 over 20000 contrasts of 5000 series
+se: 95 % contrast coverage 0.9518 over 20000 contrasts of 5000 series
+matern32: 60 series, 4 patterns: cached = uncached
+matern72: 60 series, 4 patterns: cached = uncached
+se: 60 series, 4 patterns: cached = uncached
+```
+
+Regression: with statistics on and off, `curves.csv`, `series.csv` and
+`observations.csv` are byte-identical to `tests/fixtures/bundle_kernels`
+(written before the statistics existed); `tests/cli_stats.rs` checks the
+same through the CLI, including `--no-stats`.
+
+Note on the Step 1 table: its d_g counts residual degrees of freedom at the
+observation level. The moderated statistics first average technical repeats
+within each biological replicate, so their d_g is at the biological level
+and smaller where technical repeats exist (PXD000293, PXD054441).
+
+## Real data
+
+`benchmarks/run_stats.sh` (inputs in the script header), defaults
+(B = 9999, seed 0), every kernel. Summaries:
+`benchmarks/results/stats/<dataset>__<kernel>.json`. Descriptive only: no
+scientific claims.
+
+### Runtime and design
+
+| dataset | kernel | series | tested (LLR) | design patterns | smoothing (s) | statistics (s) | statistics / smoothing |
+|---|---|---|---|---|---|---|---|
+| PXD000293 | Matérn 5/2 | 18619 | 14919 | 11493 | 48.5 | 3.1 | 0.06 |
+| PXD000293 | Matérn 3/2 | 18619 | 14919 | 11493 | 48.6 | 3.0 | 0.06 |
+| PXD000293 | Matérn 7/2 | 18619 | 14919 | 11493 | 58.6 | 3.0 | 0.05 |
+| PXD000293 | squared exponential | 18619 | 14919 | 11493 | 54.1 | 3.0 | 0.05 |
+| PXD043599_masked | Matérn 5/2 | 13196 | 12236 | 60 | 1.5 | 0.1 | 0.10 |
+| PXD043599_masked | Matérn 3/2 | 13196 | 12236 | 60 | 1.4 | 0.2 | 0.11 |
+| PXD043599_masked | Matérn 7/2 | 13196 | 12236 | 60 | 1.7 | 0.2 | 0.10 |
+| PXD043599_masked | squared exponential | 13196 | 12236 | 60 | 1.2 | 0.1 | 0.11 |
+| PXD058852 | Matérn 5/2 | 6921 | 6921 | 1 | 3.9 | 0.1 | 0.02 |
+| PXD058852 | Matérn 3/2 | 6921 | 6921 | 1 | 2.2 | 0.1 | 0.03 |
+| PXD058852 | Matérn 7/2 | 6921 | 6921 | 1 | 2.9 | 0.1 | 0.02 |
+| PXD058852 | squared exponential | 6921 | 6921 | 1 | 4.2 | 0.1 | 0.01 |
+| PXD054441 | Matérn 5/2 | 225882 | 91904 | 19741 | 18.2 | 6.7 | 0.37 |
+| PXD054441 | Matérn 3/2 | 225882 | 91904 | 19741 | 18.1 | 7.0 | 0.38 |
+| PXD054441 | Matérn 7/2 | 225882 | 91904 | 19741 | 17.0 | 5.5 | 0.32 |
+| PXD054441 | squared exponential | 225882 | 91904 | 19741 | 19.4 | 6.7 | 0.35 |
+| PXD043370 | Matérn 5/2 | 113648 | 113640 | 145 | 12.0 | 2.9 | 0.24 |
+| PXD043370 | Matérn 3/2 | 113648 | 113640 | 145 | 11.8 | 2.9 | 0.24 |
+| PXD043370 | Matérn 7/2 | 113648 | 113640 | 145 | 12.6 | 3.0 | 0.24 |
+| PXD043370 | squared exponential | 113648 | 113640 | 145 | 11.4 | 3.0 | 0.26 |
+
+### Series with q < 0.05, π₀ and warnings (summed over conditions)
+
+| dataset | kernel | test | conditions | tested | q < 0.05 | π₀ (min–max over conditions) | conditions with a histogram warning |
+|---|---|---|---|---|---|---|---|
+| PXD000293 | Matérn 5/2 | llr | 1 | 14919 | 3264 | 0.666–0.666 | 1 |
+| PXD000293 | Matérn 5/2 | mod_f | 1 | 14919 | 2074 | 0.382–0.382 | 1 |
+| PXD000293 | Matérn 5/2 | mod_t | 1 | 64611 | 4617 | 0.641–0.641 | 0 |
+| PXD000293 | Matérn 3/2 | llr | 1 | 14919 | 3274 | 0.664–0.664 | 1 |
+| PXD000293 | Matérn 3/2 | mod_f | 1 | 14919 | 2074 | 0.382–0.382 | 1 |
+| PXD000293 | Matérn 3/2 | mod_t | 1 | 64611 | 4617 | 0.641–0.641 | 0 |
+| PXD000293 | Matérn 7/2 | llr | 1 | 14919 | 3258 | 0.667–0.667 | 1 |
+| PXD000293 | Matérn 7/2 | mod_f | 1 | 14919 | 2074 | 0.382–0.382 | 1 |
+| PXD000293 | Matérn 7/2 | mod_t | 1 | 64611 | 4617 | 0.641–0.641 | 0 |
+| PXD000293 | squared exponential | llr | 1 | 14919 | 3241 | 0.668–0.668 | 1 |
+| PXD000293 | squared exponential | mod_f | 1 | 14919 | 2074 | 0.382–0.382 | 1 |
+| PXD000293 | squared exponential | mod_t | 1 | 64611 | 4617 | 0.641–0.641 | 0 |
+| PXD043599_masked | Matérn 5/2 | llr | 1 | 12236 | 2746 | 0.708–0.708 | 1 |
+| PXD043599_masked | Matérn 3/2 | llr | 1 | 12236 | 2761 | 0.717–0.717 | 1 |
+| PXD043599_masked | Matérn 7/2 | llr | 1 | 12236 | 2742 | 0.706–0.706 | 1 |
+| PXD043599_masked | squared exponential | llr | 1 | 12236 | 2734 | 0.701–0.701 | 1 |
+| PXD058852 | Matérn 5/2 | llr | 1 | 6921 | 298 | 1.000–1.000 | 0 |
+| PXD058852 | Matérn 3/2 | llr | 1 | 6921 | 298 | 1.000–1.000 | 0 |
+| PXD058852 | Matérn 7/2 | llr | 1 | 6921 | 298 | 1.000–1.000 | 0 |
+| PXD058852 | squared exponential | llr | 1 | 6921 | 298 | 1.000–1.000 | 0 |
+| PXD054441 | Matérn 5/2 | llr | 9 | 91904 | 7202 | 0.772–1.000 | 7 |
+| PXD054441 | Matérn 5/2 | mod_f | 9 | 91904 | 1746 | 0.475–0.792 | 1 |
+| PXD054441 | Matérn 5/2 | mod_t | 9 | 224998 | 2882 | 0.632–0.890 | 0 |
+| PXD054441 | Matérn 3/2 | llr | 9 | 91904 | 7234 | 0.772–1.000 | 7 |
+| PXD054441 | Matérn 3/2 | mod_f | 9 | 91904 | 1746 | 0.475–0.792 | 1 |
+| PXD054441 | Matérn 3/2 | mod_t | 9 | 224998 | 2882 | 0.632–0.890 | 0 |
+| PXD054441 | Matérn 7/2 | llr | 9 | 91904 | 7175 | 0.771–1.000 | 7 |
+| PXD054441 | Matérn 7/2 | mod_f | 9 | 91904 | 1746 | 0.475–0.792 | 1 |
+| PXD054441 | Matérn 7/2 | mod_t | 9 | 224998 | 2882 | 0.632–0.890 | 0 |
+| PXD054441 | squared exponential | llr | 9 | 91904 | 7076 | 0.769–1.000 | 7 |
+| PXD054441 | squared exponential | mod_f | 9 | 91904 | 1746 | 0.475–0.792 | 1 |
+| PXD054441 | squared exponential | mod_t | 9 | 224998 | 2882 | 0.632–0.890 | 0 |
+| PXD043370 | Matérn 5/2 | llr | 4 | 113640 | 22811 | 0.528–0.864 | 3 |
+| PXD043370 | Matérn 5/2 | mod_f | 4 | 113640 | 25610 | 0.325–0.424 | 4 |
+| PXD043370 | Matérn 5/2 | mod_t | 4 | 340849 | 20823 | 0.647–0.760 | 0 |
+| PXD043370 | Matérn 3/2 | llr | 4 | 113640 | 22780 | 0.528–0.864 | 3 |
+| PXD043370 | Matérn 3/2 | mod_f | 4 | 113640 | 25610 | 0.325–0.424 | 4 |
+| PXD043370 | Matérn 3/2 | mod_t | 4 | 340849 | 20823 | 0.647–0.760 | 0 |
+| PXD043370 | Matérn 7/2 | llr | 4 | 113640 | 22786 | 0.528–0.864 | 3 |
+| PXD043370 | Matérn 7/2 | mod_f | 4 | 113640 | 25610 | 0.325–0.424 | 4 |
+| PXD043370 | Matérn 7/2 | mod_t | 4 | 340849 | 20823 | 0.647–0.760 | 0 |
+| PXD043370 | squared exponential | llr | 4 | 113640 | 22929 | 0.528–0.863 | 3 |
+| PXD043370 | squared exponential | mod_f | 4 | 113640 | 25610 | 0.325–0.424 | 4 |
+| PXD043370 | squared exponential | mod_t | 4 | 340849 | 20823 | 0.647–0.760 | 0 |
+
+### Moderated prior and overlap of hits (q < 0.05) where replicates exist
+
+| dataset | kernel | d0 | s0² | series used | zero variance | tested by both | LLR and mod. F | LLR only | mod. F only |
+|---|---|---|---|---|---|---|---|---|---|
+| PXD000293 | Matérn 5/2 | 3.274 | 0.1871 | 14002 | 0 | 14919 | 1414 | 1850 | 660 |
+| PXD000293 | Matérn 3/2 | 3.274 | 0.1871 | 14002 | 0 | 14919 | 1423 | 1851 | 651 |
+| PXD000293 | Matérn 7/2 | 3.274 | 0.1871 | 14002 | 0 | 14919 | 1413 | 1845 | 661 |
+| PXD000293 | squared exponential | 3.274 | 0.1871 | 14002 | 0 | 14919 | 1409 | 1832 | 665 |
+| PXD043599_masked | Matérn 5/2 | not available (no replicates) | | | | | | | |
+| PXD043599_masked | Matérn 3/2 | not available (no replicates) | | | | | | | |
+| PXD043599_masked | Matérn 7/2 | not available (no replicates) | | | | | | | |
+| PXD043599_masked | squared exponential | not available (no replicates) | | | | | | | |
+| PXD058852 | Matérn 5/2 | not available (no replicates) | | | | | | | |
+| PXD058852 | Matérn 3/2 | not available (no replicates) | | | | | | | |
+| PXD058852 | Matérn 7/2 | not available (no replicates) | | | | | | | |
+| PXD058852 | squared exponential | not available (no replicates) | | | | | | | |
+| PXD054441 | Matérn 5/2 | 2.344 | 0.1108 | 86588 | 0 | 91904 | 1048 | 6154 | 698 |
+| PXD054441 | Matérn 3/2 | 2.344 | 0.1108 | 86588 | 0 | 91904 | 1048 | 6186 | 698 |
+| PXD054441 | Matérn 7/2 | 2.344 | 0.1108 | 86588 | 0 | 91904 | 1045 | 6130 | 701 |
+| PXD054441 | squared exponential | 2.344 | 0.1108 | 86588 | 0 | 91904 | 1035 | 6041 | 711 |
+| PXD043370 | Matérn 5/2 | 2.295 | 0.1804 | 113633 | 0 | 113640 | 12431 | 10380 | 13179 |
+| PXD043370 | Matérn 3/2 | 2.295 | 0.1804 | 113633 | 0 | 113640 | 12383 | 10397 | 13227 |
+| PXD043370 | Matérn 7/2 | 2.295 | 0.1804 | 113633 | 0 | 113640 | 12440 | 10346 | 13170 |
+| PXD043370 | squared exponential | 2.295 | 0.1804 | 113633 | 0 | 113640 | 12510 | 10419 | 13100 |
+
+### p-value histograms, Matérn 5/2 (10 bins of width 0.1, summed over conditions; other kernels in the JSON summaries)
+
+| dataset | test | 0–0.1 | 0.1–0.2 | 0.2–0.3 | 0.3–0.4 | 0.4–0.5 | 0.5–0.6 | 0.6–0.7 | 0.7–0.8 | 0.8–0.9 | 0.9–1 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| PXD000293 | llr | 5731 | 1328 | 1069 | 918 | 900 | 879 | 855 | 937 | 1011 | 1291 |
+| PXD000293 | mod_f | 6532 | 2064 | 1423 | 1147 | 907 | 727 | 687 | 567 | 465 | 400 |
+| PXD000293 | mod_t | 20415 | 7757 | 6006 | 5207 | 4510 | 4417 | 4147 | 4106 | 4001 | 4045 |
+| PXD043599_masked | llr | 4636 | 1001 | 813 | 748 | 706 | 640 | 669 | 723 | 869 | 1431 |
+| PXD058852 | llr | 763 | 370 | 402 | 534 | 564 | 648 | 826 | 812 | 975 | 1027 |
+| PXD054441 | llr | 19905 | 7261 | 6412 | 6216 | 6332 | 6773 | 7387 | 8271 | 10029 | 13318 |
+| PXD054441 | mod_f | 23316 | 12510 | 10093 | 8683 | 7862 | 6968 | 6292 | 5841 | 5474 | 4865 |
+| PXD054441 | mod_t | 49870 | 27462 | 23047 | 20523 | 19199 | 17702 | 17299 | 16731 | 16677 | 16488 |
+| PXD043370 | llr | 39484 | 9842 | 7326 | 6773 | 6534 | 7066 | 7428 | 8490 | 8912 | 11785 |
+| PXD043370 | mod_f | 51247 | 14476 | 10492 | 8888 | 6963 | 5763 | 4960 | 4205 | 3573 | 3073 |
+| PXD043370 | mod_t | 91486 | 40380 | 32844 | 28539 | 26157 | 25363 | 24247 | 24325 | 23930 | 23578 |
+
+Runtime added by the statistics: 1–38 % of the smoothing time (limit: about
+2×); the longest statistics step was 7.0 s (limit: about 10 minutes per
+dataset and kernel).
+
+Observations, not conclusions: the estimated d0 is 2.3–3.3 on the three
+datasets with replicates, so residual variances differ between series much
+more than a single pooled noise level allows; many LLR p-value histograms
+trigger the uniformity warning, and the LLR histograms rise towards p = 1 as
+well as p = 0. Both are consistent with the pooled noise model not fitting
+every series; this has not been investigated further.

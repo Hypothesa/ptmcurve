@@ -50,7 +50,9 @@ fn assert_kernel_output_unchanged(dir: &Path) -> serde_json::Value {
         assert_eq!(read(&dir.join(f)), read(&fixture.join(f)), "{f}");
     }
     let old = read(&fixture.join("metadata.json"));
-    let new = read(&dir.join("metadata.json"));
+    // A build with the `bayes` feature also writes `"bayes_fit": null`; the
+    // fixture was written without it.
+    let new = read(&dir.join("metadata.json")).replace("  \"bayes_fit\": null,\n", "");
     let body = old.trim_end().strip_suffix('}').unwrap().trim_end();
     assert!(
         new.starts_with(body),

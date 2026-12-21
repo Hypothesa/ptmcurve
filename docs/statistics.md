@@ -41,6 +41,18 @@ it is merged or released:
 The gate iterates over every `KernelKind` variant; a new variant that the
 gate does not cover fails to compile. The commands are in `RELEASING.md`.
 
+The calibration test gives every simulated no-signal series its **own**
+reference sample (B = 9999, seeds recorded in the test). A run shares one
+simulated reference between all series of a design pattern, which keeps the
+statistics fast. Each of those p-values is valid, but they are not
+independent: they share that one sample's Monte Carlo error, so a
+one-sample Kolmogorov–Smirnov test of their uniformity does not apply. On a
+dataset where one pattern covers almost every series it fails by chance for
+some seeds, although the p-values are correct. The gate therefore tests the
+method with independent references; it reports the shared-reference path
+over 20 seeds for information only, and checks that the shared (cached)
+reference gives exactly the p-values of an uncached simulation.
+
 ## Site-level log-likelihood ratio (type A)
 
 For each series with at least 2 distinct times,

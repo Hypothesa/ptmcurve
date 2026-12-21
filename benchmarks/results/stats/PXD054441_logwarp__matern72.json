@@ -1,0 +1,578 @@
+{
+  "dataset": "PXD054441",
+  "diagnostics": [
+    {
+      "condition": "NBLS/NTRK1+NGF",
+      "histogram": [
+        1784,
+        723,
+        704,
+        695,
+        729,
+        835,
+        981,
+        1056,
+        1356,
+        1745
+      ],
+      "n": 10608,
+      "n_q_below_005": 536,
+      "pi0": 1.0,
+      "test": "llr",
+      "warning": "p-values above 0.5 are not close to uniform (a bin is 46 % off their mean): the reference distribution may not fit these data"
+    },
+    {
+      "condition": "NBLS/NTRK1+NGF",
+      "histogram": [
+        2946,
+        1476,
+        1203,
+        985,
+        871,
+        730,
+        693,
+        647,
+        562,
+        495
+      ],
+      "n": 10608,
+      "n_q_below_005": 190,
+      "pi0": 0.5895550527903469,
+      "test": "mod_f",
+      "warning": null
+    },
+    {
+      "condition": "NBLS/NTRK1+NGF",
+      "histogram": [
+        6581,
+        3211,
+        2611,
+        2343,
+        2114,
+        1970,
+        1853,
+        1766,
+        1800,
+        1777
+      ],
+      "n": 26026,
+      "n_q_below_005": 343,
+      "pi0": 0.7043725505263967,
+      "test": "mod_t",
+      "warning": null
+    },
+    {
+      "condition": "NBLS/NTRK2+BDNF",
+      "histogram": [
+        3177,
+        966,
+        784,
+        703,
+        704,
+        704,
+        782,
+        791,
+        847,
+        1005
+      ],
+      "n": 10463,
+      "n_q_below_005": 1492,
+      "pi0": 0.7892573831597056,
+      "test": "llr",
+      "warning": null
+    },
+    {
+      "condition": "NBLS/NTRK2+BDNF",
+      "histogram": [
+        4100,
+        1437,
+        950,
+        842,
+        650,
+        587,
+        541,
+        497,
+        451,
+        408
+      ],
+      "n": 10463,
+      "n_q_below_005": 857,
+      "pi0": 0.4748160183503775,
+      "test": "mod_f",
+      "warning": null
+    },
+    {
+      "condition": "NBLS/NTRK2+BDNF",
+      "histogram": [
+        7649,
+        3049,
+        2446,
+        2055,
+        1877,
+        1619,
+        1626,
+        1575,
+        1517,
+        1553
+      ],
+      "n": 24966,
+      "n_q_below_005": 1352,
+      "pi0": 0.6320596010574381,
+      "test": "mod_t",
+      "warning": null
+    },
+    {
+      "condition": "NBLS/NTRK3+NT-3",
+      "histogram": [
+        1685,
+        714,
+        670,
+        657,
+        741,
+        821,
+        917,
+        1062,
+        1287,
+        1938
+      ],
+      "n": 10492,
+      "n_q_below_005": 497,
+      "pi0": 1.0,
+      "test": "llr",
+      "warning": "p-values above 0.5 are not close to uniform (a bin is 61 % off their mean): the reference distribution may not fit these data"
+    },
+    {
+      "condition": "NBLS/NTRK3+NT-3",
+      "histogram": [
+        1810,
+        1297,
+        1188,
+        1022,
+        1018,
+        934,
+        845,
+        859,
+        790,
+        729
+      ],
+      "n": 10492,
+      "n_q_below_005": 2,
+      "pi0": 0.7924132672512391,
+      "test": "mod_f",
+      "warning": null
+    },
+    {
+      "condition": "NBLS/NTRK3+NT-3",
+      "histogram": [
+        4803,
+        3167,
+        2707,
+        2496,
+        2370,
+        2200,
+        2163,
+        2088,
+        2070,
+        2046
+      ],
+      "n": 26110,
+      "n_q_below_005": 13,
+      "pi0": 0.8094216775181923,
+      "test": "mod_t",
+      "warning": null
+    },
+    {
+      "condition": "NLF/NTRK1+NGF",
+      "histogram": [
+        1434,
+        597,
+        601,
+        613,
+        584,
+        660,
+        757,
+        884,
+        1140,
+        1677
+      ],
+      "n": 8947,
+      "n_q_below_005": 312,
+      "pi0": 1.0,
+      "test": "llr",
+      "warning": "p-values above 0.5 are not close to uniform (a bin is 64 % off their mean): the reference distribution may not fit these data"
+    },
+    {
+      "condition": "NLF/NTRK1+NGF",
+      "histogram": [
+        1612,
+        1161,
+        1024,
+        878,
+        856,
+        793,
+        705,
+        663,
+        666,
+        589
+      ],
+      "n": 8947,
+      "n_q_below_005": 6,
+      "pi0": 0.7636079132670168,
+      "test": "mod_f",
+      "warning": null
+    },
+    {
+      "condition": "NLF/NTRK1+NGF",
+      "histogram": [
+        3303,
+        2495,
+        2306,
+        2187,
+        2176,
+        2054,
+        1992,
+        1977,
+        1939,
+        2025
+      ],
+      "n": 22454,
+      "n_q_below_005": 5,
+      "pi0": 0.8895519729224192,
+      "test": "mod_t",
+      "warning": null
+    },
+    {
+      "condition": "NLF/NTRK2+BDNF",
+      "histogram": [
+        1697,
+        644,
+        577,
+        536,
+        595,
+        680,
+        686,
+        817,
+        1105,
+        1554
+      ],
+      "n": 8891,
+      "n_q_below_005": 553,
+      "pi0": 1.0,
+      "test": "llr",
+      "warning": "p-values above 0.5 are not close to uniform (a bin is 60 % off their mean): the reference distribution may not fit these data"
+    },
+    {
+      "condition": "NLF/NTRK2+BDNF",
+      "histogram": [
+        2476,
+        1179,
+        923,
+        786,
+        709,
+        647,
+        594,
+        526,
+        544,
+        507
+      ],
+      "n": 8891,
+      "n_q_below_005": 271,
+      "pi0": 0.6338994488808908,
+      "test": "mod_f",
+      "warning": null
+    },
+    {
+      "condition": "NLF/NTRK2+BDNF",
+      "histogram": [
+        5287,
+        2591,
+        2153,
+        1895,
+        1868,
+        1717,
+        1709,
+        1616,
+        1687,
+        1631
+      ],
+      "n": 22154,
+      "n_q_below_005": 497,
+      "pi0": 0.7547169811320755,
+      "test": "mod_t",
+      "warning": null
+    },
+    {
+      "condition": "NLF/NTRK3+NT-3",
+      "histogram": [
+        1809,
+        718,
+        577,
+        618,
+        622,
+        685,
+        773,
+        882,
+        1119,
+        1586
+      ],
+      "n": 9389,
+      "n_q_below_005": 613,
+      "pi0": 1.0,
+      "test": "llr",
+      "warning": "p-values above 0.5 are not close to uniform (a bin is 57 % off their mean): the reference distribution may not fit these data"
+    },
+    {
+      "condition": "NLF/NTRK3+NT-3",
+      "histogram": [
+        2251,
+        1220,
+        1017,
+        872,
+        887,
+        726,
+        671,
+        640,
+        589,
+        516
+      ],
+      "n": 9389,
+      "n_q_below_005": 103,
+      "pi0": 0.6692938545105975,
+      "test": "mod_f",
+      "warning": null
+    },
+    {
+      "condition": "NLF/NTRK3+NT-3",
+      "histogram": [
+        4748,
+        2778,
+        2332,
+        2183,
+        2032,
+        1860,
+        1890,
+        1800,
+        1831,
+        1794
+      ],
+      "n": 23248,
+      "n_q_below_005": 159,
+      "pi0": 0.78931520991053,
+      "test": "mod_t",
+      "warning": null
+    },
+    {
+      "condition": "SH-SY5Y/NTRK1+NGF",
+      "histogram": [
+        2639,
+        931,
+        821,
+        819,
+        792,
+        798,
+        803,
+        932,
+        1077,
+        1318
+      ],
+      "n": 10930,
+      "n_q_below_005": 995,
+      "pi0": 0.901555352241537,
+      "test": "llr",
+      "warning": "p-values above 0.5 are not close to uniform (a bin is 34 % off their mean): the reference distribution may not fit these data"
+    },
+    {
+      "condition": "SH-SY5Y/NTRK1+NGF",
+      "histogram": [
+        2836,
+        1619,
+        1289,
+        1036,
+        917,
+        801,
+        683,
+        622,
+        616,
+        511
+      ],
+      "n": 10930,
+      "n_q_below_005": 192,
+      "pi0": 0.5915827996340348,
+      "test": "mod_f",
+      "warning": null
+    },
+    {
+      "condition": "SH-SY5Y/NTRK1+NGF",
+      "histogram": [
+        5732,
+        3338,
+        2863,
+        2419,
+        2363,
+        2125,
+        2122,
+        1994,
+        2083,
+        2025
+      ],
+      "n": 27064,
+      "n_q_below_005": 213,
+      "pi0": 0.7647797812592374,
+      "test": "mod_t",
+      "warning": null
+    },
+    {
+      "condition": "SH-SY5Y/NTRK2+BDNF",
+      "histogram": [
+        3464,
+        1108,
+        912,
+        803,
+        797,
+        812,
+        823,
+        859,
+        911,
+        1041
+      ],
+      "n": 11530,
+      "n_q_below_005": 1552,
+      "pi0": 0.7712055507372073,
+      "test": "llr",
+      "warning": null
+    },
+    {
+      "condition": "SH-SY5Y/NTRK2+BDNF",
+      "histogram": [
+        2928,
+        1646,
+        1278,
+        1159,
+        1013,
+        887,
+        782,
+        679,
+        605,
+        553
+      ],
+      "n": 11530,
+      "n_q_below_005": 110,
+      "pi0": 0.6081526452732003,
+      "test": "mod_f",
+      "warning": "p-values above 0.5 are not close to uniform (a bin is 26 % off their mean): the reference distribution may not fit these data"
+    },
+    {
+      "condition": "SH-SY5Y/NTRK2+BDNF",
+      "histogram": [
+        5998,
+        3456,
+        2988,
+        2572,
+        2280,
+        2149,
+        2084,
+        2024,
+        1978,
+        1925
+      ],
+      "n": 27454,
+      "n_q_below_005": 238,
+      "pi0": 0.7401471552414949,
+      "test": "mod_t",
+      "warning": null
+    },
+    {
+      "condition": "SH-SY5Y/NTRK3+NT-3",
+      "histogram": [
+        2204,
+        853,
+        779,
+        783,
+        766,
+        767,
+        876,
+        974,
+        1198,
+        1454
+      ],
+      "n": 10654,
+      "n_q_below_005": 625,
+      "pi0": 0.9889243476628496,
+      "test": "llr",
+      "warning": "p-values above 0.5 are not close to uniform (a bin is 38 % off their mean): the reference distribution may not fit these data"
+    },
+    {
+      "condition": "SH-SY5Y/NTRK3+NT-3",
+      "histogram": [
+        2357,
+        1475,
+        1221,
+        1103,
+        941,
+        863,
+        778,
+        708,
+        651,
+        557
+      ],
+      "n": 10654,
+      "n_q_below_005": 15,
+      "pi0": 0.667730429885489,
+      "test": "mod_f",
+      "warning": null
+    },
+    {
+      "condition": "SH-SY5Y/NTRK3+NT-3",
+      "histogram": [
+        5769,
+        3377,
+        2641,
+        2373,
+        2119,
+        2008,
+        1860,
+        1891,
+        1772,
+        1712
+      ],
+      "n": 25522,
+      "n_q_below_005": 62,
+      "pi0": 0.7243162761539065,
+      "test": "mod_t",
+      "warning": null
+    }
+  ],
+  "hyper": {
+    "kernel": "matern72",
+    "length_scale": 0.7287947772353299,
+    "noise_var": 0.198021228644935,
+    "signal_var": 0.12650787816212947
+  },
+  "kernel": "matern72",
+  "mean_model": "constant",
+  "moderated": {
+    "d0": 2.3442925961562615,
+    "n_used": 86588,
+    "n_zero_var": 0,
+    "s0_sq": 0.11080467418316221
+  },
+  "n_design_patterns": 19741,
+  "n_low_power": 16956,
+  "n_series": 225882,
+  "n_sim": 9999,
+  "n_tested_llr": 91904,
+  "overlap_llr_modf": {
+    "both": 1045,
+    "llr_only": 6130,
+    "modf_only": 701,
+    "n_tested_by_both": 91904
+  },
+  "replicate_noise": {
+    "bio_var": 0.2151579961314777,
+    "tech_var": 0.0
+  },
+  "seed": 0,
+  "smooth_s": 16.976043158,
+  "stats_over_smooth": 0.32218986551188644,
+  "stats_s": 5.469509062
+}

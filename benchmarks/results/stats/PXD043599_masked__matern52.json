@@ -1,0 +1,53 @@
+{
+  "dataset": "PXD043599_masked",
+  "diagnostics": [
+    {
+      "condition": "insulin",
+      "histogram": [
+        4636,
+        1001,
+        813,
+        748,
+        706,
+        640,
+        669,
+        723,
+        869,
+        1431
+      ],
+      "n": 12236,
+      "n_q_below_005": 2746,
+      "pi0": 0.7080745341614907,
+      "test": "llr",
+      "warning": "p-values above 0.5 are not close to uniform (a bin is 65 % off their mean): the reference distribution may not fit these data"
+    }
+  ],
+  "hyper": {
+    "kernel": "matern52",
+    "length_scale": 62.55703735873992,
+    "noise_var": 0.14925744036188981,
+    "signal_var": 0.1482840106781207
+  },
+  "kernel": "matern52",
+  "mean_model": "zero",
+  "moderated": "not_available",
+  "n_design_patterns": 60,
+  "n_low_power": 19,
+  "n_series": 13196,
+  "n_sim": 9999,
+  "n_tested_llr": 12236,
+  "overlap_llr_modf": {
+    "both": 0,
+    "llr_only": 0,
+    "modf_only": 0,
+    "n_tested_by_both": 0
+  },
+  "replicate_noise": {
+    "bio_var": 0.0,
+    "tech_var": 0.0
+  },
+  "seed": 0,
+  "smooth_s": 1.464610484,
+  "stats_over_smooth": 0.09989899266623029,
+  "stats_s": 0.146313112
+}

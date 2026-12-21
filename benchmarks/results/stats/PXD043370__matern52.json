@@ -1,0 +1,278 @@
+{
+  "dataset": "PXD043370",
+  "diagnostics": [
+    {
+      "condition": "asciminib",
+      "histogram": [
+        8502,
+        2301,
+        1861,
+        1781,
+        1732,
+        1932,
+        2066,
+        2362,
+        2484,
+        3388
+      ],
+      "n": 28409,
+      "n_q_below_005": 4580,
+      "pi0": 0.8611355556337781,
+      "test": "llr",
+      "warning": "p-values above 0.5 are not close to uniform (a bin is 38 % off their mean): the reference distribution may not fit these data"
+    },
+    {
+      "condition": "asciminib",
+      "histogram": [
+        12469,
+        3460,
+        2583,
+        2095,
+        1780,
+        1537,
+        1348,
+        1198,
+        1043,
+        896
+      ],
+      "n": 28409,
+      "n_q_below_005": 6143,
+      "pi0": 0.42395015664050123,
+      "test": "mod_f",
+      "warning": "p-values above 0.5 are not close to uniform (a bin is 28 % off their mean): the reference distribution may not fit these data"
+    },
+    {
+      "condition": "asciminib",
+      "histogram": [
+        21657,
+        9676,
+        8134,
+        7324,
+        6848,
+        6619,
+        6214,
+        6271,
+        6277,
+        6195
+      ],
+      "n": 85215,
+      "n_q_below_005": 4490,
+      "pi0": 0.7410901836531127,
+      "test": "mod_t",
+      "warning": null
+    },
+    {
+      "condition": "dasatinib",
+      "histogram": [
+        13462,
+        2774,
+        1767,
+        1557,
+        1355,
+        1426,
+        1342,
+        1496,
+        1449,
+        1781
+      ],
+      "n": 28409,
+      "n_q_below_005": 8666,
+      "pi0": 0.5275088880284416,
+      "test": "llr",
+      "warning": null
+    },
+    {
+      "condition": "dasatinib",
+      "histogram": [
+        12614,
+        3858,
+        2947,
+        2536,
+        1840,
+        1360,
+        1102,
+        885,
+        662,
+        605
+      ],
+      "n": 28409,
+      "n_q_below_005": 6181,
+      "pi0": 0.3248266394452462,
+      "test": "mod_f",
+      "warning": "p-values above 0.5 are not close to uniform (a bin is 47 % off their mean): the reference distribution may not fit these data"
+    },
+    {
+      "condition": "dasatinib",
+      "histogram": [
+        20267,
+        10742,
+        8375,
+        7078,
+        6363,
+        6408,
+        6284,
+        6797,
+        6431,
+        6461
+      ],
+      "n": 85206,
+      "n_q_below_005": 3832,
+      "pi0": 0.7600638452691125,
+      "test": "mod_t",
+      "warning": null
+    },
+    {
+      "condition": "imatinib",
+      "histogram": [
+        8596,
+        2380,
+        1761,
+        1667,
+        1728,
+        1912,
+        1976,
+        2314,
+        2670,
+        3407
+      ],
+      "n": 28411,
+      "n_q_below_005": 4639,
+      "pi0": 0.8643835134278977,
+      "test": "llr",
+      "warning": "p-values above 0.5 are not close to uniform (a bin is 39 % off their mean): the reference distribution may not fit these data"
+    },
+    {
+      "condition": "imatinib",
+      "histogram": [
+        12452,
+        3669,
+        2573,
+        2216,
+        1772,
+        1493,
+        1317,
+        1099,
+        975,
+        845
+      ],
+      "n": 28411,
+      "n_q_below_005": 5867,
+      "pi0": 0.4032944986096934,
+      "test": "mod_f",
+      "warning": "p-values above 0.5 are not close to uniform (a bin is 30 % off their mean): the reference distribution may not fit these data"
+    },
+    {
+      "condition": "imatinib",
+      "histogram": [
+        22930,
+        10007,
+        8375,
+        7253,
+        6711,
+        6329,
+        6085,
+        5939,
+        5798,
+        5781
+      ],
+      "n": 85208,
+      "n_q_below_005": 4755,
+      "pi0": 0.7025631396113041,
+      "test": "mod_t",
+      "warning": null
+    },
+    {
+      "condition": "nilotinib",
+      "histogram": [
+        8924,
+        2387,
+        1937,
+        1768,
+        1719,
+        1796,
+        2044,
+        2318,
+        2309,
+        3209
+      ],
+      "n": 28411,
+      "n_q_below_005": 4926,
+      "pi0": 0.8219351659568477,
+      "test": "llr",
+      "warning": "p-values above 0.5 are not close to uniform (a bin is 37 % off their mean): the reference distribution may not fit these data"
+    },
+    {
+      "condition": "nilotinib",
+      "histogram": [
+        13712,
+        3489,
+        2389,
+        2041,
+        1571,
+        1373,
+        1193,
+        1023,
+        893,
+        727
+      ],
+      "n": 28411,
+      "n_q_below_005": 7419,
+      "pi0": 0.3666889585019887,
+      "test": "mod_f",
+      "warning": "p-values above 0.5 are not close to uniform (a bin is 32 % off their mean): the reference distribution may not fit these data"
+    },
+    {
+      "condition": "nilotinib",
+      "histogram": [
+        26632,
+        9955,
+        7960,
+        6884,
+        6235,
+        6007,
+        5664,
+        5318,
+        5424,
+        5141
+      ],
+      "n": 85220,
+      "n_q_below_005": 7746,
+      "pi0": 0.646655714620981,
+      "test": "mod_t",
+      "warning": null
+    }
+  ],
+  "hyper": {
+    "kernel": "matern52",
+    "length_scale": 2.041921971625913,
+    "noise_var": 0.5582923594730034,
+    "signal_var": 0.2913060348072052
+  },
+  "kernel": "matern52",
+  "mean_model": "constant",
+  "moderated": {
+    "d0": 2.295413936083008,
+    "n_used": 113633,
+    "n_zero_var": 0,
+    "s0_sq": 0.1803847095991581
+  },
+  "n_design_patterns": 145,
+  "n_low_power": 13,
+  "n_series": 113648,
+  "n_sim": 9999,
+  "n_tested_llr": 113640,
+  "overlap_llr_modf": {
+    "both": 12431,
+    "llr_only": 10380,
+    "modf_only": 13179,
+    "n_tested_by_both": 113640
+  },
+  "replicate_noise": {
+    "bio_var": 0.0,
+    "tech_var": 0.0
+  },
+  "seed": 0,
+  "smooth_s": 12.009264968,
+  "stats_over_smooth": 0.24154225939134097,
+  "stats_s": 2.900744994
+}

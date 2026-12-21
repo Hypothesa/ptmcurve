@@ -1,0 +1,53 @@
+{
+  "dataset": "PXD058852",
+  "diagnostics": [
+    {
+      "condition": "no_insulin",
+      "histogram": [
+        763,
+        371,
+        401,
+        532,
+        565,
+        648,
+        826,
+        807,
+        975,
+        1033
+      ],
+      "n": 6921,
+      "n_q_below_005": 298,
+      "pi0": 1.0,
+      "test": "llr",
+      "warning": null
+    }
+  ],
+  "hyper": {
+    "kernel": "matern32",
+    "length_scale": 945.7349120138014,
+    "noise_var": 0.049295552734671705,
+    "signal_var": 0.01456227704959844
+  },
+  "kernel": "matern32",
+  "mean_model": "zero",
+  "moderated": "not_available",
+  "n_design_patterns": 1,
+  "n_low_power": 0,
+  "n_series": 6921,
+  "n_sim": 9999,
+  "n_tested_llr": 6921,
+  "overlap_llr_modf": {
+    "both": 0,
+    "llr_only": 0,
+    "modf_only": 0,
+    "n_tested_by_both": 0
+  },
+  "replicate_noise": {
+    "bio_var": 0.0,
+    "tech_var": 0.0
+  },
+  "seed": 0,
+  "smooth_s": 2.191414808,
+  "stats_over_smooth": 0.025691988935396478,
+  "stats_s": 0.056301805
+}

@@ -1,0 +1,98 @@
+{
+  "dataset": "PXD000293",
+  "diagnostics": [
+    {
+      "condition": "PGE2",
+      "histogram": [
+        5731,
+        1328,
+        1069,
+        918,
+        900,
+        879,
+        855,
+        937,
+        1011,
+        1291
+      ],
+      "n": 14919,
+      "n_q_below_005": 3264,
+      "pi0": 0.6662644949393391,
+      "test": "llr",
+      "warning": "p-values above 0.5 are not close to uniform (a bin is 30 % off their mean): the reference distribution may not fit these data"
+    },
+    {
+      "condition": "PGE2",
+      "histogram": [
+        6532,
+        2064,
+        1423,
+        1147,
+        907,
+        727,
+        687,
+        567,
+        465,
+        400
+      ],
+      "n": 14919,
+      "n_q_below_005": 2074,
+      "pi0": 0.38152691199142036,
+      "test": "mod_f",
+      "warning": "p-values above 0.5 are not close to uniform (a bin is 30 % off their mean): the reference distribution may not fit these data"
+    },
+    {
+      "condition": "PGE2",
+      "histogram": [
+        20415,
+        7757,
+        6006,
+        5207,
+        4510,
+        4417,
+        4147,
+        4106,
+        4001,
+        4045
+      ],
+      "n": 64611,
+      "n_q_below_005": 4617,
+      "pi0": 0.6412530374084908,
+      "test": "mod_t",
+      "warning": null
+    }
+  ],
+  "hyper": {
+    "kernel": "matern52",
+    "length_scale": 6.100010084598002,
+    "noise_var": 0.7355182801737895,
+    "signal_var": 0.18716319060269337
+  },
+  "kernel": "matern52",
+  "mean_model": "constant",
+  "moderated": {
+    "d0": 3.27358062763754,
+    "n_used": 14002,
+    "n_zero_var": 0,
+    "s0_sq": 0.18711000851410528
+  },
+  "n_design_patterns": 11493,
+  "n_low_power": 1023,
+  "n_series": 18619,
+  "n_sim": 9999,
+  "n_tested_llr": 14919,
+  "overlap_llr_modf": {
+    "both": 1414,
+    "llr_only": 1850,
+    "modf_only": 660,
+    "n_tested_by_both": 14919
+  },
+  "replicate_noise": {
+    "bio_var": 0.09116428491734202,
+    "tech_var": 4.187514021000613e-12
+  },
+  "seed": 0,
+  "smooth_s": 48.49459059,
+  "stats_over_smooth": 0.06300792269457944,
+  "stats_s": 3.055543415
+}

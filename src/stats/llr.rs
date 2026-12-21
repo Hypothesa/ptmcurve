@@ -92,9 +92,11 @@ fn restricted(k: &Mat<f64>, mean: MeanModel, scale: f64) -> Result<(Mat<f64>, f6
     Ok((p, ld, l))
 }
 
-/// The statistic of one design pattern and its simulated null.
+/// The statistic of one design pattern and its simulated null: the unit
+/// [`crate::stats::compute`] caches and shares between the series of a
+/// pattern.
 #[derive(Debug, Clone)]
-pub(crate) struct NullModel {
+pub struct LlrNull {
     c: f64,
     /// \\(P_0 - P_1\\).
     m: Mat<f64>,
@@ -102,10 +104,12 @@ pub(crate) struct NullModel {
     sims: Vec<f64>,
 }
 
-impl NullModel {
-    /// Build the statistic for the pattern of `s` and simulate `n_sim` null
-    /// draws with the pattern seed of `seed`.
-    pub(crate) fn new(
+impl LlrNull {
+    /// Build the statistic for the design pattern of `s` (its values are
+    /// not used) and simulate `n_sim` null draws with the pattern's seed,
+    /// derived from `seed` and the pattern. `hyper` and `rep` are the pooled
+    /// values.
+    pub fn new(
         s: &SeriesData,
         hyper: Hyper,
         rep: ReplicateNoise,
@@ -162,7 +166,7 @@ impl NullModel {
     }
 
     /// Statistic of observations `y` (in the pattern's order).
-    pub(crate) fn llr(&self, y: &[f64]) -> f64 {
+    pub fn llr(&self, y: &[f64]) -> f64 {
         let n = y.len();
         let mut q = 0.0;
         for i in 0..n {
@@ -176,14 +180,14 @@ impl NullModel {
     }
 
     /// Simulated upper-tail p-value of `llr`.
-    pub(crate) fn p_value(&self, llr: f64) -> f64 {
+    pub fn p_value(&self, llr: f64) -> f64 {
         let below = self.sims.partition_point(|&v| v < llr);
         let ge = self.sims.len() - below;
         (1 + ge) as f64 / (self.sims.len() + 1) as f64
     }
 
     /// The sorted simulated null statistics.
-    pub(crate) fn sims(&self) -> &[f64] {
+    pub fn sims(&self) -> &[f64] {
         &self.sims
     }
 }
@@ -201,7 +205,7 @@ pub fn llr_test(
     n_sim: usize,
     seed: u64,
 ) -> Result<LlrTest> {
-    let nm = NullModel::new(s, hyper, rep, mean, n_sim, seed)?;
+    let nm = LlrNull::new(s, hyper, rep, mean, n_sim, seed)?;
     let llr = nm.llr(&s.y);
     Ok(LlrTest {
         llr,
@@ -219,7 +223,7 @@ pub fn llr_null(
     n_sim: usize,
     seed: u64,
 ) -> Result<Vec<f64>> {
-    Ok(NullModel::new(s, hyper, rep, mean, n_sim, seed)?
+    Ok(LlrNull::new(s, hyper, rep, mean, n_sim, seed)?
         .sims()
         .to_vec())
 }

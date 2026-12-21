@@ -28,7 +28,7 @@ use crate::kernel::KernelKind;
 use crate::smooth::{CLOSED_FORM_STATS_DISABLED, ScaleMode, SmoothResult};
 
 pub use contrast::ContrastStats;
-pub use llr::{LlrTest, llr_null, llr_test};
+pub use llr::{LlrNull, LlrTest, llr_null, llr_test};
 pub use moderated::{VariancePrior, fit_prior};
 pub use multiple::Diagnostics;
 
@@ -230,7 +230,7 @@ pub fn compute(ds: &Dataset, res: &SmoothResult, opts: &StatsOptions) -> Result<
     let tested: Vec<Vec<(usize, LlrTest)>> = groups
         .par_iter()
         .map(|members| {
-            let nm = llr::NullModel::new(
+            let nm = llr::LlrNull::new(
                 &series[members[0]].data,
                 res.hyper,
                 res.replicate_noise,

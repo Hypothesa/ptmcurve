@@ -28,8 +28,12 @@ model, hyperparameter fit or data handling, and every new dataset adapter.
   - [ ] Student t and F distribution functions against reference values;
   - [ ] Smyth's moment estimators against the simulation targets;
   - [ ] null calibration of the log-likelihood ratio on the design patterns
-        of the five benchmark datasets: rejection rate at α = 0.05 within
-        [0.04, 0.06] and KS p > 0.01;
+        and pooled fits of the five benchmark datasets, 20 000 flat series
+        per dataset and kernel, each with its own reference sample
+        (B = 9999): rejection rate at α = 0.05 within [0.04, 0.06] and
+        KS p > 0.01 (why independent references: `docs/statistics.md`);
+  - [ ] the shared-reference table (production path, 20 seeds) is printed
+        for information; it has no pass/fail criterion;
   - [ ] the gate covers every kernel (a new variant fails to compile);
   - [ ] cached null = uncached simulation with the same seed;
   - [ ] coverage of the 95 % contrast intervals: 0.95 ± 0.01;

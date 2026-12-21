@@ -1,0 +1,98 @@
+{
+  "dataset": "PXD000293",
+  "diagnostics": [
+    {
+      "condition": "PGE2",
+      "histogram": [
+        5703,
+        1340,
+        1071,
+        918,
+        902,
+        895,
+        838,
+        949,
+        1005,
+        1298
+      ],
+      "n": 14919,
+      "n_q_below_005": 3241,
+      "pi0": 0.6682753535759769,
+      "test": "llr",
+      "warning": "p-values above 0.5 are not close to uniform (a bin is 30 % off their mean): the reference distribution may not fit these data"
+    },
+    {
+      "condition": "PGE2",
+      "histogram": [
+        6532,
+        2064,
+        1423,
+        1147,
+        907,
+        727,
+        687,
+        567,
+        465,
+        400
+      ],
+      "n": 14919,
+      "n_q_below_005": 2074,
+      "pi0": 0.38152691199142036,
+      "test": "mod_f",
+      "warning": "p-values above 0.5 are not close to uniform (a bin is 30 % off their mean): the reference distribution may not fit these data"
+    },
+    {
+      "condition": "PGE2",
+      "histogram": [
+        20415,
+        7757,
+        6006,
+        5207,
+        4510,
+        4417,
+        4147,
+        4106,
+        4001,
+        4045
+      ],
+      "n": 64611,
+      "n_q_below_005": 4617,
+      "pi0": 0.6412530374084908,
+      "test": "mod_t",
+      "warning": null
+    }
+  ],
+  "hyper": {
+    "kernel": "se",
+    "length_scale": 5.116164387542795,
+    "noise_var": 0.7355347452467295,
+    "signal_var": 0.18032741910335884
+  },
+  "kernel": "se",
+  "mean_model": "constant",
+  "moderated": {
+    "d0": 3.27358062763754,
+    "n_used": 14002,
+    "n_zero_var": 0,
+    "s0_sq": 0.18711000851410528
+  },
+  "n_design_patterns": 11493,
+  "n_low_power": 1023,
+  "n_series": 18619,
+  "n_sim": 9999,
+  "n_tested_llr": 14919,
+  "overlap_llr_modf": {
+    "both": 1409,
+    "llr_only": 1832,
+    "modf_only": 665,
+    "n_tested_by_both": 14919
+  },
+  "replicate_noise": {
+    "bio_var": 0.09189089796236827,
+    "tech_var": 4.3421447974661664e-13
+  },
+  "seed": 0,
+  "smooth_s": 54.11924467,
+  "stats_over_smooth": 0.054935056579754,
+  "stats_s": 2.973043768
+}
