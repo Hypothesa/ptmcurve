@@ -7,7 +7,8 @@
 //! multiply-add on aarch64, other `exp`/`ln` implementations), and the
 //! hyperparameter optimiser then stops a few ulps elsewhere: about 1e-9
 //! relative in the curves. There numbers are compared to [`CROSS_TOL`] and
-//! the optimiser's trace (iteration counts, per-start results) is skipped.
+//! the optimiser's trace (iteration counts, per-start results, final
+//! gradient norm) is skipped.
 #![allow(dead_code)]
 
 use serde_json::Value;
@@ -22,8 +23,16 @@ pub fn reference_platform() -> bool {
         && std::env::var_os("PTMCURVE_TEST_CROSS_PLATFORM").is_none()
 }
 
-/// Keys of the optimiser's trace, not compared off the reference platform.
-const TRACE: [&str; 2] = ["iterations", "starts"];
+/// The optimiser's trace (JSON keys, CSV columns), not compared off the
+/// reference platform: iteration counts and the final gradient norm. The
+/// convergence flag and every result are still compared.
+const TRACE: [&str; 5] = [
+    "iterations",
+    "starts",
+    "grad_norm",
+    "fit_iterations",
+    "fit_grad_norm",
+];
 
 fn close(x: f64, y: f64) -> bool {
     x == y || (x - y).abs() <= CROSS_TOL * y.abs().max(1.0)
@@ -38,10 +47,18 @@ pub fn assert_csv_close(got: &str, want: &str, what: &str) {
     }
     let (g, w): (Vec<_>, Vec<_>) = (got.lines().collect(), want.lines().collect());
     assert_eq!(g.len(), w.len(), "{what}: rows");
+    assert_eq!(g.first(), w.first(), "{what}: header");
+    let skip: Vec<bool> = w
+        .first()
+        .map(|h| h.split(',').map(|c| TRACE.contains(&c)).collect())
+        .unwrap_or_default();
     for (i, (a, b)) in g.iter().zip(&w).enumerate() {
         let (fa, fb): (Vec<_>, Vec<_>) = (a.split(',').collect(), b.split(',').collect());
         assert_eq!(fa.len(), fb.len(), "{what}: line {i}: fields");
-        for (x, y) in fa.iter().zip(&fb) {
+        for (j, (x, y)) in fa.iter().zip(&fb).enumerate() {
+            if i > 0 && skip.get(j).copied().unwrap_or(false) {
+                continue;
+            }
             match (x.parse::<f64>(), y.parse::<f64>()) {
                 (Ok(p), Ok(q)) if p.is_finite() && q.is_finite() => {
                     assert!(close(p, q), "{what}: line {i}: {x} vs {y}")
