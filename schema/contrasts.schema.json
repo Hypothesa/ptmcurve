@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bibymaths/ptmcurve/blob/main/schema/contrasts.schema.json",
+  "title": "contrasts.csv row",
+  "description": "One row per series and distinct observed time: f(t) - f(ref_time), log2 scale. An empty field is null; infinite degrees of freedom are the string \"inf\". `x-columns` is the column order.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "site_id",
+    "condition",
+    "time",
+    "ref_time",
+    "is_ref",
+    "contrast_mean",
+    "contrast_sd",
+    "p_gt0",
+    "p_lt0",
+    "lo95",
+    "hi95",
+    "bfdr",
+    "p_velocity_gt0",
+    "mod_t",
+    "mod_t_df",
+    "p_mod_t",
+    "q_mod_t"
+  ],
+  "properties": {
+    "site_id": {
+      "type": "string"
+    },
+    "condition": {
+      "type": "string"
+    },
+    "time": {
+      "type": "number"
+    },
+    "ref_time": {
+      "type": "number"
+    },
+    "is_ref": {
+      "type": "boolean"
+    },
+    "contrast_mean": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "contrast_sd": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "p_gt0": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "p_lt0": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "lo95": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "hi95": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "bfdr": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "p_velocity_gt0": {
+      "type": "number"
+    },
+    "mod_t": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "mod_t_df": {
+      "anyOf": [
+        {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        {
+          "const": "inf"
+        }
+      ]
+    },
+    "p_mod_t": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "q_mod_t": {
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  },
+  "x-columns": [
+    "site_id",
+    "condition",
+    "time",
+    "ref_time",
+    "is_ref",
+    "contrast_mean",
+    "contrast_sd",
+    "p_gt0",
+    "p_lt0",
+    "lo95",
+    "hi95",
+    "bfdr",
+    "p_velocity_gt0",
+    "mod_t",
+    "mod_t_df",
+    "p_mod_t",
+    "q_mod_t"
+  ]
+}

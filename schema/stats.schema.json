@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bibymaths/ptmcurve/blob/main/schema/stats.schema.json",
+  "title": "stats.csv row",
+  "description": "One row per series. An empty field is null; infinite degrees of freedom are the string \"inf\". `x-columns` is the column order.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "site_id",
+    "condition",
+    "n_obs",
+    "n_distinct_times",
+    "d_resid",
+    "s2_resid",
+    "low_power",
+    "llr",
+    "p_llr",
+    "q_llr",
+    "mod_f",
+    "mod_f_df1",
+    "mod_f_df2",
+    "p_mod_f",
+    "q_mod_f"
+  ],
+  "properties": {
+    "site_id": {
+      "type": "string"
+    },
+    "condition": {
+      "type": "string"
+    },
+    "n_obs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "n_distinct_times": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "d_resid": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "s2_resid": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "low_power": {
+      "type": "boolean"
+    },
+    "llr": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "p_llr": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "q_llr": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "mod_f": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "mod_f_df1": {
+      "anyOf": [
+        {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        {
+          "const": "inf"
+        }
+      ]
+    },
+    "mod_f_df2": {
+      "anyOf": [
+        {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        {
+          "const": "inf"
+        }
+      ]
+    },
+    "p_mod_f": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "q_mod_f": {
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  },
+  "x-columns": [
+    "site_id",
+    "condition",
+    "n_obs",
+    "n_distinct_times",
+    "d_resid",
+    "s2_resid",
+    "low_power",
+    "llr",
+    "p_llr",
+    "q_llr",
+    "mod_f",
+    "mod_f_df1",
+    "mod_f_df2",
+    "p_mod_f",
+    "q_mod_f"
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bibymaths/ptmcurve/blob/main/schema/shapes.schema.json",
+  "title": "shapes.csv row",
+  "description": "One row per series and reported grid time (parametric comparison). An empty field is null; infinite degrees of freedom are the string \"inf\". `x-columns` is the column order.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "site_id",
+    "condition",
+    "time",
+    "mean",
+    "sd",
+    "velocity_mean",
+    "velocity_sd",
+    "w_constant",
+    "w_saturating",
+    "w_transient"
+  ],
+  "properties": {
+    "site_id": {
+      "type": "string"
+    },
+    "condition": {
+      "type": "string"
+    },
+    "time": {
+      "type": "number"
+    },
+    "mean": {
+      "type": "number"
+    },
+    "sd": {
+      "type": "number"
+    },
+    "velocity_mean": {
+      "type": "number"
+    },
+    "velocity_sd": {
+      "type": "number"
+    },
+    "w_constant": {
+      "type": "number"
+    },
+    "w_saturating": {
+      "type": "number"
+    },
+    "w_transient": {
+      "type": "number"
+    }
+  },
+  "x-columns": [
+    "site_id",
+    "condition",
+    "time",
+    "mean",
+    "sd",
+    "velocity_mean",
+    "velocity_sd",
+    "w_constant",
+    "w_saturating",
+    "w_transient"
+  ]
+}

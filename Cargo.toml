@@ -15,6 +15,7 @@ categories = ["science", "mathematics", "command-line-utilities"]
 include = [
     "/src/**/*",
     "/docs/*.md",
+    "/schema/*.json",
     "/docs/katex-header.html",
     "/README.md",
     "/LICENSE",
