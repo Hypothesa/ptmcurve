@@ -109,9 +109,22 @@ enum Cmd {
         /// Also fit parametric shape families (comparison, shapes.csv).
         #[arg(long)]
         shapes: bool,
-        /// RNG seed.
+        /// RNG seed (posterior samples, NUTS, and the null simulations of the
+        /// statistics; recorded in metadata.json).
         #[arg(long, default_value_t = 0)]
         seed: u64,
+        /// Do not compute statistics (stats.csv, contrasts.csv). They are on
+        /// by default.
+        #[arg(long)]
+        no_stats: bool,
+        /// Reference time of the contrasts f(t) - f(t_ref); default: each
+        /// series' earliest observed time.
+        #[arg(long)]
+        ref_time: Option<f64>,
+        /// Null simulations per design pattern for the log-likelihood-ratio
+        /// p-values.
+        #[arg(long, default_value_t = ptmcurve::stats::DEFAULT_N_SIM)]
+        stats_nsim: usize,
         /// Kernel: matern52 (default), matern32 (once differentiable: velocity
         /// only), matern72, or se (squared exponential: reference, outside
         /// theory). A run-level setting; never fitted per series.
@@ -321,6 +334,9 @@ fn run_cmd(cmd: Cmd, reporter: &progress::Reporter) -> BoxResult<()> {
             covariance,
             shapes,
             seed,
+            no_stats,
+            ref_time,
+            stats_nsim,
             fixed_hyper,
             hierarchical,
             kernel,
@@ -397,7 +413,39 @@ fn run_cmd(cmd: Cmd, reporter: &progress::Reporter) -> BoxResult<()> {
             };
             let res = smooth_with_progress(&ds, &opts, reporter)?;
             reporter.finish();
-            ptmcurve::bundle::write_bundle_with_input(&out, &ds, &res, Some(&input_prov))?;
+            let stats_opts = if no_stats {
+                ptmcurve::stats::StatsOptions::disabled()
+            } else {
+                ptmcurve::stats::StatsOptions {
+                    enabled: true,
+                    n_sim: stats_nsim,
+                    seed,
+                    ref_time,
+                }
+            };
+            let spin = (!no_stats)
+                .then(|| reporter.spinner("statistics"))
+                .flatten();
+            let stats = ptmcurve::stats::compute(&ds, &res, &stats_opts)?;
+            if let Some(s) = spin {
+                s.finish_and_clear();
+            }
+            match &stats.status {
+                ptmcurve::stats::StatsStatus::Enabled => tracing::info!(
+                    patterns = stats.n_patterns,
+                    seconds = stats.runtime_s,
+                    "statistics"
+                ),
+                ptmcurve::stats::StatsStatus::Disabled { reason } => {
+                    tracing::info!("statistics off: {reason}")
+                }
+            }
+            for d in &stats.diagnostics {
+                if let Some(w) = &d.warning {
+                    tracing::warn!(test = d.test, condition = d.condition, "{w}");
+                }
+            }
+            ptmcurve::bundle::write_bundle_with_stats(&out, &ds, &res, Some(&input_prov), &stats)?;
             tracing::info!(
                 series = res.series.len(),
                 not_smoothable = res.series.iter().filter(|s| s.not_smoothable).count(),

@@ -167,7 +167,8 @@ Useful `smooth` options:
 - `--fixed-hyper L,SF2,SN2`: use fixed hyperparameters instead of fitting
   them;
 - `--shapes`: add a parametric comparison;
-- `--hierarchical`: use the NUTS mode.
+- `--hierarchical`: use the NUTS mode;
+- `--no-stats`, `--ref-time T`, `--stats-nsim B`: statistics (below).
 
 Run `ptmcurve smooth --help` for the full list.
 
@@ -190,8 +191,16 @@ and `smooth::smooth_with_progress`.
 | `series.csv` | per series: counts, observed range, `not_smoothable`, `constrained`, baseline, fit status |
 | `observations.csv` | every input observation, unchanged, whether it was used, and its technical replicate (if the design has one) |
 | `covariance.csv`, `samples.csv`, `shapes.csv` | optional |
-| `metadata.json` | provenance |
+| `stats.csv` | per series: log-likelihood-ratio test of a curve against noise only (simulated p-value, BH q-value) and, where replicates exist, a moderated F |
+| `contrasts.csv` | per series × observed time: posterior contrast f(t) − f(t_ref) with P(> 0), P(< 0), 95 % interval and Bayesian FDR; P(velocity > 0); moderated t where replicates exist |
+| `metadata.json` | provenance, and the statistics' settings and calibration diagnostics |
 | `figures/` | SVG, PDF and the interactive HTML page (below) |
+
+Statistics are on by default and never change the curves. P-values (type A)
+and posterior probabilities from the GP (type B) are kept in separate,
+labelled columns; see the
+[statistics guide](https://bibymaths.github.io/ptmcurve/api/ptmcurve/guide/statistics/index.html)
+for their assumptions. `--no-stats` turns them off.
 
 ### Figures and the interactive viewer
 
@@ -261,7 +270,8 @@ with the header line.
   live examples and the guide pages on
   [model](https://bibymaths.github.io/ptmcurve/api/ptmcurve/guide/model/index.html),
   [limitations](https://bibymaths.github.io/ptmcurve/api/ptmcurve/guide/limitations/index.html),
-  [validation](https://bibymaths.github.io/ptmcurve/api/ptmcurve/guide/validation/index.html)
+  [validation](https://bibymaths.github.io/ptmcurve/api/ptmcurve/guide/validation/index.html),
+  [statistics](https://bibymaths.github.io/ptmcurve/api/ptmcurve/guide/statistics/index.html)
   and
   [deviations from the Python package](https://bibymaths.github.io/ptmcurve/api/ptmcurve/guide/deviations/index.html).
 * Benchmarks: [`benchmarks/`](benchmarks/), with
@@ -269,7 +279,7 @@ with the header line.
   [synthetic study](benchmarks/reports/SYNTHETIC.md) and
   [speed](benchmarks/reports/SPEED.md).
 * [CONTRIBUTING.md](CONTRIBUTING.md), including how to add a new tool or
-  version.
+  version, and [RELEASING.md](RELEASING.md) with the statistics gate.
 * [CHANGELOG.md](CHANGELOG.md)
 
 ## Citing

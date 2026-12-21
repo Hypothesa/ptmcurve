@@ -9,7 +9,9 @@
 //! | `covariance.csv` (optional) | series × (i ≤ j) | `site_id, condition, time_i, time_j, cov` |
 //! | `samples.csv` (optional) | series × sample × time | `site_id, condition, sample, time, value` |
 //! | `shapes.csv` (optional) | series × reported grid time | `site_id, condition, time, mean, sd, velocity_mean, velocity_sd, w_constant, w_saturating, w_transient` (parametric comparison) |
-//! | `metadata.json` | — | provenance: package version, dataset id, value type, time unit, warp, mean model, hyperparameters and fit, options; for ingested files also `input` (tool, variant, file, SHA-256, rows dropped, notes, design and its source) |
+//! | `stats.csv` (statistics on) | series | `site_id, condition, n_obs, n_distinct_times, d_resid, s2_resid, low_power, llr, p_llr, q_llr, mod_f, mod_f_df1, mod_f_df2, p_mod_f, q_mod_f` (type A; see [`crate::guide::statistics`]) |
+//! | `contrasts.csv` (statistics on) | series × distinct observed time | `site_id, condition, time, ref_time, is_ref, contrast_mean, contrast_sd, p_gt0, p_lt0, lo95, hi95, bfdr, p_velocity_gt0` (type B), `mod_t, mod_t_df, p_mod_t, q_mod_t` (type A) |
+//! | `metadata.json` | — | provenance: package version, dataset id, value type, time unit, warp, mean model, hyperparameters and fit, options; for ingested files also `input` (tool, variant, file, SHA-256, rows dropped, notes, design and its source); `statistics` (enabled or disabled and why, kernel, B, seed, reference time, moderated-t prior, diagnostics) |
 //! | `figures/curves.svg`, `.pdf`, `.html` | — | written by `ptmcurve smooth` (feature `plot`; not by [`write_bundle`]): see the `plot` module |
 //!
 //! Hyperparameters are fitted once for all series (pooled), so the `fit_*`
@@ -28,14 +30,20 @@
 //! | `format_version` | written by | change |
 //! |---|---|---|
 //! | 1 | ≤ 0.3.0 | first format; `kernel` was always `"matern52"` |
-//! | 2 | 0.4.0 | `kernel` names the kernel used (`matern52`, `matern32`, `matern72`, `se`); new `kernel_label`, `scale` (`ml` or `closed_form`) and `prior`; `hyper.kernel`; `series.csv` column `signal_var` only under `closed_form` |
+//! | 2 | 0.4.0 | `kernel` names the kernel used (`matern52`, `matern32`, `matern72`, `se`); new `kernel_label`, `scale` (`ml` or `closed_form`) and `prior`; `hyper.kernel`; `series.csv` column `signal_var` only under `closed_form`. Statistics (same version, unreleased 0.4.0): `metadata.json` → `statistics`, and `stats.csv`, `contrasts.csv` when enabled |
 //!
 //! **Migration.** Nothing in a version-1 bundle changes meaning. A reader of
 //! version 2 that meets version 1 must take a missing `kernel_label`,
 //! `scale`, `prior` or `hyper.kernel` as Matérn 5/2, `ml` and the
 //! `hyper_fit.prior` respectively; this crate does so
 //! ([`crate::gp::Hyper`] and [`crate::smooth::SmoothOptions`] default the
-//! fields). The CSV tables of an `ml` run are unchanged.
+//! fields). The CSV tables of an `ml` run are unchanged. A bundle without
+//! `statistics` (0.3.0) or with `"status": "disabled"` (`--no-stats`, the
+//! closed-form scale, hierarchical mode) has no `stats.csv` or
+//! `contrasts.csv`; nothing else differs.
+//!
+//! Infinite degrees of freedom (moderated t with \\(d_0 = \infty\\)) are
+//! written as `inf`; other non-finite and missing values as empty fields.
 //!
 //! `interpolated = true` means no observation exists at that time; it never
 //! means the value is an observation. Observations are only in
@@ -53,6 +61,7 @@ use crate::gp::{Hyper, MeanModel};
 use crate::hyper::HyperFit;
 use crate::hyper::HyperPrior;
 use crate::smooth::{ScaleMode, SmoothOptions, SmoothResult};
+use crate::stats::{Moderated, Stats, StatsOptions, StatsStatus};
 
 /// Bundle format version written by this crate. See the module docs for the
 /// history and what a reader of an older version must assume.
@@ -120,9 +129,47 @@ fn writer(dir: &Path, name: &str) -> Result<csv::Writer<BufWriter<File>>> {
     )?)))
 }
 
-/// Write the bundle to `dir` (created if needed).
+fn fmt_opt(v: Option<f64>) -> String {
+    v.map(fmt).unwrap_or_default()
+}
+
+/// Degrees of freedom: `inf` for infinite.
+fn fmt_df(v: Option<f64>) -> String {
+    match v {
+        Some(d) if d.is_infinite() => "inf".into(),
+        Some(d) => fmt(d),
+        None => String::new(),
+    }
+}
+
+/// Write the bundle to `dir` (created if needed), with statistics at their
+/// defaults ([`StatsOptions::default`], seeded with the run's seed).
 pub fn write_bundle(dir: impl AsRef<Path>, ds: &Dataset, res: &SmoothResult) -> Result<()> {
     write_bundle_with_input(dir, ds, res, None)
+}
+
+/// `metadata.json` → `statistics`.
+#[derive(Debug, Serialize)]
+struct StatsMeta<'a> {
+    #[serde(flatten)]
+    status: &'a StatsStatus,
+    kernel: &'static str,
+    n_sim: usize,
+    seed: u64,
+    /// `null` = each series' earliest observed time.
+    ref_time: Option<f64>,
+    n_design_patterns: usize,
+    moderated: serde_json::Value,
+    diagnostics: &'a [crate::stats::Diagnostics],
+    type_a: [&'static str; 9],
+    type_b: [&'static str; 8],
+}
+
+#[derive(Debug, Serialize)]
+struct Metadata<'a> {
+    #[serde(flatten)]
+    prov: &'a Provenance<'a>,
+    statistics: StatsMeta<'a>,
 }
 
 /// As [`write_bundle`], also recording where the data came from under
@@ -135,6 +182,23 @@ pub fn write_bundle_with_input(
     ds: &Dataset,
     res: &SmoothResult,
     input: Option<&serde_json::Value>,
+) -> Result<()> {
+    let opts = StatsOptions {
+        seed: res.options.seed,
+        ..StatsOptions::default()
+    };
+    let stats = crate::stats::compute(ds, res, &opts)?;
+    write_bundle_with_stats(dir, ds, res, input, &stats)
+}
+
+/// As [`write_bundle_with_input`], with statistics already computed by
+/// [`crate::stats::compute`] (possibly disabled).
+pub fn write_bundle_with_stats(
+    dir: impl AsRef<Path>,
+    ds: &Dataset,
+    res: &SmoothResult,
+    input: Option<&serde_json::Value>,
+    stats: &Stats,
 ) -> Result<()> {
     let dir = dir.as_ref();
     std::fs::create_dir_all(dir)?;
@@ -352,9 +416,135 @@ pub fn write_bundle_with_input(
         n_observations: ds.observations.len(),
         input,
     };
+    if stats.is_enabled() {
+        write_stats(dir, stats)?;
+    }
+    let moderated = match &stats.moderated {
+        Moderated::NotAvailable => serde_json::json!({ "status": "not_available" }),
+        Moderated::Estimated(p) => serde_json::json!({
+            "status": "estimated",
+            "d0": if p.d0.is_infinite() { serde_json::json!("inf") } else { serde_json::json!(p.d0) },
+            "s0_sq": p.s0_sq,
+            "n_series_used": p.n_used,
+            "n_series_zero_variance": p.n_zero_var,
+        }),
+    };
+    let meta = Metadata {
+        prov: &prov,
+        statistics: StatsMeta {
+            status: &stats.status,
+            kernel: stats.kernel.name(),
+            n_sim: stats.options.n_sim,
+            seed: stats.options.seed,
+            ref_time: stats.options.ref_time,
+            n_design_patterns: stats.n_patterns,
+            moderated,
+            diagnostics: &stats.diagnostics,
+            type_a: [
+                "llr", "p_llr", "q_llr", "mod_f", "p_mod_f", "q_mod_f", "mod_t", "p_mod_t",
+                "q_mod_t",
+            ],
+            type_b: [
+                "contrast_mean",
+                "contrast_sd",
+                "p_gt0",
+                "p_lt0",
+                "lo95",
+                "hi95",
+                "bfdr",
+                "p_velocity_gt0",
+            ],
+        },
+    };
     serde_json::to_writer_pretty(
         BufWriter::new(File::create(dir.join("metadata.json"))?),
-        &prov,
+        &meta,
     )?;
+    Ok(())
+}
+
+fn write_stats(dir: &Path, st: &Stats) -> Result<()> {
+    let mut w = writer(dir, "stats.csv")?;
+    w.write_record([
+        "site_id",
+        "condition",
+        "n_obs",
+        "n_distinct_times",
+        "d_resid",
+        "s2_resid",
+        "low_power",
+        "llr",
+        "p_llr",
+        "q_llr",
+        "mod_f",
+        "mod_f_df1",
+        "mod_f_df2",
+        "p_mod_f",
+        "q_mod_f",
+    ])?;
+    for s in &st.series {
+        w.write_record([
+            s.key.site_id.as_str(),
+            &s.key.condition,
+            &s.n_obs.to_string(),
+            &s.n_distinct_times.to_string(),
+            &s.d_resid.to_string(),
+            &fmt_opt(s.s2_resid),
+            if s.low_power { "true" } else { "false" },
+            &fmt_opt(s.llr),
+            &fmt_opt(s.p_llr),
+            &fmt_opt(s.q_llr),
+            &fmt_opt(s.mod_f),
+            &fmt_df(s.mod_f_df.map(|d| d.0)),
+            &fmt_df(s.mod_f_df.map(|d| d.1)),
+            &fmt_opt(s.p_mod_f),
+            &fmt_opt(s.q_mod_f),
+        ])?;
+    }
+    w.flush()?;
+
+    let mut w = writer(dir, "contrasts.csv")?;
+    w.write_record([
+        "site_id",
+        "condition",
+        "time",
+        "ref_time",
+        "is_ref",
+        "contrast_mean",
+        "contrast_sd",
+        "p_gt0",
+        "p_lt0",
+        "lo95",
+        "hi95",
+        "bfdr",
+        "p_velocity_gt0",
+        "mod_t",
+        "mod_t_df",
+        "p_mod_t",
+        "q_mod_t",
+    ])?;
+    for c in &st.contrasts {
+        let key = &st.series[c.series].key;
+        w.write_record([
+            key.site_id.as_str(),
+            &key.condition,
+            &fmt(c.time),
+            &fmt(c.ref_time),
+            if c.is_ref { "true" } else { "false" },
+            &fmt_opt(c.mean),
+            &fmt_opt(c.sd),
+            &fmt_opt(c.p_gt0),
+            &fmt_opt(c.p_lt0),
+            &fmt_opt(c.lo95),
+            &fmt_opt(c.hi95),
+            &fmt_opt(c.bfdr),
+            &fmt(c.p_velocity_gt0),
+            &fmt_opt(c.mod_t),
+            &fmt_df(c.mod_t_df),
+            &fmt_opt(c.p_mod_t),
+            &fmt_opt(c.q_mod_t),
+        ])?;
+    }
+    w.flush()?;
     Ok(())
 }

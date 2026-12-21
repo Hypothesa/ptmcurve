@@ -16,7 +16,8 @@ welcome. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
   messages (`feat:`, `fix:`, `docs:`, …). `git cliff` drafts the changelog
   from them; edit the draft into a readable release section before a
   release.
-* **Releases.** Set the version in `Cargo.toml`, finish the changelog
+* **Releases.** Follow [RELEASING.md](RELEASING.md) (it includes the
+  statistics gate). Set the version in `Cargo.toml`, finish the changelog
   section, tag `v<version>` on a green `main` and publish a GitHub release
   for the tag. Publishing the release runs `.github/workflows/publish.yml`,
   which checks the tag against `Cargo.toml`, runs the tests and publishes
@@ -24,6 +25,25 @@ welcome. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
   Zenodo's GitHub integration, the release is also archived on Zenodo with
   a DOI; its metadata come from `.zenodo.json` (Zenodo then ignores
   `CITATION.cff`, so keep the two in step).
+
+## The statistics gate
+
+Statistics are on by default for every run (`--no-stats` opts out). Every
+new kernel, every change to the likelihood, the noise model, the
+hyperparameter fit or the data handling, and every new dataset adapter must
+pass the statistics gate before it is merged:
+
+```sh
+cargo test --release --test stats_gate
+```
+
+It checks the null calibration of the log-likelihood ratio for **every**
+`KernelKind` variant, the coverage of the contrast intervals, the null
+cache, the distribution functions and the moderated-t estimators. The gate
+enumerates the kernels itself, and an exhaustive `match` in it stops a new
+variant from compiling until the gate covers it. Releases also need the
+real-data summary; see [RELEASING.md](RELEASING.md). Do not tune a test to
+make it pass: a failing calibration is a finding to report.
 
 ## Development
 

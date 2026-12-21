@@ -1,0 +1,53 @@
+# Releasing
+
+A release is cut from a green `main`. Nothing below publishes by itself:
+publishing happens only when a GitHub release is published for the tag
+(`.github/workflows/publish.yml`).
+
+## 1. Checks
+
+```sh
+cargo fmt --all --check
+cargo clippy --all-targets --all-features -- -D warnings
+cargo clippy --all-targets --no-default-features -- -D warnings
+cargo test --release --all-features
+cargo test --release --no-default-features
+RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features
+cargo deny check
+cargo +1.89 check --locked --all-targets --features xlsx,parquet,bayes   # MSRV, library
+```
+
+## 2. The statistics gate (mandatory)
+
+Statistics are on by default, so every release must pass the gate. It is
+also required for every new kernel, every change to the likelihood, noise
+model, hyperparameter fit or data handling, and every new dataset adapter.
+
+- [ ] `cargo test --release --test stats_gate` passes. It runs, for **every**
+      `KernelKind` variant (enumerated automatically):
+  - [ ] Student t and F distribution functions against reference values;
+  - [ ] Smyth's moment estimators against the simulation targets;
+  - [ ] null calibration of the log-likelihood ratio on the design patterns
+        of the five benchmark datasets: rejection rate at α = 0.05 within
+        [0.04, 0.06] and KS p > 0.01;
+  - [ ] the gate covers every kernel (a new variant fails to compile);
+  - [ ] cached null = uncached simulation with the same seed;
+  - [ ] coverage of the 95 % contrast intervals: 0.95 ± 0.01;
+  - [ ] power and realised FDR (reported, printed with `--nocapture`).
+- [ ] `cargo test --release --features cli --test cli_stats` passes:
+      `--no-stats` output is byte-identical to the previous output apart from
+      the statistics flag, and the curves are unchanged with statistics on.
+- [ ] The real-data summary is regenerated and read (no scientific claims):
+      `benchmarks/run_stats.sh` (see the script header for the inputs), then
+      check `benchmarks/reports/STATS.md`: series with q < 0.05, π₀, the
+      p-value histograms and warnings, and the runtime added per dataset and
+      kernel.
+- [ ] If a calibration fails: stop, report it, and do not tune the test.
+
+## 3. Version, changelog, tag
+
+- [ ] Set the version in `Cargo.toml` (and `.zenodo.json` / `CITATION.cff`).
+- [ ] Finish the `CHANGELOG.md` section (draft with `git cliff`).
+- [ ] Tag `v<version>` on the green `main` and publish a GitHub release for
+      the tag; the publish workflow checks the tag against `Cargo.toml`,
+      runs the tests and publishes to crates.io.

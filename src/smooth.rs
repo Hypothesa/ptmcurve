@@ -84,10 +84,8 @@ pub enum ScaleMode {
 /// factored. The value used is reported per series (`signal_var`).
 pub const CLOSED_FORM_FLOOR: f64 = 1e-12;
 
-/// Message for the statistics module (not yet implemented), which must be
+/// Reason recorded when the statistics ([`crate::stats::compute`]) are
 /// disabled under [`ScaleMode::ClosedForm`].
-// TODO(statistics): when the statistics module lands, disable it for
-// ScaleMode::ClosedForm with exactly this message.
 pub const CLOSED_FORM_STATS_DISABLED: &str = "statistics not validated for closed_form scale";
 
 /// Options for [`smooth`].

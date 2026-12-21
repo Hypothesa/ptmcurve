@@ -166,6 +166,34 @@ five bins above 0.5 is more than 25 % away from their mean (a heuristic of
 this package). The warning means the reference distribution may not fit
 the data, for instance because the pooled noise is wrong for many series.
 
+## Output and options
+
+| file | one row per | columns |
+|---|---|---|
+| `stats.csv` | series | `n_obs`, `n_distinct_times`, `d_resid`, `s2_resid`, `low_power`; type A: `llr`, `p_llr`, `q_llr`, `mod_f`, `mod_f_df1`, `mod_f_df2`, `p_mod_f`, `q_mod_f` |
+| `contrasts.csv` | series × distinct observed time | `time`, `ref_time`, `is_ref`; type B: `contrast_mean`, `contrast_sd`, `p_gt0`, `p_lt0`, `lo95`, `hi95`, `bfdr`, `p_velocity_gt0`; type A: `mod_t`, `mod_t_df`, `p_mod_t`, `q_mod_t` |
+| `metadata.json` → `statistics` | — | `status` (`enabled`/`disabled`, with `reason`), `kernel`, `n_sim` (\(B\)), `seed`, `ref_time` (`null` = earliest per series), `n_design_patterns`, `moderated` (`d0`, `s0_sq`, or `not_available`), `diagnostics`, and the lists of type-A and type-B columns |
+
+Empty fields are not applicable (for example, fewer than 2 distinct times,
+or no replicates); infinite degrees of freedom are written `inf`.
+
+| option (CLI) | library (`StatsOptions`) | default |
+|---|---|---|
+| `--no-stats` | `StatsOptions::disabled()` | statistics on |
+| `--ref-time T` | `ref_time: Some(T)` | earliest observed time per series |
+| `--stats-nsim B` | `n_sim` | 9999 |
+| `--seed S` | `seed` | 0 (the run seed; also used for posterior samples) |
+
+Statistics are written for the kernel chosen with `--kernel`; the program
+never loops over kernels. They are disabled, with the reason recorded, under
+`--scale closed_form` ("statistics not validated for closed_form scale")
+and in hierarchical mode (no single pooled set of hyperparameters).
+
+In the library, `bundle::write_bundle` and `write_bundle_with_input` compute
+them with `StatsOptions::default()` (seeded with the run's seed);
+`stats::compute` followed by `bundle::write_bundle_with_stats` gives full
+control.
+
 ## References
 
 - Kalaitzis, A. A. & Lawrence, N. D. (2011). A simple approach to ranking

@@ -21,6 +21,7 @@ sessions*/
 !tests/fixtures/real/**
 !tests/fixtures/bundle_v030/**
 !tests/fixtures/bundle_v030_input.csv
+!tests/fixtures/bundle_kernels/**
 !benchmarks/designs/*.csv
 !benchmarks/results/*.log
 !docs/assets/brand/**

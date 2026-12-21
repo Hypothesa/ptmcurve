@@ -7,6 +7,13 @@
 - Kernels: `--kernel {matern52,matern32,matern72,se}` (library: `SmoothOptions::kernel`, `Hyper::kernel`, `kernel::KernelKind`). Matérn 5/2 stays the default and its numbers are unchanged. Matérn 3/2 is once differentiable: velocity is defined, acceleration is an explicit error. The squared exponential is a reference, outside theory. The kernel is a run-level choice, never fitted per series.
 - Experimental `--scale closed_form` (library: `smooth::ScaleMode`): ℓ and every noise-to-signal ratio come from the pooled fit, and each series gets its own signal variance in closed form. With 2–3 points that variance rests on 1–2 degrees of freedom and is very noisy; no shrinkage is applied; the noise then scales with each series, a different noise model from the default. Known per-observation SDs are an error. Default `ml` is unchanged.
 
+### 📈 Statistics (on by default)
+
+- New module `stats`, run by default for every `ptmcurve smooth` and by `bundle::write_bundle`: **type A** p-values (site-level log-likelihood ratio of the GP against a noise-only model, calibrated by simulation from the null, B = 9999, cached per design pattern; moderated t and F after Smyth 2004 where replicates exist; BH q-values per condition and test) and **type B** posterior probabilities (contrasts f(t) − f(t_ref) with P(> 0), P(< 0), 95 % interval and Bayesian FDR; pointwise P(velocity > 0)). Calibration diagnostics: Storey π₀, p-value histograms, a warning when the p-values above 0.5 are not uniform. See `guide::statistics`.
+- Flags `--no-stats`, `--ref-time`, `--stats-nsim`; `--seed` also seeds the null simulations. Library: `stats::StatsOptions` (default enabled, `StatsOptions::disabled()`), `stats::compute`, `bundle::write_bundle_with_stats`. Disabled with the reason recorded under `--scale closed_form` and in hierarchical mode.
+- **The default output changes:** two more files (`stats.csv`, `contrasts.csv`) and a `statistics` section in `metadata.json`. The smoothing numbers (`mean`, `sd`, `velocity_mean`, `velocity_sd`) do not change; with `--no-stats` the bundle is identical apart from the statistics flag.
+- Standing rule: every new kernel, change to the likelihood, noise model, hyperparameter fit or data handling, new dataset adapter, and every release must pass the statistics gate (`cargo test --release --test stats_gate`, plus the real-data summary for releases; see `RELEASING.md`).
+
 ### 📊 Benchmarks
 
 - Kernel evaluation on the five benchmark datasets ([benchmarks/reports/KERNELS.md](benchmarks/reports/KERNELS.md)): no alternative kernel and not the closed-form scale moves coverage toward nominal without worse RMSE; differences are below 0.002 log2 units in RMSE. The default stays Matérn 5/2 with `ml` scale.
@@ -14,6 +21,7 @@
 ### 📦 Bundle format 2
 
 - `metadata.json`: `format_version` 2; `kernel` now names the kernel used; new `kernel_label`, `scale` and `prior`; `hyper.kernel`. `series.csv` gains `signal_var` under `closed_form` only. Readers treat missing fields as Matérn 5/2 and `ml`; 0.3.0 bundles load and plot unchanged (migration note in `bundle`).
+- Statistics extend format 2 instead of bumping it again (one bump for 0.4.0): `metadata.json` → `statistics` (always present: enabled or disabled and why), and `stats.csv`, `contrasts.csv` when enabled. Bundles from 0.3.0 and bundles written with `--no-stats` load unchanged.
 - Figures: the title names the kernel. The HTML slider's WebAssembly module takes the kernel (C ABI change; pages written by 0.3.0 carry their own module and keep working). Closed-form bundles get no slider.
 
 ## [0.3.0] - 2026-12-20
