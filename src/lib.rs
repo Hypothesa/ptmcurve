@@ -90,6 +90,7 @@ pub mod design;
 pub mod error;
 pub mod gp;
 pub mod hyper;
+pub mod identifiers;
 pub mod ingest;
 pub mod kernel;
 mod linalg;

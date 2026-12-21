@@ -24,7 +24,8 @@
 //! contaminant flag. Sample = `Run` (plus `|<Channel>` for multiplexed runs).
 
 use super::common::{
-    Combine, LongGrid, SiteMeta, linear, log2_linear, opt_num, peptide_site_id, tagged_sites,
+    Combine, LongGrid, SiteMeta, linear, log2_linear, opt_num, peptide_site_id, protein_group,
+    tagged_sites,
 };
 use super::{CanonicalRow, Col, Normalised, Normaliser, RawTable, Signature};
 use crate::data::ValueType;
@@ -85,6 +86,9 @@ impl Normaliser for SiteMatrix {
                 ));
             }
         }
+        if fname.contains("phosphosites_") {
+            out.ptm = Some("phospho".into());
+        }
         let c = |n: &str| t.col(n).unwrap();
         let (c_prot, c_gene, c_res, c_site) =
             (c("Protein"), c("Gene.Names"), c("Residue"), c("Site"));
@@ -134,6 +138,7 @@ impl Normaliser for SiteMatrix {
                     sigma: None,
                     localization_prob: None,
                     q_value: None,
+                    protein_group: protein_group(&row[c_prot]),
                 });
             }
         }
@@ -204,6 +209,7 @@ impl Normaliser for MainReport {
         );
         let mut out = Normalised {
             value_type: Some(ValueType::Log2Intensity),
+            ptm: Some("phospho".into()),
             ..Default::default()
         };
         let mut grid = LongGrid::new(Combine::Sum);
@@ -233,6 +239,7 @@ impl Normaliser for MainReport {
                     .filter(|g| !g.is_empty()),
                 residue: None,
                 position: None,
+                group: protein_group(&row[c_pg]),
             };
             let v = linear(&row[c_quant], &[], &ctx)?;
             let loc = match c_conf {

@@ -22,12 +22,14 @@
 //!   suffix is matched;
 //! * site: first entry of `Leading proteins` and of `Positions within
 //!   proteins`, residue from `Amino acid`; gene from `Gene names` if present.
+//!   Several leading proteins make a protein group (no `ptm_id`).
 //!
 //! SILAC ratio columns (`Ratio H/L normalized <experiment>`) are not read; when
 //! present, a note says so.
 
 use std::collections::{BTreeMap, HashMap};
 
+use super::common::protein_group;
 use super::{CanonicalRow, Col, Normalised, Normaliser, RawTable, Signature, num};
 use crate::data::ValueType;
 use crate::error::{Error, Result};
@@ -131,11 +133,22 @@ impl Normaliser for Sites {
             // no experiments defined: the bare `Intensity` column is the only sample
             samples.push((c("Intensity")?, "Intensity".to_string(), None));
         }
+        let phospho = t
+            .headers
+            .iter()
+            .any(|h| h.starts_with("Phospho") && h.ends_with(" Probabilities"));
         let mut out = Normalised {
             value_type: Some(ValueType::Log2Intensity),
             samples: samples.iter().map(|s| s.1.clone()).collect(),
+            ptm: phospho.then(|| "phospho".to_string()),
             ..Default::default()
         };
+        if !phospho {
+            out.notes.push(
+                "no `Phospho … Probabilities` column: the modification could not be confirmed"
+                    .into(),
+            );
+        }
         out.notes
             .push("MaxQuant 0 intensities read as missing; values log2-transformed".into());
         if t.headers
@@ -184,6 +197,7 @@ impl Normaliser for Sites {
                 .map(|g| row[g].split(';').next().unwrap_or("").trim().to_string())
                 .filter(|g| !g.is_empty());
             let loc_site = num(&row[c_loc]);
+            let group = protein_group(&row[c_prot]);
             for (ci, s, cl) in &samples {
                 let raw = num(&row[*ci]);
                 let value = match raw {
@@ -201,6 +215,7 @@ impl Normaliser for Sites {
                     sigma: None,
                     localization_prob: cl.and_then(|c| num(&row[c])).or(loc_site),
                     q_value: None,
+                    protein_group: group.clone(),
                 });
             }
         }
@@ -347,11 +362,16 @@ impl Normaliser for Evidence {
                     "MaxQuant evidence.txt has no phospho modification (modifications: {mods:?})"
                 ))
             })?;
+        let c_lead = t
+            .col("Leading proteins")
+            .or_else(|| t.col("Leading Proteins"));
+        let mut groups: BTreeMap<String, String> = BTreeMap::new();
         let c_prob = c(&format!("{mod_name} Probabilities"))?;
         let c_count = c(mod_name)?;
 
         let mut out = Normalised {
             value_type: Some(ValueType::Log2Intensity),
+            ptm: Some("phospho".into()),
             ..Default::default()
         };
         out.notes.push(format!("phospho modification: {mod_name}; sites from probability strings; intensities summed per site and sample, then log2"));
@@ -396,6 +416,9 @@ impl Normaliser for Evidence {
             let intensity = num(&row[c_int]).filter(|v| *v > 0.0);
             for (pos, res, p) in probs.into_iter().take(k) {
                 let key = format!("{protein}|{}|{res}{pos}", row[c_seq]);
+                if let Some(g) = c_lead.and_then(|i| protein_group(&row[i])) {
+                    groups.entry(key.clone()).or_insert(g);
+                }
                 let e = acc.entry((key, sample.clone())).or_insert((
                     protein.clone(),
                     gene.clone(),
@@ -434,6 +457,7 @@ impl Normaliser for Evidence {
                     sigma: None,
                     localization_prob: v.map(|v| v.4),
                     q_value: None,
+                    protein_group: groups.get(site).cloned(),
                 });
             }
         }

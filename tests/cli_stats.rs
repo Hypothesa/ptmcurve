@@ -63,7 +63,9 @@ fn assert_kernel_output_unchanged(dir: &Path) -> serde_json::Value {
             &format!("\"version\": \"{}\"", env!("CARGO_PKG_VERSION")),
             "\"version\": \"0.3.0\"",
             1,
-        );
+        )
+        // bundle format 3 (the fixture is format 2)
+        .replacen("\"format_version\": 3", "\"format_version\": 2", 1);
     let mut v: serde_json::Value = serde_json::from_str(&new).unwrap();
     if !common::reference_platform() {
         let stats = v
@@ -71,6 +73,12 @@ fn assert_kernel_output_unchanged(dir: &Path) -> serde_json::Value {
             .unwrap()
             .remove("statistics")
             .expect("statistics entry");
+        for key in ["entity_kind", "ref_time", "identifiers"] {
+            v.as_object_mut()
+                .unwrap()
+                .remove(key)
+                .expect("format-3 entry");
+        }
         let want: serde_json::Value = serde_json::from_str(&old).unwrap();
         common::assert_json_close(&v, &want, "metadata.json");
         return stats;

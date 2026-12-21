@@ -111,6 +111,7 @@ impl Normaliser for CombinedSite {
         };
         let fname = t.path.file_name().and_then(|f| f.to_str()).unwrap_or("");
         if let Some(m) = mod_token(fname) {
+            out.ptm = Some("phospho".into()); // any other mass is refused below
             if !m.contains("79.96") {
                 return Err(Error::Detection(format!(
                     "FragPipe site report {fname:?} is not a phosphorylation report (expected a 79.96 Da modification in the file name)"
@@ -186,6 +187,7 @@ impl Normaliser for CombinedSite {
                         None => None,
                     },
                     q_value: None,
+                    protein_group: None,
                 });
             }
         }

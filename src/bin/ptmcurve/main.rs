@@ -7,6 +7,7 @@ mod progress;
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use ptmcurve::data::{Dataset, DatasetMeta, ValueType, Warp};
 use ptmcurve::gp::{Hyper, MeanModel};
+use ptmcurve::identifiers::{EntityKind, Identifiers};
 use ptmcurve::kernel::KernelKind;
 use ptmcurve::smooth::{HyperMode, ScaleMode, SmoothOptions, smooth_with_progress};
 use ptmcurve::{design, ingest};
@@ -71,7 +72,8 @@ enum Cmd {
     /// Smooth and write an output bundle.
     Smooth {
         /// Quantified output of any supported tool, or a long table with
-        /// site_id, condition, replicate, time, value[, sigma] (needs --value-type, --time-unit).
+        /// site_id, condition, replicate, time, value[, sigma, …] (value type and
+        /// time unit from --value-type and --time-unit, or from columns of those names).
         #[arg(long)]
         input: PathBuf,
         #[command(flatten)]
@@ -79,6 +81,16 @@ enum Cmd {
         /// Output bundle directory.
         #[arg(long)]
         out: PathBuf,
+        /// What site_id names: ptm_site (default), protein or transcript.
+        #[arg(long, default_value = "ptm_site", value_parser = parse_entity_kind)]
+        entity_kind: EntityKind,
+        /// CSV/TSV with site_id and any of ptm_id, protein, gene, residue,
+        /// position, ptm, reason: replaces what is known about those sites.
+        #[arg(long)]
+        id_map: Option<PathBuf>,
+        /// Lowest localisation probability for a site to get a ptm_id.
+        #[arg(long, default_value_t = ptmcurve::identifiers::DEFAULT_MIN_LOCALIZATION)]
+        min_localization_prob: f64,
         /// Value type, only for a plain long table.
         #[arg(long, value_enum)]
         value_type: Option<VT>,
@@ -247,6 +259,20 @@ fn is_plain_long_table(path: &Path) -> BoxResult<bool> {
         .all(|c| t.has(c)))
 }
 
+/// The single value of a long table's `column`, if it has one.
+fn declared(path: &Path, column: &str) -> BoxResult<Option<String>> {
+    let t = ingest::read_raw(path)?;
+    let Some(c) = t.col(column) else {
+        return Ok(None);
+    };
+    let mut values = t.rows.iter().map(|r| r[c].trim());
+    let first = values.next().unwrap_or("");
+    if first.is_empty() || values.any(|v| v != first) {
+        return Err(format!("column {column:?} must hold one non-empty value").into());
+    }
+    Ok(Some(first.to_string()))
+}
+
 fn inspect(file: &Path, design_path: Option<&Path>) -> BoxResult<()> {
     let ing = ingest::read(file)?;
     let design = design::resolve(&ing.samples, file, design_path);
@@ -323,6 +349,9 @@ fn run_cmd(cmd: Cmd, reporter: &progress::Reporter) -> BoxResult<()> {
             input,
             design,
             out,
+            entity_kind,
+            id_map,
+            min_localization_prob,
             value_type,
             time_unit,
             dataset_id,
@@ -348,23 +377,39 @@ fn run_cmd(cmd: Cmd, reporter: &progress::Reporter) -> BoxResult<()> {
             no_plot,
         } => {
             let warp = log_warp_offset.map_or(Warp::Identity, |offset| Warp::Log { offset });
-            let (ds, input_prov) = if is_plain_long_table(&input)? {
-                let vt = value_type.ok_or("a plain long table needs --value-type")?;
-                let meta = DatasetMeta {
-                    dataset_id,
-                    time_unit: time_unit.ok_or("a plain long table needs --time-unit")?,
-                    value_type: match vt {
+            let (ds, input_prov, mut ids) = if is_plain_long_table(&input)? {
+                let value_type = match value_type {
+                    Some(vt) => match vt {
                         VT::Log2Intensity => ValueType::Log2Intensity,
                         VT::Log2Ratio => ValueType::Log2Ratio,
                         VT::Log2Fc => ValueType::Log2Fc,
                     },
+                    None => {
+                        let name = declared(&input, "value_type")?.ok_or(
+                            "a plain long table needs --value-type or a value_type column",
+                        )?;
+                        serde_json::from_value(serde_json::Value::from(name.clone()))
+                            .map_err(|_| format!("unknown value_type {name:?}"))?
+                    }
+                };
+                let time_unit = match time_unit {
+                    Some(u) => u,
+                    None => declared(&input, "time_unit")?
+                        .ok_or("a plain long table needs --time-unit or a time_unit column")?,
+                };
+                let meta = DatasetMeta {
+                    dataset_id,
+                    time_unit,
+                    value_type,
                     warp,
                 };
                 let prov = serde_json::json!({
                     "source": { "tool": "long table", "file": input.display().to_string(),
                                 "sha256": ingest::sha256_file(&input)? },
                 });
-                (Dataset::read_table(&input, meta)?, prov)
+                let ds = Dataset::read_table(&input, meta)?;
+                let ids = Identifiers::from_long_table(&input, entity_kind, min_localization_prob)?;
+                (ds, prov, ids)
             } else {
                 if value_type.is_some() || time_unit.is_some() {
                     return Err("--value-type/--time-unit apply only to a plain long table; for tool output they come from the file and the design".into());
@@ -379,8 +424,13 @@ fn run_cmd(cmd: Cmd, reporter: &progress::Reporter) -> BoxResult<()> {
                 (
                     ingest::to_dataset(&ing, &d, &dataset_id, warp)?,
                     ingest::input_provenance(&ing, &d),
+                    Identifiers::from_ingested(&ing, entity_kind, min_localization_prob)?,
                 )
             };
+            if let Some(map) = &id_map {
+                let sites = ds.observations.iter().map(|o| o.site_id.as_str()).collect();
+                ids.apply_id_map(map, &sites)?;
+            }
             let opts = SmoothOptions {
                 grid,
                 extrapolate,
@@ -445,7 +495,14 @@ fn run_cmd(cmd: Cmd, reporter: &progress::Reporter) -> BoxResult<()> {
                     tracing::warn!(test = d.test, condition = d.condition, "{w}");
                 }
             }
-            ptmcurve::bundle::write_bundle_with_stats(&out, &ds, &res, Some(&input_prov), &stats)?;
+            ptmcurve::bundle::write_bundle_with_ids(
+                &out,
+                &ds,
+                &res,
+                Some(&input_prov),
+                &stats,
+                &ids,
+            )?;
             tracing::info!(
                 series = res.series.len(),
                 not_smoothable = res.series.iter().filter(|s| s.not_smoothable).count(),
@@ -534,6 +591,11 @@ fn draw(
         r.html.display()
     );
     Ok(())
+}
+
+/// Parse an entity kind; the error lists the valid ones.
+fn parse_entity_kind(s: &str) -> std::result::Result<EntityKind, String> {
+    s.parse::<EntityKind>().map_err(|e| e.to_string())
 }
 
 /// Parse a kernel name; the error lists the valid ones.

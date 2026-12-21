@@ -57,6 +57,13 @@ pub(crate) struct SiteMeta {
     pub gene: Option<String>,
     pub residue: Option<char>,
     pub position: Option<u32>,
+    /// See [`CanonicalRow::protein_group`].
+    pub group: Option<String>,
+}
+
+/// `Some(all)` when `text` names more than one protein (`;`-separated).
+pub(crate) fn protein_group(text: &str) -> Option<String> {
+    (text.split(';').filter(|p| !p.trim().is_empty()).count() > 1).then(|| text.to_string())
 }
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -119,9 +126,12 @@ impl LongGrid {
         q: Option<f64>,
     ) -> Result<()> {
         self.sample(sample);
-        self.sites
+        let site = self
+            .sites
             .entry(site_id.to_string())
             .or_insert_with(|| meta.clone());
+        // a group reported on any row of the site counts
+        site.group = site.group.take().or_else(|| meta.group.clone());
         let key = (site_id.to_string(), sample.to_string());
         let existed = self.cells.contains_key(&key);
         if existed && self.combine == Combine::Unique {
@@ -171,6 +181,7 @@ impl LongGrid {
                     sigma: None,
                     localization_prob: c.and_then(|c| c.loc),
                     q_value: c.and_then(|c| c.q),
+                    protein_group: m.group.clone(),
                 });
             }
         }

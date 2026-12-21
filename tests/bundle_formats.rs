@@ -76,7 +76,7 @@ fn every_kernel_and_scale_round_trips_and_plots() {
             let header = std::fs::read_to_string(dir.join("series.csv")).unwrap();
             let header = header.lines().next().unwrap();
             assert_eq!(
-                header.ends_with(",signal_var"),
+                header.split(',').any(|c| c == "signal_var"),
                 scale == ScaleMode::ClosedForm
             );
 
@@ -132,4 +132,29 @@ fn a_bundle_from_0_3_0_loads_and_plots_unchanged() {
         );
     }
     let _ = std::fs::remove_dir_all(&dir2);
+}
+
+#[test]
+fn a_format_2_bundle_from_0_4_0_loads_plots_and_is_reproduced() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/bundle_format2");
+    let m = metadata(&dir);
+    assert_eq!(m["format_version"], 2);
+    assert!(m.get("entity_kind").is_none());
+    let out = tmp("format2-plot");
+    let rep = plot_bundle(&dir, &out.join("curves"), &PlotOptions::default()).unwrap();
+    assert!(rep.max_difference < 1e-9);
+    let _ = std::fs::remove_dir_all(&out);
+
+    // the same run now: every format-2 column is unchanged
+    let res = smooth(&input(), &SmoothOptions::default()).unwrap();
+    let new = tmp("format2-again");
+    ptmcurve::bundle::write_bundle(&new, &input(), &res).unwrap();
+    for f in ["curves.csv", "series.csv", "observations.csv"] {
+        common::assert_csv_close(
+            &std::fs::read_to_string(new.join(f)).unwrap(),
+            &std::fs::read_to_string(dir.join(f)).unwrap(),
+            f,
+        );
+    }
+    let _ = std::fs::remove_dir_all(&new);
 }

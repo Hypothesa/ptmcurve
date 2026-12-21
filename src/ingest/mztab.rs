@@ -26,7 +26,7 @@
 
 use std::collections::HashMap;
 
-use super::common::{Combine, LongGrid, SiteMeta, linear, opt_num, peptide_site_id};
+use super::common::{Combine, LongGrid, SiteMeta, linear, opt_num, peptide_site_id, protein_group};
 use super::{Col, Normalised, Normaliser, RawTable, Signature};
 use crate::data::ValueType;
 use crate::error::{Error, Result};
@@ -215,6 +215,7 @@ impl Normaliser for Peptides {
         }
         let mut out = Normalised {
             value_type: Some(ValueType::Log2Intensity),
+            ptm: Some("phospho".into()),
             ..Default::default()
         };
         let mut grid = LongGrid::new(Combine::Sum);
@@ -222,6 +223,7 @@ impl Normaliser for Peptides {
             grid.sample(s);
         }
         let mut other_score = false;
+        let c_unique = t.col("unique");
         for (r, row) in t.rows.iter().enumerate() {
             let ctx = format!("mzTab PEP row {}", r + 1);
             if c_decoy.is_some_and(|i| row[i].trim() == "1") {
@@ -276,6 +278,10 @@ impl Normaliser for Peptides {
                     gene: None,
                     residue: Some(res),
                     position: None,
+                    group: c_unique
+                        .filter(|&i| row[i].trim() == "0")
+                        .map(|_| format!("{} (unique = 0)", row[c_acc]))
+                        .or_else(|| protein_group(&row[c_acc])),
                 };
                 let id = peptide_site_id(&protein, seq, (p, res));
                 for (ci, s) in &svs {

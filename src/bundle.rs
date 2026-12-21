@@ -3,15 +3,15 @@
 //!
 //! | file | one row per | columns |
 //! |---|---|---|
-//! | `curves.csv` | series × reported grid time | `site_id, condition, time, mean, sd, velocity_mean, velocity_sd, interpolated` |
-//! | `series.csv` | series | `site_id, condition, n_rows, n_missing, n_distinct_times, t_first, t_last, not_smoothable, constrained, mean_sd_ratio, baseline, jitter, fit_converged, fit_iterations, fit_grad_norm` |
-//! | `observations.csv` | input row | `site_id, condition, replicate, time, value, sigma, used, tech_replicate` (all rows, unchanged; missing values empty; `tech_replicate` empty without a technical level) |
+//! | `curves.csv` | series × reported grid time | `site_id, condition, time, mean, sd, velocity_mean, velocity_sd, interpolated, extrapolated` |
+//! | `series.csv` | series | `site_id, condition, n_rows, n_missing, n_distinct_times, t_first, t_last, not_smoothable, constrained, mean_sd_ratio, baseline, jitter, fit_converged, fit_iterations, fit_grad_norm, ptm_id, protein, gene, residue, position, ptm` |
+//! | `observations.csv` | input row | `site_id, condition, replicate, time, value, sigma, used, tech_replicate, ptm_id, protein, gene, residue, position, ptm, noise_sd` (all rows, unchanged; missing values empty; `tech_replicate` empty without a technical level) |
 //! | `covariance.csv` (optional) | series × (i ≤ j) | `site_id, condition, time_i, time_j, cov` |
 //! | `samples.csv` (optional) | series × sample × time | `site_id, condition, sample, time, value` |
 //! | `shapes.csv` (optional) | series × reported grid time | `site_id, condition, time, mean, sd, velocity_mean, velocity_sd, w_constant, w_saturating, w_transient` (parametric comparison) |
 //! | `stats.csv` (statistics on) | series | `site_id, condition, n_obs, n_distinct_times, d_resid, s2_resid, low_power, llr, p_llr, q_llr, mod_f, mod_f_df1, mod_f_df2, p_mod_f, q_mod_f` (type A; see [`crate::guide::statistics`]) |
 //! | `contrasts.csv` (statistics on) | series × distinct observed time | `site_id, condition, time, ref_time, is_ref, contrast_mean, contrast_sd, p_gt0, p_lt0, lo95, hi95, bfdr, p_velocity_gt0` (type B), `mod_t, mod_t_df, p_mod_t, q_mod_t` (type A) |
-//! | `metadata.json` | — | provenance: package version, dataset id, value type, time unit, warp, mean model, hyperparameters and fit, options; for ingested files also `input` (tool, variant, file, SHA-256, rows dropped, notes, design and its source); `statistics` (enabled or disabled and why, kernel, B, seed, reference time, moderated-t prior, diagnostics) |
+//! | `metadata.json` | — | provenance: package version, dataset id, value type, time unit, warp, mean model, hyperparameters and fit, options; for ingested files also `input` (tool, variant, file, SHA-256, rows dropped, notes, design and its source); `statistics` (enabled or disabled and why, kernel, B, seed, reference time, moderated-t prior, diagnostics); `entity_kind`, `ref_time`, `identifiers` |
 //! | `figures/curves.svg`, `.pdf`, `.html` | — | written by `ptmcurve smooth` (feature `plot`; not by [`write_bundle`]): see the `plot` module |
 //!
 //! Hyperparameters are fitted once for all series (pooled), so the `fit_*`
@@ -22,8 +22,34 @@
 //! (NUTS; see `bayes_fit` in `metadata.json`). Every start is recorded under
 //! `hyper_fit.starts` in `metadata.json`.
 //!
-//! Under `--scale closed_form` (experimental), `series.csv` gains a last
-//! column `signal_var`: that series' own closed-form signal variance.
+//! ## Meaning of the columns a reader must not confuse
+//!
+//! * `sigma` is the measurement SD **given in the input** for one value.
+//! * `noise_sd` is the SD that one used value carried in the fit:
+//!   \\(\sqrt{\sigma_n^2 + s_i^2 + \sigma_b^2 + \sigma_e^2}\\), the
+//!   fitted noise variance, plus `sigma`² when given, plus the replicate
+//!   components of a series with nested replicates. It describes a
+//!   **measurement**. Empty for unused rows and series that were not smoothed.
+//! * `curves.csv` `sd` is the posterior SD of the **mean curve**, not
+//!   measurement noise.
+//! * `series.csv` `baseline` is the GP's constant mean, **not** the value at
+//!   the first time point. Do not divide or subtract by it for fold changes:
+//!   those are `contrasts.csv`, \\(f(t) - f(t_\mathrm{ref})\\) on the log2
+//!   scale. `metadata.json` → `ref_time` is the reference time of the run,
+//!   `null` when each series uses its earliest observed time (the `ref_time`
+//!   column has the value used).
+//! * `extrapolated = true`: the grid time lies outside the series' observed
+//!   time range (only reported with `--extrapolate`). Such a row is not
+//!   evidence about that time, in particular not about t₀.
+//!
+//! Identifiers (`ptm_id` … `ptm`) are described in [`crate::identifiers`].
+//! Join on `ptm_id` (or `site_id`), never on `gene`.
+//!
+//! JSON Schemas for `metadata.json` and the CSV rows are in `schema/` of the
+//! source package.
+//!
+//! Under `--scale closed_form` (experimental), `series.csv` also has a
+//! column `signal_var` (before `ptm_id`): that series' own closed-form signal variance.
 //!
 //! ## Format versions
 //!
@@ -31,8 +57,10 @@
 //! |---|---|---|
 //! | 1 | ≤ 0.3.0 | first format; `kernel` was always `"matern52"` |
 //! | 2 | 0.4.0 | `kernel` names the kernel used (`matern52`, `matern32`, `matern72`, `se`); new `kernel_label`, `scale` (`ml` or `closed_form`) and `prior`; `hyper.kernel`; `series.csv` column `signal_var` only under `closed_form`. Statistics (same version, unreleased 0.4.0): `metadata.json` → `statistics`, and `stats.csv`, `contrasts.csv` when enabled |
+//! | 3 | 0.5.0 | identifier columns in `series.csv` and `observations.csv`; `noise_sd`; `extrapolated`; `metadata.json` → `entity_kind`, `ref_time`, `identifiers`. No existing column or value changes |
 //!
-//! **Migration.** Nothing in a version-1 bundle changes meaning. A reader of
+//! **Migration.** A version-2 bundle lacks the version-3 columns and keys and
+//! is otherwise the same. Nothing in a version-1 bundle changes meaning. A reader of
 //! version 2 that meets version 1 must take a missing `kernel_label`,
 //! `scale`, `prior` or `hyper.kernel` as Matérn 5/2, `ml` and the
 //! `hyper_fit.prior` respectively; this crate does so
@@ -60,12 +88,13 @@ use crate::error::Result;
 use crate::gp::{Hyper, MeanModel};
 use crate::hyper::HyperFit;
 use crate::hyper::HyperPrior;
+use crate::identifiers::{EntityKind, Identifiers, Identity};
 use crate::smooth::{ScaleMode, SmoothOptions, SmoothResult};
 use crate::stats::{Moderated, Stats, StatsOptions, StatsStatus};
 
 /// Bundle format version written by this crate. See the module docs for the
 /// history and what a reader of an older version must assume.
-pub const FORMAT_VERSION: u32 = 2;
+pub const FORMAT_VERSION: u32 = 3;
 
 /// Contents of `metadata.json`.
 #[derive(Debug, Serialize)]
@@ -170,6 +199,9 @@ struct Metadata<'a> {
     #[serde(flatten)]
     prov: &'a Provenance<'a>,
     statistics: StatsMeta<'a>,
+    entity_kind: EntityKind,
+    ref_time: Option<f64>,
+    identifiers: crate::identifiers::IdentifierSummary,
 }
 
 /// As [`write_bundle`], also recording where the data came from under
@@ -200,6 +232,21 @@ pub fn write_bundle_with_stats(
     input: Option<&serde_json::Value>,
     stats: &Stats,
 ) -> Result<()> {
+    let ids = Identifiers::none(EntityKind::PtmSite);
+    write_bundle_with_ids(dir, ds, res, input, stats, &ids)
+}
+
+/// As [`write_bundle_with_stats`], with the sites' identifiers and the entity
+/// kind (see [`crate::identifiers`]). The other writers know only what a
+/// `site_id` that already is a canonical `ptm_id` says.
+pub fn write_bundle_with_ids(
+    dir: impl AsRef<Path>,
+    ds: &Dataset,
+    res: &SmoothResult,
+    input: Option<&serde_json::Value>,
+    stats: &Stats,
+    ids: &Identifiers,
+) -> Result<()> {
     let dir = dir.as_ref();
     std::fs::create_dir_all(dir)?;
 
@@ -213,8 +260,11 @@ pub fn write_bundle_with_stats(
         "velocity_mean",
         "velocity_sd",
         "interpolated",
+        "extrapolated",
     ])?;
     for s in &res.series {
+        let (lo, hi) = s.t_range.unwrap_or((f64::NAN, f64::NAN));
+        let tol = 1e-9 * (hi - lo).abs().max(1.0);
         for j in 0..s.time.len() {
             w.write_record([
                 s.key.site_id.as_str(),
@@ -225,6 +275,11 @@ pub fn write_bundle_with_stats(
                 &fmt(s.velocity_mean[j]),
                 &fmt(s.velocity_sd[j]),
                 if s.interpolated[j] { "true" } else { "false" },
+                if s.time[j] < lo - tol || s.time[j] > hi + tol {
+                    "true"
+                } else {
+                    "false"
+                },
             ])?;
         }
     }
@@ -254,6 +309,7 @@ pub fn write_bundle_with_stats(
     if closed_form {
         header.push("signal_var");
     }
+    header.extend(ID_HEADER);
     w.write_record(&header)?;
     for s in &res.series {
         let (a, b) = s.t_range.unwrap_or((f64::NAN, f64::NAN));
@@ -288,12 +344,14 @@ pub fn write_bundle_with_stats(
         if closed_form {
             row.push(s.signal_var.map(fmt).unwrap_or_default());
         }
+        row.extend(id_cells(&ids.identity(&s.key.site_id)));
         w.write_record(&row)?;
     }
     w.flush()?;
 
+    let noise_var = noise_variances(ds, res);
     let mut w = writer(dir, "observations.csv")?;
-    w.write_record([
+    let mut header = vec![
         "site_id",
         "condition",
         "replicate",
@@ -302,18 +360,28 @@ pub fn write_bundle_with_stats(
         "sigma",
         "used",
         "tech_replicate",
-    ])?;
-    for o in &ds.observations {
-        w.write_record([
-            o.site_id.as_str(),
-            &o.condition,
-            &o.replicate,
-            &fmt(o.time),
-            &fmt(o.value),
-            &o.sigma.map(fmt).unwrap_or_default(),
-            if o.value.is_finite() { "true" } else { "false" },
-            o.tech_replicate.as_deref().unwrap_or_default(),
-        ])?;
+    ];
+    header.extend(ID_HEADER);
+    header.push("noise_sd");
+    w.write_record(&header)?;
+    for (i, o) in ds.observations.iter().enumerate() {
+        let mut row = vec![
+            o.site_id.clone(),
+            o.condition.clone(),
+            o.replicate.clone(),
+            fmt(o.time),
+            fmt(o.value),
+            o.sigma.map(fmt).unwrap_or_default(),
+            o.value.is_finite().to_string(),
+            o.tech_replicate.clone().unwrap_or_default(),
+        ];
+        row.extend(id_cells(&ids.identity(&o.site_id)));
+        row.push(
+            noise_var[i]
+                .map(|v| fmt((v + o.sigma.map_or(0.0, |s| s * s)).sqrt()))
+                .unwrap_or_default(),
+        );
+        w.write_record(&row)?;
     }
     w.flush()?;
 
@@ -429,8 +497,12 @@ pub fn write_bundle_with_stats(
             "n_series_zero_variance": p.n_zero_var,
         }),
     };
+    let site_ids = ds.observations.iter().map(|o| o.site_id.as_str()).collect();
     let meta = Metadata {
         prov: &prov,
+        entity_kind: ids.entity_kind(),
+        ref_time: stats.options.ref_time,
+        identifiers: ids.summary(&site_ids),
         statistics: StatsMeta {
             status: &stats.status,
             kernel: stats.kernel.name(),
@@ -461,6 +533,62 @@ pub fn write_bundle_with_stats(
         &meta,
     )?;
     Ok(())
+}
+
+const ID_HEADER: [&str; 6] = crate::identifiers::ID_COLUMNS;
+
+fn id_cells(id: &Identity) -> [String; 6] {
+    let text = |v: &Option<String>| v.clone().unwrap_or_default();
+    [
+        text(&id.ptm_id),
+        text(&id.protein),
+        text(&id.gene),
+        id.residue.map(String::from).unwrap_or_default(),
+        id.position.map(|p| p.to_string()).unwrap_or_default(),
+        text(&id.ptm),
+    ]
+}
+
+/// Per observation, the variance its value carried in the fit apart from its
+/// own `sigma`: fitted noise plus the replicate components of its series.
+/// `None` for unused rows and series that were not smoothed. In hierarchical
+/// mode the noise variance is the mean over the posterior draws.
+fn noise_variances(ds: &Dataset, res: &SmoothResult) -> Vec<Option<f64>> {
+    let mut out = vec![None; ds.observations.len()];
+    #[cfg(feature = "bayes")]
+    let mut smoothed = 0usize;
+    for (series, r) in ds.series().iter().zip(&res.series) {
+        if r.not_smoothable {
+            continue;
+        }
+        #[allow(unused_mut)]
+        let mut noise = res.hyper.noise_var;
+        #[cfg(feature = "bayes")]
+        if let Some(f) = &res.bayes_fit {
+            let draws = &f.draws;
+            noise = draws.iter().map(|d| d[smoothed].noise_var).sum::<f64>() / draws.len() as f64;
+            smoothed += 1;
+        }
+        let rep = res.replicate_noise;
+        let bio = if series.data.bio.is_empty() {
+            0.0
+        } else {
+            rep.bio_var
+        };
+        let tech = if series.data.tech.is_empty() {
+            0.0
+        } else {
+            rep.tech_var
+        };
+        // closed_form scales every noise term with the series' signal variance
+        let scale = r.signal_var.map_or(1.0, |s2| s2 / res.hyper.signal_var);
+        for &i in &series.rows {
+            if ds.observations[i].value.is_finite() {
+                out[i] = Some((noise + bio + tech) * scale);
+            }
+        }
+    }
+    out
 }
 
 fn write_stats(dir: &Path, st: &Stats) -> Result<()> {

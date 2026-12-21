@@ -15,7 +15,9 @@
 //!   contaminant flag was seen in any export;
 //! * the PEAKS version is never written into data exports.
 
-use super::common::{Combine, LongGrid, SiteMeta, linear, peptide_site_id, tagged_sites};
+use super::common::{
+    Combine, LongGrid, SiteMeta, linear, peptide_site_id, protein_group, tagged_sites,
+};
 use super::{Col, Normalised, Normaliser, RawTable, Signature};
 use crate::data::ValueType;
 use crate::error::{Error, Result};
@@ -93,6 +95,7 @@ impl Normaliser for Peptides {
             .collect();
         let mut out = Normalised {
             value_type: Some(ValueType::Log2Intensity),
+            ptm: Some("phospho".into()),
             ..Default::default()
         };
         let mut grid = LongGrid::new(Combine::Sum);
@@ -125,6 +128,7 @@ impl Normaliser for Peptides {
                     gene: None,
                     residue: Some(s.1),
                     position: None,
+                    group: protein_group(&row[c_acc]),
                 };
                 let id = peptide_site_id(&protein, &plain, s);
                 for (ci, sample) in &samples {

@@ -22,7 +22,9 @@
 //! is recognised but refused: which label is the sample and which the
 //! standard is a study decision, not something the file says.
 
-use super::common::{Combine, LongGrid, SiteMeta, linear, peptide_site_id, tagged_sites};
+use super::common::{
+    Combine, LongGrid, SiteMeta, linear, peptide_site_id, protein_group, tagged_sites,
+};
 use super::{Col, Normalised, Normaliser, RawTable, Signature};
 use crate::data::ValueType;
 use crate::error::{Error, Result};
@@ -106,6 +108,7 @@ impl Normaliser for Report {
         let c_gene = t.col(name("Protein Gene", "ProteinGene"));
         let mut out = Normalised {
             value_type: Some(ValueType::Log2Intensity),
+            ptm: Some("phospho".into()),
             ..Default::default()
         };
         let mut grid = LongGrid::new(Combine::Sum);
@@ -139,6 +142,7 @@ impl Normaliser for Report {
                         .filter(|g| !g.is_empty() && g != "#N/A"),
                     residue: Some(s.1),
                     position: None,
+                    group: protein_group(&row[c_prot]),
                 };
                 grid.add(
                     &peptide_site_id(&protein, &plain, s),

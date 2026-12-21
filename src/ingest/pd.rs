@@ -21,7 +21,7 @@
 //! and modifications (`; `) is from non-phospho real files. A string that does
 //! not follow it is an error, not a guess.
 
-use super::common::{Combine, LongGrid, SiteMeta, linear, opt_num};
+use super::common::{Combine, LongGrid, SiteMeta, linear, opt_num, protein_group};
 use super::{Col, Normalised, Normaliser, RawTable, Signature};
 use crate::data::ValueType;
 use crate::error::{Error, Result};
@@ -161,6 +161,7 @@ impl Normaliser for PeptideGroups {
     fn normalise(&self, t: &RawTable, _sig: &Signature) -> Result<Normalised> {
         let c_mods = t.col("Modifications in Master Proteins").unwrap();
         let c_cont = t.col("Contaminant");
+        let c_master = t.col("Master Protein Accessions");
         let c_q = t.col("q-Value").or_else(|| t.col("Qvality q-value"));
         let samples: Vec<(usize, String)> = t
             .headers
@@ -170,6 +171,7 @@ impl Normaliser for PeptideGroups {
             .collect();
         let mut out = Normalised {
             value_type: Some(ValueType::Log2Intensity),
+            ptm: Some("phospho".into()),
             ..Default::default()
         };
         let mut grid = LongGrid::new(Combine::Sum);
@@ -208,6 +210,7 @@ impl Normaliser for PeptideGroups {
                     gene: None,
                     residue: Some(site.residue),
                     position: Some(site.position),
+                    group: c_master.and_then(|i| protein_group(&row[i])),
                 };
                 for (ci, s) in &samples {
                     grid.add(&id, &meta, s, linear(&row[*ci], &[], &ctx)?, site.prob, q)?;
