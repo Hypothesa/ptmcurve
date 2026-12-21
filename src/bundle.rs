@@ -57,7 +57,7 @@
 //! |---|---|---|
 //! | 1 | ≤ 0.3.0 | first format; `kernel` was always `"matern52"` |
 //! | 2 | 0.4.0 | `kernel` names the kernel used (`matern52`, `matern32`, `matern72`, `se`); new `kernel_label`, `scale` (`ml` or `closed_form`) and `prior`; `hyper.kernel`; `series.csv` column `signal_var` only under `closed_form`. Statistics (same version, unreleased 0.4.0): `metadata.json` → `statistics`, and `stats.csv`, `contrasts.csv` when enabled |
-//! | 3 | 0.5.0 | identifier columns in `series.csv` and `observations.csv`; `noise_sd`; `extrapolated`; `metadata.json` → `entity_kind`, `ref_time`, `identifiers`. No existing column or value changes |
+//! | 3 | unreleased | identifier columns in `series.csv` and `observations.csv`; `noise_sd`; `extrapolated`; `metadata.json` → `entity_kind`, `ref_time`, `identifiers`. No existing column or value changes |
 //!
 //! **Migration.** A version-2 bundle lacks the version-3 columns and keys and
 //! is otherwise the same. Nothing in a version-1 bundle changes meaning. A reader of

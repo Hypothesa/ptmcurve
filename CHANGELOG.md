@@ -1,5 +1,22 @@
 # Changelog
 
+## [Unreleased]
+
+### ⚠️ Breaking changes
+
+- Bundle format 3 (formats 1 and 2 stay readable). No existing column or value changes.
+- A long table with an unknown or repeated column is an error (it was ignored).
+- `ingest::CanonicalRow` has a new field `protein_group`; `ingest::Normalised` and `ingest::Ingested` have a new field `ptm`.
+- `ptmcurve convert` writes two more columns, `protein_group` and `ptm`.
+
+### 🚀 Features
+
+- Canonical identifiers in `series.csv` and `observations.csv` (`ptm_id`, `protein`, `gene`, `residue`, `position`, `ptm`), resolved without network access; unresolved sites counted by reason. `--id-map`, `--min-localization-prob` (default 0.75); module `identifiers`, `bundle::write_bundle_with_ids`.
+- `--entity-kind ptm_site|protein|transcript`, recorded as `entity_kind`.
+- `observations.csv` `noise_sd`; `curves.csv` `extrapolated`; `metadata.json` `ref_time` and `identifiers`.
+- A long table may declare `value_type` and `time_unit` in columns, and mark `imputed` rows (which must be missing).
+- JSON Schemas in `schema/`; guides `bundle`, `chronosptm_input`; `docs/INTEGRATION.md`.
+
 ## [0.4.0] - 2026-12-21
 
 ### ⚠️ Breaking changes

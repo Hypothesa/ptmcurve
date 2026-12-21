@@ -80,6 +80,10 @@ pub mod guide {
     pub mod deviations {}
     #[doc = include_str!("../docs/statistics.md")]
     pub mod statistics {}
+    #[doc = include_str!("../docs/bundle.md")]
+    pub mod bundle {}
+    #[doc = include_str!("../docs/chronosptm_input.md")]
+    pub mod chronosptm_input {}
 }
 
 #[cfg(feature = "bayes")]
