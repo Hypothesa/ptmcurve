@@ -302,7 +302,10 @@
               "no_protein_position",
               "invalid_site",
               "id_map",
-              "no_information"
+              "no_information",
+              "ambiguous_gene",
+              "residue_mismatch",
+              "unknown_to_resolver"
             ]
           }
         },

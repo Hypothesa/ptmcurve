@@ -1,0 +1,11 @@
+protein,gene,residue,position,ptm
+,DUP,S,2,phospho
+P53_HUMAN,,S,20,phospho
+,GENEB,T,3,phospho
+P04637;Q99999,,S,15,phospho
+Q99999-2,,S,4,phospho
+P04637,,S,33,phospho
+P04637,,T,15,phospho
+nothing,,,,
+P04637,,S,15,phospho
+P04637,,S,46,phospho

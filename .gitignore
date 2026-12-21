@@ -24,6 +24,7 @@ sessions*/
 !tests/fixtures/bundle_kernels/**
 !tests/fixtures/bundle_format2/**
 !tests/fixtures/chronosptm_long.csv
+!tests/fixtures/ptmweave/**
 !benchmarks/designs/*.csv
 !benchmarks/results/*.log
 !docs/assets/brand/**

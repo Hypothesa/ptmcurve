@@ -50,7 +50,8 @@ can share one (multiplicity variants; counted as `n_ptm_ids_shared`).
 
 Sources, later ones replacing earlier ones: a `site_id` that already is a
 canonical id; what the reader parsed, or a long table's columns; `--id-map`.
-No network is used and nothing is guessed. A site without `ptm_id` is counted
+No network is used and nothing is guessed.
+(`ptmweave map` itself needs its UniProt table cached, or `--mapping`.) A site without `ptm_id` is counted
 in `metadata.json` → `identifiers.unresolved`:
 
 | reason | when |
@@ -64,6 +65,7 @@ in `metadata.json` → `identifiers.unresolved`:
 | `invalid_site` | no valid residue or position |
 | `id_map` | the id map lists the site without a `ptm_id` |
 | `no_information` | the input says nothing about identifiers |
+| `ambiguous_gene`, `residue_mismatch`, `unknown_to_resolver` | from `ptmweave map` |
 
 Limits:
 
@@ -76,7 +78,30 @@ Limits:
 * Some exports name one protein for a shared peptide and do not list the
   others (FragPipe's site table is read this way): such a group cannot be seen.
 
-An id map is CSV or TSV with `site_id` and any of `ptm_id`, `protein`, `gene`,
+### Canonical ids from ptmweave
+
+[ptmweave](https://github.com/bibymaths/ptmweave) (0.2.0 or later) resolves
+entry names, gene symbols and isoforms, and checks residues against the
+sequence:
+
+```console
+ptmcurve entities --input data.csv --out entities.csv
+ptmweave map entities.csv -o idmap.csv
+ptmcurve smooth --input data.csv --id-map idmap.csv --out bundle/
+```
+
+`entities` writes one row per site in a fixed order, and `--id-map` matches the
+result row by row, refusing it if a row's `input` does not describe the site.
+Use the same input for both. `status` other than `ok` leaves `ptm_id` empty
+(`isoform`, `ambiguous_gene`, `residue_mismatch`; `unknown_to_resolver` when
+ptmweave does not know a site ptmcurve could have written). Sites rejected for
+a protein group or low localisation stay rejected: ptmweave is not told about
+either. A residue that ptmweave could not check (no sequence in its table)
+still gets its id.
+
+### A hand-written id map
+
+Otherwise an id map is CSV or TSV with `site_id` and any of `ptm_id`, `protein`, `gene`,
 `residue`, `position`, `ptm`, `reason`. A row replaces everything known about
 its site. An unknown column, a `site_id` that is not in the data, a repeated
 `site_id` or columns that disagree with `ptm_id` are errors.

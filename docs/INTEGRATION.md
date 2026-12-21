@@ -31,10 +31,10 @@ text as given in the task.
 
 ## ptmweave
 
-* **W-1.** A command that resolves a list of sites and writes `site_id`,
-  `ptm_id`, `protein`, `gene`, `residue`, `position`, `ptm`, `reason` — the
-  `ptmcurve --id-map` format, so that sequence-checked ids reach the bundle.
-  I found no such command in its CLI.
+* **W-1.** `ptmweave map` (0.2.0) output is read by `ptmcurve --id-map`,
+  matched by row order because the table has no key column. A pass-through key
+  column (e.g. `site_id`, allowed on input and copied to the output) would let
+  ptmcurve join by key.
 * **W-2.** Publish the id rules (accession pattern, PTM spellings) as a small
   data file, so ptmcurve's copy (`src/identifiers.rs`) can be tested against it.
 

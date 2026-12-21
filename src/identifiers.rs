@@ -22,7 +22,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, Result};
-use crate::ingest::{Ingested, read_raw, sha256_file};
+use crate::ingest::{Ingested, RawTable, read_raw, sha256_file};
 
 /// Default lowest localisation probability for a `ptm_id` (class I sites).
 pub const DEFAULT_MIN_LOCALIZATION: f64 = 0.75;
@@ -76,6 +76,12 @@ pub enum Unresolved {
     IdMap,
     /// The input carries no identifier information for this site.
     NoInformation,
+    /// `ptmweave map`: the gene symbol names several proteins.
+    AmbiguousGene,
+    /// `ptmweave map`: the residue is not the one in the sequence.
+    ResidueMismatch,
+    /// `ptmweave map` does not know a site that would otherwise resolve.
+    UnknownToResolver,
 }
 
 /// Identifier columns of one `site_id`.
@@ -120,6 +126,50 @@ pub struct Identifiers {
     min_localization: f64,
     entries: BTreeMap<String, Entry>,
     id_map: Option<(String, String)>,
+    /// What the input said about each site, before resolution.
+    raw: BTreeMap<String, Entity>,
+    /// Sites the input gave a localisation probability for.
+    localised: BTreeSet<String>,
+}
+
+/// A row of the entity table `ptmweave map` reads ([`ENTITY_COLUMNS`]).
+type Entity = [Option<String>; 5];
+
+/// Columns of the entity table written for `ptmweave map`.
+pub const ENTITY_COLUMNS: [&str; 5] = ["protein", "gene", "residue", "position", "ptm"];
+
+/// Columns of the table `ptmweave map` (0.2.0) writes.
+const PTMWEAVE_COLUMNS: [&str; 10] = [
+    "input_row",
+    "input",
+    "id",
+    "accession",
+    "gene",
+    "residue",
+    "position",
+    "ptm",
+    "status",
+    "reason",
+];
+
+/// ptmweave's description of an entity row, its `input` column.
+fn label(e: &Entity) -> String {
+    let [protein, gene, residue, position, ptm] = e;
+    let site = format!(
+        "{}{}",
+        residue.as_deref().unwrap_or("").to_uppercase(),
+        position.as_deref().unwrap_or("")
+    );
+    [
+        protein.as_deref().or(gene.as_deref()).unwrap_or(""),
+        &site,
+        ptm.as_deref().unwrap_or(""),
+    ]
+    .iter()
+    .filter(|x| !x.is_empty())
+    .copied()
+    .collect::<Vec<_>>()
+    .join(" ")
 }
 
 /// `metadata.json` → `identifiers`.
@@ -454,6 +504,8 @@ impl Identifiers {
             min_localization: DEFAULT_MIN_LOCALIZATION,
             entries: BTreeMap::new(),
             id_map: None,
+            raw: BTreeMap::new(),
+            localised: BTreeSet::new(),
         }
     }
 
@@ -510,6 +562,19 @@ impl Identifiers {
                     localisation: best[site],
                 },
                 min_localization,
+            );
+            if best[site].is_some() {
+                out.localised.insert(site.to_string());
+            }
+            out.raw.insert(
+                site.to_string(),
+                [
+                    Some(r.protein_group.as_ref().unwrap_or(&r.protein).clone()),
+                    r.gene.clone().filter(|_| !grouped.contains(site)),
+                    r.residue.map(String::from),
+                    r.position.map(|p| p.to_string()),
+                    ing.ptm.clone(),
+                ],
             );
             out.entries.insert(
                 site.to_string(),
@@ -571,6 +636,12 @@ impl Identifiers {
             }
         }
         for (id, (mut cells, group, loc)) in seen {
+            let [_, protein, gene, residue, position, ptm] = cells.clone();
+            out.raw
+                .insert(id.clone(), [protein, gene, residue, position, ptm]);
+            if loc.is_some() {
+                out.localised.insert(id.clone());
+            }
             if cells.iter().all(Option::is_none) && !group {
                 continue; // nothing to add to what site_id itself says
             }
@@ -603,6 +674,143 @@ impl Identifiers {
         Ok(out)
     }
 
+    /// The entity row of a site, as given to `ptmweave map`.
+    fn entity(&self, site_id: &str) -> Entity {
+        let [mut protein, mut gene, mut residue, mut position, mut ptm] =
+            self.raw.get(site_id).cloned().unwrap_or_default();
+        if protein.is_none() && gene.is_none() {
+            match (self.entity_kind, parse_ptm_id(site_id)) {
+                (EntityKind::PtmSite, Some((a, r, p, m))) => {
+                    protein = Some(a);
+                    residue = Some(r.to_string());
+                    position = Some(p.to_string());
+                    ptm = Some(m);
+                }
+                (EntityKind::Transcript, _) => gene = Some(site_id.to_string()),
+                _ => protein = Some(site_id.to_string()),
+            }
+        }
+        // ptmweave does not read `sp|ACC|NAME`
+        protein = protein.map(|p| match canonical_accession(&p) {
+            Ok(a) => a,
+            Err(Unresolved::Isoform) => p
+                .split('|')
+                .find(|x| x.contains('-'))
+                .unwrap_or(&p)
+                .to_string(),
+            Err(_) => p,
+        });
+        if gene.as_ref().is_some_and(|g| g.contains(';')) && protein.is_some() {
+            gene = None;
+        }
+        if let Some(name) = ptm.as_deref().and_then(ptm_name) {
+            ptm = Some(name.to_string());
+        }
+        [protein, gene, residue, position, ptm]
+    }
+
+    /// Write the entity table for `ptmweave map`: [`ENTITY_COLUMNS`], one row
+    /// per `site_id` in sorted order. [`Self::apply_id_map`] reads the result
+    /// for the same data.
+    pub fn write_entities(&self, path: impl AsRef<Path>, site_ids: &BTreeSet<&str>) -> Result<()> {
+        let mut w = csv::Writer::from_path(path)?;
+        w.write_record(ENTITY_COLUMNS)?;
+        for site in site_ids {
+            w.write_record(self.entity(site).map(Option::unwrap_or_default))?;
+        }
+        w.flush()?;
+        Ok(())
+    }
+
+    /// Apply the table `ptmweave map` wrote for [`Self::write_entities`] of
+    /// this data. Rows are matched by position and checked against their
+    /// `input` label. ptmweave sees neither protein groups nor localisation
+    /// probabilities, so sites rejected for those stay rejected.
+    fn apply_ptmweave(
+        &mut self,
+        t: &RawTable,
+        site_ids: &BTreeSet<&str>,
+        file: &str,
+    ) -> Result<()> {
+        let err = |m: String| Error::InvalidInput(format!("{file}: {m}"));
+        if let Some(h) = t
+            .headers
+            .iter()
+            .find(|h| !PTMWEAVE_COLUMNS.contains(&h.as_str()))
+        {
+            return Err(err(format!("unknown column {h:?}")));
+        }
+        let col = |n: &str| {
+            t.col(n)
+                .ok_or_else(|| err(format!("not a `ptmweave map` table: no {n} column")))
+        };
+        let (c_row, c_input, c_id, c_status) =
+            (col("input_row")?, col("input")?, col("id")?, col("status")?);
+        let (c_acc, c_gene) = (col("accession")?, col("gene")?);
+        if t.rows.len() != site_ids.len() {
+            return Err(err(format!(
+                "{} rows for {} sites: make it from `ptmcurve entities` of the same input",
+                t.rows.len(),
+                site_ids.len()
+            )));
+        }
+        for (i, (row, site)) in t.rows.iter().zip(site_ids).enumerate() {
+            let want = label(&self.entity(site));
+            if row[c_row].trim() != (i + 1).to_string() || row[c_input].trim() != want {
+                return Err(err(format!(
+                    "row {} is {:?}, expected {want:?} (site_id {site:?}): \
+                     make it from `ptmcurve entities` of the same input",
+                    i + 1,
+                    row[c_input]
+                )));
+            }
+            let previous = self.identity(site);
+            if matches!(
+                previous.unresolved,
+                Some(Unresolved::ProteinGroup | Unresolved::AmbiguousLocalisation)
+            ) {
+                continue;
+            }
+            let mut identity = Identity {
+                protein: cell(row, Some(c_acc)),
+                gene: cell(row, Some(c_gene)),
+                residue: previous.residue,
+                ptm: previous.ptm.clone(),
+                ..Identity::default()
+            };
+            identity.unresolved = match row[c_status].trim() {
+                "ok" if self.entity_kind != EntityKind::PtmSite => None,
+                "ok" => match parse_ptm_id(row[c_id].trim()) {
+                    Some((protein, residue, position, ptm)) => {
+                        identity.ptm_id = Some(row[c_id].trim().to_string());
+                        identity.protein = Some(protein);
+                        identity.residue = Some(residue);
+                        identity.position = Some(position);
+                        identity.ptm = Some(ptm);
+                        None
+                    }
+                    // a protein id for a row without a site: nothing new
+                    None => continue,
+                },
+                "isoform" => Some(Unresolved::Isoform),
+                "ambiguous_gene" => Some(Unresolved::AmbiguousGene),
+                "residue_mismatch" => Some(Unresolved::ResidueMismatch),
+                "unknown" => Some(previous.unresolved.unwrap_or(Unresolved::UnknownToResolver)),
+                other => return Err(err(format!("unknown status {other:?}"))),
+            };
+            let no_localisation = identity.ptm_id.is_some() && !self.localised.contains(*site);
+            self.entries.insert(
+                site.to_string(),
+                Entry {
+                    no_localisation,
+                    identity,
+                    source: Source::IdMap,
+                },
+            );
+        }
+        Ok(())
+    }
+
     /// Apply an id map (CSV or TSV): `site_id` and any of [`ID_COLUMNS`] and
     /// `reason`. A row replaces what was known about its site; a row without
     /// `ptm_id` on a PTM site leaves it unresolved. An unknown column, a
@@ -616,6 +824,10 @@ impl Identifiers {
         let t = read_raw(path)?;
         let file = path.display().to_string();
         let err = |m: String| Error::InvalidInput(format!("{file}: {m}"));
+        if t.has("input_row") {
+            self.apply_ptmweave(&t, site_ids, &file)?;
+            return self.record_id_map(path);
+        }
         for h in &t.headers {
             if h != "site_id" && h != "reason" && !ID_COLUMNS.contains(&h.as_str()) {
                 return Err(err(format!("unknown column {h:?}")));
@@ -646,12 +858,16 @@ impl Identifiers {
             self.entries.insert(
                 id.to_string(),
                 Entry {
-                    no_localisation: false,
+                    no_localisation: identity.ptm_id.is_some() && !self.localised.contains(id),
                     identity,
                     source: Source::IdMap,
                 },
             );
         }
+        self.record_id_map(path)
+    }
+
+    fn record_id_map(&mut self, path: &Path) -> Result<()> {
         let name = path
             .file_name()
             .map(|f| f.to_string_lossy().into_owned())

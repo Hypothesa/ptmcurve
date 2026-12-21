@@ -69,6 +69,19 @@ enum Cmd {
         #[arg(long)]
         out: PathBuf,
     },
+    /// Write the entity table for `ptmweave map` (protein, gene, residue,
+    /// position, ptm; one row per site). Give its output to `smooth --id-map`.
+    Entities {
+        /// The same input as for `smooth`.
+        #[arg(long)]
+        input: PathBuf,
+        /// What site_id names: ptm_site (default), protein or transcript.
+        #[arg(long, default_value = "ptm_site", value_parser = parse_entity_kind)]
+        entity_kind: EntityKind,
+        /// Output CSV.
+        #[arg(long)]
+        out: PathBuf,
+    },
     /// Smooth and write an output bundle.
     Smooth {
         /// Quantified output of any supported tool, or a long table with
@@ -84,8 +97,9 @@ enum Cmd {
         /// What site_id names: ptm_site (default), protein or transcript.
         #[arg(long, default_value = "ptm_site", value_parser = parse_entity_kind)]
         entity_kind: EntityKind,
-        /// CSV/TSV with site_id and any of ptm_id, protein, gene, residue,
-        /// position, ptm, reason: replaces what is known about those sites.
+        /// Canonical ids: what `ptmweave map` wrote for `ptmcurve entities` of
+        /// this input, or a CSV/TSV with site_id and any of ptm_id, protein,
+        /// gene, residue, position, ptm, reason.
         #[arg(long)]
         id_map: Option<PathBuf>,
         /// Lowest localisation probability for a site to get a ptm_id.
@@ -344,6 +358,30 @@ fn run_cmd(cmd: Cmd, reporter: &progress::Reporter) -> BoxResult<()> {
                 "wrote {}",
                 out.display()
             );
+        }
+        Cmd::Entities {
+            input,
+            entity_kind,
+            out,
+        } => {
+            let min = ptmcurve::identifiers::DEFAULT_MIN_LOCALIZATION;
+            let (ids, sites): (Identifiers, Vec<String>) = if is_plain_long_table(&input)? {
+                let t = ingest::read_raw(&input)?;
+                let c = t.col("site_id").ok_or("no site_id column")?;
+                (
+                    Identifiers::from_long_table(&input, entity_kind, min)?,
+                    t.rows.iter().map(|r| r[c].trim().to_string()).collect(),
+                )
+            } else {
+                let ing = ingest::read(&input)?;
+                (
+                    Identifiers::from_ingested(&ing, entity_kind, min)?,
+                    ing.rows.iter().map(|r| r.site_id.clone()).collect(),
+                )
+            };
+            let sites = sites.iter().map(String::as_str).collect();
+            ids.write_entities(&out, &sites)?;
+            tracing::info!(sites = sites.len(), "wrote {}", out.display());
         }
         Cmd::Smooth {
             input,

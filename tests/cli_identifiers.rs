@@ -311,3 +311,73 @@ fn a_protein_group_from_a_reader_gets_no_ptm_id() {
     }
     assert!(n > 0);
 }
+
+/// `ptmweave/in.csv` is invented; `idmap.csv` is what ptmweave 0.2.0 wrote for
+/// `entities.csv` with `ptmweave map --mapping map.tsv --offline`.
+#[test]
+fn ptmweave_map_output_is_an_id_map() {
+    let f = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/ptmweave");
+    let d = tmp("ptmweave");
+    let o = Command::new(env!("CARGO_BIN_EXE_ptmcurve"))
+        .args(["entities", "-q", "--input"])
+        .arg(f.join("in.csv"))
+        .arg("--out")
+        .arg(d.join("entities.csv"))
+        .status()
+        .unwrap();
+    assert!(o.success());
+    assert_eq!(
+        std::fs::read_to_string(d.join("entities.csv")).unwrap(),
+        std::fs::read_to_string(f.join("entities.csv")).unwrap()
+    );
+
+    let flags = ["--value-type", "log2-fc", "--time-unit", "h", "--id-map"];
+    let run = |map: &Path| {
+        let extra = [&flags[..], &[map.to_str().unwrap()]].concat();
+        smooth(&f.join("in.csv"), &d.join("b"), &extra)
+    };
+    run(&f.join("idmap.csv")).unwrap();
+    let ids: std::collections::BTreeMap<String, String> = table(&d.join("b"), "series.csv")
+        .into_iter()
+        .map(|r| (r["site_id"].clone(), r["ptm_id"].clone()))
+        .collect();
+    let resolved: Vec<(&str, &str)> = ids
+        .iter()
+        .filter(|(_, id)| !id.is_empty())
+        .map(|(s, id)| (s.as_str(), id.as_str()))
+        .collect();
+    assert_eq!(
+        resolved,
+        [
+            ("entry", "P04637-S-20-phospho"),
+            ("gene", "Q99999-T-3-phospho"),
+            ("ok", "P04637-S-15-phospho"),
+            ("sp", "P04637-S-46-phospho"),
+        ]
+    );
+    let m = metadata(&d.join("b"));
+    // ptmweave gave `lowloc` an id and knows nothing of the group: both stay out
+    assert_eq!(
+        m["identifiers"]["unresolved"],
+        json!({
+            "protein_group": 1, "isoform": 1, "ambiguous_localisation": 1,
+            "no_information": 1, "ambiguous_gene": 1, "residue_mismatch": 1
+        })
+    );
+    assert_eq!(m["identifiers"]["n_resolved_without_localization_prob"], 4);
+
+    // a table made for other data is refused
+    let text = std::fs::read_to_string(f.join("idmap.csv")).unwrap();
+    for (bad, why) in [
+        (text.replace("P53_HUMAN S20", "P53_HUMAN S21"), "expected"),
+        (
+            text.lines().take(5).map(|l| format!("{l}\n")).collect(),
+            "rows for",
+        ),
+    ] {
+        let map = d.join("bad.csv");
+        std::fs::write(&map, bad).unwrap();
+        let e = run(&map).unwrap_err();
+        assert!(e.contains(why), "{why}: {e}");
+    }
+}

@@ -12,6 +12,7 @@
 ### 🚀 Features
 
 - Canonical identifiers in `series.csv` and `observations.csv` (`ptm_id`, `protein`, `gene`, `residue`, `position`, `ptm`), resolved without network access; unresolved sites counted by reason. `--id-map`, `--min-localization-prob` (default 0.75); module `identifiers`, `bundle::write_bundle_with_ids`.
+- `ptmcurve entities` writes the entity table for `ptmweave map` (ptmweave 0.2.0), and `--id-map` reads its output.
 - `--entity-kind ptm_site|protein|transcript`, recorded as `entity_kind`.
 - `observations.csv` `noise_sd`; `curves.csv` `extrapolated`; `metadata.json` `ref_time` and `identifiers`.
 - A long table may declare `value_type` and `time_unit` in columns, and mark `imputed` rows (which must be missing).
