@@ -7,6 +7,10 @@
 - Kernels: `--kernel {matern52,matern32,matern72,se}` (library: `SmoothOptions::kernel`, `Hyper::kernel`, `kernel::KernelKind`). Matérn 5/2 stays the default and its numbers are unchanged. Matérn 3/2 is once differentiable: velocity is defined, acceleration is an explicit error. The squared exponential is a reference, outside theory. The kernel is a run-level choice, never fitted per series.
 - Experimental `--scale closed_form` (library: `smooth::ScaleMode`): ℓ and every noise-to-signal ratio come from the pooled fit, and each series gets its own signal variance in closed form. With 2–3 points that variance rests on 1–2 degrees of freedom and is very noisy; no shrinkage is applied; the noise then scales with each series, a different noise model from the default. Known per-observation SDs are an error. Default `ml` is unchanged.
 
+### 📊 Benchmarks
+
+- Kernel evaluation on the five benchmark datasets ([benchmarks/reports/KERNELS.md](benchmarks/reports/KERNELS.md)): no alternative kernel and not the closed-form scale moves coverage toward nominal without worse RMSE; differences are below 0.002 log2 units in RMSE. The default stays Matérn 5/2 with `ml` scale.
+
 ### 📦 Bundle format 2
 
 - `metadata.json`: `format_version` 2; `kernel` now names the kernel used; new `kernel_label`, `scale` and `prior`; `hyper.kernel`. `series.csv` gains `signal_var` under `closed_form` only. Readers treat missing fields as Matérn 5/2 and `ml`; 0.3.0 bundles load and plot unchanged (migration note in `bundle`).
