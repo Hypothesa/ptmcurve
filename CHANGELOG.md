@@ -22,6 +22,8 @@
 
 - `metadata.json`: `format_version` 2; `kernel` now names the kernel used; new `kernel_label`, `scale` and `prior`; `hyper.kernel`. `series.csv` gains `signal_var` under `closed_form` only. Readers treat missing fields as Matérn 5/2 and `ml`; 0.3.0 bundles load and plot unchanged (migration note in `bundle`).
 - Statistics extend format 2 instead of bumping it again (one bump for 0.4.0): `metadata.json` → `statistics` (always present: enabled or disabled and why), and `stats.csv`, `contrasts.csv` when enabled. Bundles from 0.3.0 and bundles written with `--no-stats` load unchanged.
+- Figures: observation error bars, always drawn and only from the data: replicate mean ± 1 SE at a time with ≥ 2 biological replicates (technical repeats averaged first), or ± the known σ of a single observation; no bar otherwise.
+- HTML page: new layout (header with kernel, fitted ℓ and series count; side panel with layers, scale, length-scale and a legend). For log2 fold changes and ratios, a fold-change display relabels the same log axis as 2^y; the model stays on the log2 scale (the line is then the posterior median fold change).
 - Figures: the title names the kernel. The HTML slider's WebAssembly module takes the kernel (C ABI change; pages written by 0.3.0 carry their own module and keep working). Closed-form bundles get no slider.
 
 ## [0.3.0] - 2026-12-20

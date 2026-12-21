@@ -15,6 +15,8 @@ pub struct View<'a> {
     /// Time drawn on a log axis as time + this offset.
     pub log_time: Option<f64>,
     pub value_label: &'a str,
+    /// Name of 2^y when the page may show it (fold change, ratio).
+    pub linear_label: Option<&'a str>,
     pub conditions: &'a [String],
     /// Index of the kernel in `KernelKind::ALL`, for the WebAssembly module.
     pub kernel: u32,
@@ -66,24 +68,81 @@ pub fn write(view: &View, svg: &str, wasm: Option<&[u8]>, out: &Path) -> BoxResu
         "data:image/svg+xml;base64,{}",
         base64(include_str!("favicon.svg").as_bytes())
     );
+    let unit_label = esc(view.value_label);
     let knob = if wasm.is_empty() {
         String::new()
     } else {
-        r#"<div id="knob"><label>length-scale ℓ <input type="range" id="ell" min="0" max="1000" step="1"></label>
-<span id="ellv"></span> <button id="reset">fitted</button><br><svg id="prof" width="320" height="64"></svg><div id="profnote"></div></div>"#
+        r#"<section class="card" id="knob"><h2>Length-scale</h2>
+<input type="range" id="ell" min="0" max="1000" step="1" aria-label="length-scale">
+<div class="row"><span id="ellv" class="num"></span><button id="reset" type="button">fitted value</button></div>
+<svg id="prof" viewBox="0 0 320 64" preserveAspectRatio="none"></svg>
+<p id="profnote" class="note"></p></section>"#
             .to_string()
     };
+    let scale = match view.linear_label {
+        None => String::new(),
+        Some(l) => format!(
+            r#"<section class="card"><h2>Scale</h2>
+<label><input type="radio" name="scale" id="sc-log" checked> {unit_label}</label>
+<label><input type="radio" name="scale" id="sc-lin"> {lin}</label>
+<p class="note">The model is fitted on the log2 scale. The {lin} display relabels the same
+axis as 2<sup>y</sup> (still a log axis): the line is then the posterior median {lin}, and
+intervals and error bars are their back-transformed end points.</p></section>"#,
+            lin = esc(l)
+        ),
+    };
+    let chips = format!(
+        r#"<span class="chip">{}</span><span class="chip">fitted ℓ = {:.4} {}</span><span class="chip">{} series in the pooled fit</span><span class="chip">{unit_label}</span>"#,
+        esc(view.kernel_label),
+        view.hyper[0],
+        esc(view.ell_unit),
+        view.n_series
+    );
+    let version = env!("CARGO_PKG_VERSION");
     let page = format!(
         r#"<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><link rel="icon" href="{icon}"><title>{title}</title>
-<style>body{{font:13px sans-serif;margin:16px}} #wrap{{position:relative;display:inline-block}}
-#tip{{position:absolute;pointer-events:none;background:#fff;border:1px solid #888;padding:4px 6px;font:12px monospace;white-space:pre;display:none}}
-label{{margin-right:12px}} #ell{{width:320px;vertical-align:middle}} #knob{{margin:8px 0}} #profnote{{color:#555;max-width:720px}}</style></head><body>
-<div><b>{title}</b></div>
-<div><label><input type="checkbox" id="b90" checked> 90% band</label><label><input type="checkbox" id="b50" checked> 50% band</label>
-<label><input type="checkbox" id="pts" checked> observations</label></div>
-{knob}
-<div id="wrap">{svg}<div id="tip"></div></div>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="{icon}"><title>{title}</title>
+<style>
+:root{{--fg:#1d2433;--muted:#5b6475;--line:#e3e6ec;--bg:#f6f7f9;--card:#fff;--accent:#2a6f97}}
+*{{box-sizing:border-box}}
+body{{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}}
+header{{padding:20px 28px 14px;background:var(--card);border-bottom:1px solid var(--line)}}
+h1{{margin:0 0 8px;font-size:19px;font-weight:600;letter-spacing:-.01em}}
+.chip{{display:inline-block;margin:0 6px 4px 0;padding:2px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:12.5px;background:var(--bg)}}
+main{{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;padding:20px 28px;align-items:start}}
+@media (max-width:900px){{main{{grid-template-columns:1fr}}}}
+aside{{display:flex;flex-direction:column;gap:14px;position:sticky;top:16px}}
+.card{{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}}
+h2{{margin:0 0 10px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}}
+label{{display:block;margin:4px 0;cursor:pointer}} input[type=checkbox],input[type=radio]{{accent-color:var(--accent);margin-right:6px}}
+#ell{{width:100%;accent-color:var(--accent)}} .row{{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0 8px}} .row button{{white-space:nowrap;flex:none}}
+button{{font:inherit;font-size:12.5px;padding:3px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer}} button:hover{{border-color:var(--accent)}}
+#prof{{width:100%;height:64px;display:block;border-radius:6px}}
+.note{{margin:8px 0 0;color:var(--muted);font-size:12.5px}} .num{{font-variant-numeric:tabular-nums}}
+dl{{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:12.5px;color:var(--muted)}} dt{{color:var(--fg);font-weight:500}} dd{{margin:0}}
+#figure{{padding:10px}} #wrap{{position:relative}} #wrap svg{{display:block;max-width:100%;height:auto}}
+#tip{{position:absolute;pointer-events:none;background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 16px rgba(20,30,50,.12);padding:8px 10px;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;display:none;z-index:2}}
+footer{{padding:0 28px 24px;color:var(--muted);font-size:12px}}
+</style></head><body>
+<header><h1>{title}</h1>{chips}</header>
+<main>
+<aside>
+<section class="card"><h2>Layers</h2>
+<label><input type="checkbox" id="b90" checked> 90 % posterior interval</label>
+<label><input type="checkbox" id="b50" checked> 50 % posterior interval</label>
+<label><input type="checkbox" id="pts" checked> observations</label></section>
+{scale}{knob}
+<section class="card"><h2>How to read</h2><dl>
+<dt>line</dt><dd>posterior mean of the smooth curve</dd>
+<dt>bands</dt><dd>50 % and 90 % posterior intervals of the curve (not of new observations)</dd>
+<dt>points</dt><dd>observations</dd>
+<dt>bars</dt><dd>mean of the biological replicates at a time ± 1 standard error (n ≥ 2), or ± the known σ of a single observation; no bar where neither exists</dd>
+</dl><p class="note">Hover a panel for values.</p></section>
+</aside>
+<section class="card" id="figure"><div id="wrap">{svg}<div id="tip"></div></div></section>
+</main>
+<footer>ptmcurve {version} · self-contained page, no network access</footer>
 <script type="application/json" id="data">{json}</script>
 <script type="application/octet-stream" id="wasm">{wasm}</script>
 <script>{js}</script></body></html>"#

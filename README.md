@@ -208,8 +208,8 @@ Every `ptmcurve smooth` run also writes `figures/` into the bundle:
 
 | file | contents |
 |---|---|
-| `figures/curves.svg`, `figures/curves.pdf` | the twelve sites with the largest change: 90 % and 50 % bands, posterior mean and observations, one panel per site |
-| `figures/curves.html` | the same figure in one self-contained page: hover values and a live length-scale slider that recomputes every curve in the browser |
+| `figures/curves.svg`, `figures/curves.pdf` | the twelve sites with the largest change: 90 % and 50 % bands, posterior mean, observations and their error bars (replicate mean ± SE, or ± known σ), one panel per site |
+| `figures/curves.html` | the same figure in one self-contained page: hover values, a live length-scale slider that recomputes every curve in the browser, and (for log2 fold changes and ratios) a fold-change display |
 
 The slider runs the library's own GP posterior, compiled to WebAssembly and
 embedded in the page; no network access is needed. Next to it, a chart

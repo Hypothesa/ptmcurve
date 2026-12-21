@@ -21,6 +21,23 @@
 //! length-scale relative to the fitted value (other hyperparameters fixed).
 //! Hover a panel for values. The y axes stay fixed.
 //!
+//! # Error bars
+//!
+//! Drawn by default, from the data only: at a time with at least two
+//! biological replicates, the replicate mean ± one standard error (technical
+//! repeats averaged within each replicate first); for a single observation
+//! with a known σ, the observation ± σ; nothing otherwise. They describe the
+//! observations; the bands describe the posterior of the smooth curve.
+//!
+//! # Fold-change display
+//!
+//! The model is fitted on the log2 scale, where the Gaussian noise model and
+//! the zero baseline of relative values hold. For log2 fold changes and
+//! ratios the page can relabel the same axis as 2^y. Quantiles survive a
+//! monotone transform, so the bands and bar end points stay exact; the line
+//! becomes the posterior **median** fold change, 2^mean (the mean of 2^f is
+//! larger). Converting the values at ingestion would break the model.
+//!
 //! # Time axis
 //!
 //! [`TimeAxis::Auto`] draws time linearly, or as log10(time + c) when the
@@ -152,6 +169,75 @@ struct Obs {
     y: f64,
 }
 
+/// An error bar on the observations at one time.
+///
+/// Drawn only from the data: at a time with at least two biological
+/// replicates, the mean of the replicates ± one standard error (technical
+/// repeats are averaged within each replicate first; without replicate
+/// labels every observation is its own replicate); for a single observation
+/// with a known σ, the observation ± σ. Other times have no bar.
+#[derive(Clone, Copy, serde::Serialize)]
+struct Bar {
+    t: f64,
+    /// Centre: the replicate mean, or the observation.
+    y: f64,
+    lo: f64,
+    hi: f64,
+    /// Number of biological replicates (1 for a known σ).
+    n: usize,
+    /// `true`: ± known σ; `false`: ± SE of the replicate mean.
+    sigma: bool,
+}
+
+/// The error bars of one series (see [`Bar`]).
+fn bars(s: &Series) -> Vec<Bar> {
+    let n = s.times.len();
+    let mut idx: Vec<usize> = (0..n).collect();
+    idx.sort_by(|&a, &b| s.times[a].total_cmp(&s.times[b]));
+    let mut out = Vec::new();
+    for group in idx.chunk_by(|&a, &b| s.times[a] == s.times[b]) {
+        // Biological units at this time: the mean of each unit's values.
+        let mut units: BTreeMap<i64, (f64, usize)> = BTreeMap::new();
+        for (k, &i) in group.iter().enumerate() {
+            let unit = if s.data.bio.is_empty() {
+                -1 - k as i64
+            } else {
+                i64::from(s.data.bio[i])
+            };
+            let e = units.entry(unit).or_insert((0.0, 0));
+            e.0 += s.data.y[i];
+            e.1 += 1;
+        }
+        let m: Vec<f64> = units.values().map(|(sum, c)| sum / *c as f64).collect();
+        let t = s.times[group[0]];
+        if m.len() >= 2 {
+            let k = m.len() as f64;
+            let mean = m.iter().sum::<f64>() / k;
+            let var = m.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / (k - 1.0);
+            let se = (var / k).sqrt();
+            out.push(Bar {
+                t,
+                y: mean,
+                lo: mean - se,
+                hi: mean + se,
+                n: m.len(),
+                sigma: false,
+            });
+        } else if group.len() == 1 && s.data.obs_var[group[0]] > 0.0 {
+            let (y, sd) = (s.data.y[group[0]], s.data.obs_var[group[0]].sqrt());
+            out.push(Bar {
+                t,
+                y,
+                lo: y - sd,
+                hi: y + sd,
+                n: 1,
+                sigma: true,
+            });
+        }
+    }
+    out
+}
+
 /// Inputs of one series' posterior, for the WebAssembly module.
 #[derive(serde::Serialize)]
 struct SeriesInput {
@@ -169,6 +255,7 @@ struct Panel {
     length_scale: f64,
     curves: BTreeMap<String, Vec<Pt>>,
     obs: BTreeMap<String, Vec<Obs>>,
+    bars: BTreeMap<String, Vec<Bar>>,
     series: BTreeMap<String, SeriesInput>,
 }
 
@@ -437,6 +524,17 @@ fn value_label(v: ValueType) -> &'static str {
     }
 }
 
+/// Name of 2^y on the page's linear (fold-change) display, for the value
+/// types where it is a fold change or ratio. The model is fitted on the log2
+/// scale; the display only relabels it.
+fn linear_label(v: ValueType) -> Option<&'static str> {
+    match v {
+        ValueType::Log2Intensity => None,
+        ValueType::Log2Ratio => Some("ratio"),
+        ValueType::Log2Fc => Some("fold change"),
+    }
+}
+
 /// Draws a bundle written by `ptmcurve smooth` (or [`crate::bundle::write_bundle`]):
 /// writes `<out_stem>.svg`, `<out_stem>.pdf` and `<out_stem>.html`.
 ///
@@ -535,6 +633,7 @@ fn run(dir: &Path, out: &Path, opts: &PlotOptions) -> BoxResult<PlotReport> {
                 length_scale: ls.unwrap_or(fitted),
                 curves: BTreeMap::new(),
                 obs: BTreeMap::new(),
+                bars: BTreeMap::new(),
                 series: BTreeMap::new(),
             };
             for c in &conditions {
@@ -563,6 +662,7 @@ fn run(dir: &Path, out: &Path, opts: &PlotOptions) -> BoxResult<PlotReport> {
                         .map(|(&t, &y)| Obs { t, y })
                         .collect(),
                 );
+                p.bars.insert(c.clone(), bars(s));
                 p.series.insert(
                     c.clone(),
                     SeriesInput {
@@ -593,16 +693,13 @@ fn run(dir: &Path, out: &Path, opts: &PlotOptions) -> BoxResult<PlotReport> {
     }
 
     let kernel = b.hyper.kernel;
+    // Kernel, fitted length-scale and series count are shown next to the
+    // title on the page.
     let title = match b.scale {
-        ScaleMode::Ml => format!(
-            "{}: {}, fitted ℓ = {fitted:.3} {ell_unit}",
-            b.meta.dataset_id,
-            kernel.label()
-        ),
+        ScaleMode::Ml => b.meta.dataset_id.clone(),
         ScaleMode::ClosedForm => format!(
-            "{}: {}, fitted ℓ = {fitted:.3} {ell_unit}, closed-form scale per series (experimental)",
-            b.meta.dataset_id,
-            kernel.label()
+            "{}: closed-form scale per series (experimental)",
+            b.meta.dataset_id
         ),
     };
     let columns = if multi { scales.len() } else { opts.columns };
@@ -655,6 +752,7 @@ fn run(dir: &Path, out: &Path, opts: &PlotOptions) -> BoxResult<PlotReport> {
         ell_unit: &ell_unit,
         log_time,
         value_label: &labels.y,
+        linear_label: linear_label(b.meta.value_type),
         conditions: &conditions,
         kernel: KernelKind::ALL
             .iter()
@@ -691,4 +789,55 @@ fn run(dir: &Path, out: &Path, opts: &PlotOptions) -> BoxResult<PlotReport> {
         eligible,
         max_difference: worst,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::gp::SeriesData;
+
+    fn series(times: &[f64], y: &[f64], var: &[f64], bio: &[u32]) -> Series {
+        Series {
+            key: SeriesKey {
+                site_id: "s".into(),
+                condition: "c".into(),
+            },
+            rows: Vec::new(),
+            data: SeriesData {
+                u: times.to_vec(),
+                y: y.to_vec(),
+                obs_var: var.to_vec(),
+                bio: bio.to_vec(),
+                tech: Vec::new(),
+            },
+            times: times.to_vec(),
+            n_missing: 0,
+            n_distinct_times: 0,
+        }
+    }
+
+    #[test]
+    fn error_bars_come_only_from_the_data() {
+        // t = 0: replicates 1, 2 (replicate 1 has two technical repeats);
+        // t = 5: one observation with known σ = 0.5; t = 9: one observation.
+        let s = series(
+            &[0.0, 0.0, 0.0, 5.0, 9.0],
+            &[1.0, 3.0, 6.0, 2.0, 4.0],
+            &[0.0, 0.0, 0.0, 0.25, 0.0],
+            &[1, 1, 2, 1, 1],
+        );
+        let b = bars(&s);
+        assert_eq!(b.len(), 2, "no bar at t = 9");
+        // Replicate means 2 and 6: mean 4, SD 2√2, SE 2.
+        assert_eq!((b[0].t, b[0].y, b[0].n, b[0].sigma), (0.0, 4.0, 2, false));
+        assert!((b[0].lo - 2.0).abs() < 1e-12 && (b[0].hi - 6.0).abs() < 1e-12);
+        assert_eq!(
+            (b[1].t, b[1].lo, b[1].hi, b[1].sigma),
+            (5.0, 1.5, 2.5, true)
+        );
+        // Without replicate labels every observation is its own replicate.
+        let s = series(&[1.0, 1.0], &[0.0, 2.0], &[0.0, 0.0], &[]);
+        let b = bars(&s);
+        assert_eq!((b[0].y, b[0].lo, b[0].hi, b[0].n), (1.0, 0.0, 2.0, 2));
+    }
 }

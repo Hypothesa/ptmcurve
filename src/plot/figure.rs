@@ -3,8 +3,8 @@
 //!
 //! The SVG structure is what `assets/viewer.js` reads: per panel a
 //! `g.charton-plot` group; layer 0 = 90 % band, 1 = 50 % band, 2 = mean line,
-//! 3 = observations; band series are named `<panel id>|<condition>`, line and
-//! point series `<condition>`.
+//! 3 = observations, 4 = error bars (when any); band series are named
+//! `<panel id>|<condition>`, line and point series `<condition>`.
 
 use super::{BoxResult, Panel};
 use charton::error::ChartonError;
@@ -57,7 +57,7 @@ fn layers(panels: &[Panel], conds: &[String], log_time: Option<f64>) -> BoxResul
     };
     let xe = || alt::x("time");
     let (mut b90, mut b50) = (Cols::default(), Cols::default());
-    let (mut line, mut pts) = (Cols::default(), Cols::default());
+    let (mut line, mut pts, mut bar) = (Cols::default(), Cols::default(), Cols::default());
     for p in panels {
         for c in conds {
             let cur = &p.curves[c];
@@ -76,6 +76,23 @@ fn layers(panels: &[Panel], conds: &[String], log_time: Option<f64>) -> BoxResul
             }
             for o in &p.obs[c] {
                 pts.push(&p.id, c, c.clone(), tx(o.t), o.y);
+            }
+            // Caps: 1.2 % of the panel's time span on each side.
+            let span = |f: fn(f64, f64) -> f64, init: f64| {
+                p.curves.values().flatten().map(|q| tx(q.t)).fold(init, f)
+            };
+            let w = 0.012 * (span(f64::max, f64::NEG_INFINITY) - span(f64::min, f64::INFINITY));
+            for e in &p.bars[c] {
+                let x = tx(e.t);
+                let g = format!("{}|{}|{}", p.id, c, e.t);
+                for (k, a, b) in [
+                    ("", (x, e.lo), (x, e.hi)),
+                    ("lo", (x - w, e.lo), (x + w, e.lo)),
+                    ("hi", (x - w, e.hi), (x + w, e.hi)),
+                ] {
+                    bar.push(&p.id, c, format!("{g}|{k}"), a.0, a.1);
+                    bar.push(&p.id, c, format!("{g}|{k}"), b.0, b.1);
+                }
             }
         }
     }
@@ -99,10 +116,23 @@ fn layers(panels: &[Panel], conds: &[String], log_time: Option<f64>) -> BoxResul
         .mark_point()?
         .configure_point(|m| m.with_size(2.5))
         .encode((xe(), alt::y("value"), alt::color("condition")))?;
-    Ok(poly(b90.ds()?, 0.15)?
+    let chart = poly(b90.ds()?, 0.15)?
         .and(poly(b50.ds()?, 0.3)?)
         .and(l)
-        .and(p))
+        .and(p);
+    if bar.x.is_empty() {
+        return Ok(chart);
+    }
+    let e = Chart::build(bar.ds()?)?
+        .mark_path()?
+        .configure_path(|m| m.with_stroke_width(1.4))
+        .encode((
+            xe(),
+            alt::y("value"),
+            alt::path_group("path_group"),
+            alt::color("condition"),
+        ))?;
+    Ok(chart.and(e))
 }
 
 /// Writes the figure as SVG and PDF.

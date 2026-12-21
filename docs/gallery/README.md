@@ -4,18 +4,22 @@ One self-contained HTML page per benchmarked dataset ([index](index.html)).
 Open a page in any browser: no server or network access is needed. Each
 page shows twelve sites with:
 
-- the posterior mean, 50 % and 90 % bands, and every raw observation;
+- the posterior mean, 50 % and 90 % bands, and every raw observation with
+  error bars where the data define them (replicate mean ± 1 SE, or ± a known
+  σ; the two fold-change datasets have one value per time and no bars);
 - values on hover;
 - a **length-scale slider** that recomputes all curves in the browser with
   `ptmcurve`'s posterior, compiled to WebAssembly (`ptmcurve-wasm`);
 - beside the slider, the pooled log posterior of the whole dataset at each
-  length-scale, relative to the fitted value.
+  length-scale, relative to the fitted value;
+- on the two fold-change pages, a fold-change display (the same log axis
+  relabelled as 2^y).
 
 The WebAssembly curves agree with the native ones to ≤ 2e-14 on every page.
 
 ## How the pages were made
 
-Version 0.3.0. The smoothing uses default options unless listed:
+Development version after 0.3.0 (the pages' footer shows the crate version, still 0.3.0); regenerated for each release. The smoothing uses default options unless listed:
 
 | page | input | `ptmcurve smooth` | `ptmcurve plot` |
 |---|---|---|---|

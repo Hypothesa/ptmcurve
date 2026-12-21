@@ -92,6 +92,29 @@
     });
   }
 
+  // ---- scale: log2 values, or 2^y relabelled on the same (log) axis ----
+  let linear = false;
+  const yTicks = [], yTitles = [];
+  svg.querySelectorAll("g.charton-axis-y g.charton-tick-label text[data-value]").forEach(function (e) {
+    yTicks.push([e, e.textContent, +e.getAttribute("data-value")]);
+  });
+  svg.querySelectorAll("text").forEach(function (e) {
+    if (e.textContent === D.value_label) yTitles.push(e);
+  });
+  const lin = function (v) { // 2^v, short
+    const x = Math.pow(2, v);
+    return x >= 100 ? x.toPrecision(3).replace(/\.0+$/, "") : String(+x.toPrecision(3));
+  };
+  function setScale(on) {
+    linear = on;
+    yTicks.forEach(function (k) { k[0].textContent = on ? lin(k[2]) : k[1]; });
+    yTitles.forEach(function (e) { e.textContent = on ? D.linear_label + " (log scale)" : D.value_label; });
+  }
+  if (D.linear_label) {
+    document.getElementById("sc-log").addEventListener("change", function () { setScale(false); });
+    document.getElementById("sc-lin").addEventListener("change", function () { setScale(true); });
+  }
+
   // ---- hover ----
   const cross = document.createElementNS("http://www.w3.org/2000/svg", "line");
   cross.setAttribute("stroke", "#444"); cross.setAttribute("stroke-dasharray", "3,3");
@@ -104,7 +127,7 @@
     }
     return c[c.length - 1];
   }
-  const f = function (x) { return x.toFixed(2).padStart(6); };
+  const f = function (x) { return (linear ? lin(x) : x.toFixed(2)).padStart(6); };
   svg.addEventListener("mousemove", function (ev) {
     const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
     const p = pt.matrixTransform(svg.getScreenCTM().inverse());
@@ -116,11 +139,15 @@
       const cur = P.curves[c];
       if (t < cur[0].t || t > cur[cur.length - 1].t) { out.push(c + ": outside the observed range"); return; }
       const q = at(cur, t);
-      out.push(c + "\n  mean " + f(q.mean) + "   sd " + f(q.sd) +
+      out.push(c + (linear ? "\n  median " + f(q.mean) : "\n  mean " + f(q.mean) + "   sd " + q.sd.toFixed(2).padStart(6)) +
         "\n  50% [" + f(q.mean - Z50 * q.sd) + ", " + f(q.mean + Z50 * q.sd) + "]" +
         "\n  90% [" + f(q.mean - Z90 * q.sd) + ", " + f(q.mean + Z90 * q.sd) + "]");
       const near = P.obs[c].filter(function (o) { return Math.abs(Q.x.b * (X(o.t) - X(t))) < 4; });
-      if (near.length) out.push("  observed (" + near.length + "): " + near.map(function (o) { return o.y.toFixed(2); }).join(", "));
+      if (near.length) out.push("  observed (" + near.length + "): " + near.map(function (o) { return f(o.y).trim(); }).join(", "));
+      (P.bars[c] || []).filter(function (e) { return Math.abs(Q.x.b * (X(e.t) - X(t))) < 4; }).forEach(function (e) {
+        out.push("  bar: " + (e.sigma ? "observation ± known σ" : "mean of " + e.n + " replicates ± SE") +
+          "\n       " + f(e.y).trim() + "  [" + f(e.lo).trim() + ", " + f(e.hi).trim() + "]");
+      });
     });
     cross.setAttribute("x1", p.x); cross.setAttribute("x2", p.x);
     cross.setAttribute("y1", Q.box[1]); cross.setAttribute("y2", Q.box[1] + Q.box[3]);
