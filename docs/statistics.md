@@ -113,9 +113,53 @@ These are posterior probabilities. They are calibrated when the GP prior at
 the pooled hyperparameters describes the data (checked by simulation in the
 gate); they are not p-values.
 
+## Moderated t and F (type A, only with replicates)
+
+Where a series has within-time replicates, the classical cell-means model
+(one mean per time point) gives a test that does not use the GP. The
+measurements of one biological unit (same time and replicate) are first
+averaged, so technical repeats are not counted as replicates. With \(b_t\)
+units at time \(t\), \(d_g = \sum_t (b_t - 1)\) and \(s_g^2\) the residual
+variance of the unit means around their time means.
+
+The variances are moderated as in Smyth (2004): \(d_0\) and \(s_0^2\) are
+estimated from every series with \(d_g > 0\) by Smyth's closed-form moment
+estimators (moments of \(\log s_g^2\), inverse trigamma by Newton iteration;
+\(d_0 = \infty\) and \(s_0^2 = \exp(\bar e)\) when the spread of the
+\(s_g^2\) is no more than \(\chi^2\) sampling variation). Series with
+\(d_g = 0\) get \(\tilde s^2 = s_0^2\). Then
+
+- moderated t for \(\bar y_t - \bar y_{\rm ref}\) (`mod_t`, two-sided
+  `p_mod_t`), reference \(t\) on \(d_0 + d_g\) df;
+- moderated F for equal means at all times (`mod_f`, `p_mod_f`), reference
+  \(F\) on \((r, d_0 + d_g)\) df, \(r\) = distinct times − 1.
+
+\(d_0\) and \(s_0^2\) are written to `metadata.json` as a diagnostic: the GP
+assumes one pooled noise level for every series, which corresponds to
+\(d_0 = \infty\). A small \(d_0\) says the residual variances differ between
+series more than sampling explains. They are **not** fed into the GP.
+
+When no series has \(d_g > 0\) (one value per series and time, as in the
+fold-change tables), the moderated statistics are `not_available`.
+
+**Assumptions.** Exchangeable residual variances (Smyth 2004). In mass
+spectrometry the variance depends on intensity and on the number of PSMs
+(DEqMS, Zhu et al. 2020), so this can fail. Series are assumed independent;
+sites of the same protein are not. With constant variances the estimator
+returns \(d_0 = \infty\) only when the estimated excess spread is \(\le 0\),
+which happens about half the time; otherwise \(d_0\) is large and the prior
+dominates (checked in the tests).
+
 ## References
 
 - Kalaitzis, A. A. & Lawrence, N. D. (2011). A simple approach to ranking
   differentially expressed gene expression time courses through Gaussian
   process regression. *BMC Bioinformatics* 12, 180.
   doi:10.1186/1471-2105-12-180
+- Smyth, G. K. (2004). Linear models and empirical Bayes methods for
+  assessing differential expression in microarray experiments.
+  *Statistical Applications in Genetics and Molecular Biology* 3(1), 3.
+  doi:10.2202/1544-6115.1027
+- Zhu, Y. et al. (2020). DEqMS: a method for accurate variance estimation in
+  differential protein expression analysis. *Molecular & Cellular
+  Proteomics* 19(6), 1047–1057. doi:10.1074/mcp.TIR119.001646

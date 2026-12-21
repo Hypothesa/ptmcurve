@@ -12,6 +12,7 @@
 
 pub mod contrast;
 pub mod llr;
+pub mod moderated;
 pub mod special;
 
 use std::collections::HashMap;
@@ -27,6 +28,7 @@ use crate::smooth::{CLOSED_FORM_STATS_DISABLED, ScaleMode, SmoothResult};
 
 pub use contrast::ContrastStats;
 pub use llr::{LlrTest, llr_null, llr_test};
+pub use moderated::{VariancePrior, fit_prior};
 
 /// Default number of null simulations per design pattern, \\(B\\).
 pub const DEFAULT_N_SIM: usize = 9999;
@@ -97,8 +99,11 @@ pub struct SeriesStats {
     pub n_obs: usize,
     /// Distinct observed times.
     pub n_distinct_times: usize,
-    /// Within-time residual degrees of freedom \\(\sum_t (n_t - 1)\\).
+    /// Within-time residual degrees of freedom \\(d_g = \sum_t (b_t - 1)\\),
+    /// \\(b_t\\) biological units at time \\(t\\) (technical repeats averaged).
     pub d_resid: usize,
+    /// Residual variance \\(s_g^2\\) of the unit means (`None` when \\(d_g = 0\\)).
+    pub s2_resid: Option<f64>,
     /// Exactly 2 distinct times: the test is computed but has little power.
     pub low_power: bool,
     /// Log-likelihood ratio, GP over null (type A); `None` with fewer than 2
@@ -106,6 +111,24 @@ pub struct SeriesStats {
     pub llr: Option<f64>,
     /// Its simulated p-value.
     pub p_llr: Option<f64>,
+    /// Moderated F for equal means at all distinct times (type A), where
+    /// the variance prior is available.
+    pub mod_f: Option<f64>,
+    /// Its degrees of freedom \\((r, d_0 + d_g)\\).
+    pub mod_f_df: Option<(f64, f64)>,
+    /// Its p-value.
+    pub p_mod_f: Option<f64>,
+}
+
+/// The moderated t / F: estimated variance prior, or not available (no
+/// series with within-time replicates).
+#[derive(Debug, Clone, PartialEq)]
+pub enum Moderated {
+    /// No series with \\(d_g > 0\\) (at least 2 needed): no moderated t or F.
+    NotAvailable,
+    /// The variance prior (a diagnostic of the GP's pooled-noise assumption,
+    /// which corresponds to \\(d_0 = \infty\\); never fed into the GP).
+    Estimated(VariancePrior),
 }
 
 /// Output of [`compute`].
@@ -121,6 +144,8 @@ pub struct Stats {
     pub n_patterns: usize,
     /// Wall-clock time of [`compute`], seconds.
     pub runtime_s: f64,
+    /// Moderated t / F prior, or not available.
+    pub moderated: Moderated,
     /// Per series; empty when disabled.
     pub series: Vec<SeriesStats>,
     /// Per series and distinct observed time (series with at least 2
@@ -138,6 +163,7 @@ impl Stats {
             kernel: res.hyper.kernel,
             n_patterns: 0,
             runtime_s: 0.0,
+            moderated: Moderated::NotAvailable,
             series: Vec::new(),
             contrasts: Vec::new(),
         }
@@ -254,17 +280,54 @@ pub fn compute(ds: &Dataset, res: &SmoothResult, opts: &StatsOptions) -> Result<
         contrast::bayes_fdr(&mut contrasts, idx);
     }
 
+    // Moderated t and F (type A), only with within-time replicates.
+    let cells: Vec<moderated::Cells> = series.iter().map(moderated::Cells::of).collect();
+    let resid: Vec<(f64, usize)> = cells.iter().map(|c| c.residual()).collect();
+    let prior = {
+        let s2: Vec<f64> = resid.iter().map(|r| r.0).collect();
+        let df: Vec<f64> = resid.iter().map(|r| r.1 as f64).collect();
+        moderated::fit_prior(&s2, &df)
+    };
+    let mut mod_f = vec![None; series.len()];
+    if let Some(pr) = &prior {
+        for (i, s) in series.iter().enumerate() {
+            if s.n_distinct_times < 2 {
+                continue;
+            }
+            let (s2p, df) = moderated::posterior_var(pr, resid[i].0, resid[i].1);
+            mod_f[i] = moderated::moderated_f(&cells[i], s2p, df);
+        }
+        for c in &mut contrasts {
+            if c.is_ref {
+                continue;
+            }
+            let (s2p, df) = moderated::posterior_var(pr, resid[c.series].0, resid[c.series].1);
+            if let Some((t, nu, p)) =
+                moderated::moderated_t(&cells[c.series], c.time, c.ref_time, s2p, df)
+            {
+                c.mod_t = Some(t);
+                c.mod_t_df = Some(nu);
+                c.p_mod_t = Some(p);
+            }
+        }
+    }
+
     let out = series
         .iter()
         .zip(llr_of)
-        .map(|(s, t)| SeriesStats {
+        .enumerate()
+        .map(|(i, (s, t))| SeriesStats {
             key: s.key.clone(),
             n_obs: s.data.len(),
             n_distinct_times: s.n_distinct_times,
-            d_resid: d_resid(&s.times),
+            d_resid: resid[i].1,
+            s2_resid: (resid[i].1 > 0).then_some(resid[i].0),
             low_power: s.n_distinct_times == 2,
             llr: t.map(|t| t.llr),
             p_llr: t.map(|t| t.p),
+            mod_f: mod_f[i].map(|m| m.0),
+            mod_f_df: mod_f[i].map(|m| (m.1, m.2)),
+            p_mod_f: mod_f[i].map(|m| m.3),
         })
         .collect();
     Ok(Stats {
@@ -273,18 +336,8 @@ pub fn compute(ds: &Dataset, res: &SmoothResult, opts: &StatsOptions) -> Result<
         kernel: res.hyper.kernel,
         n_patterns,
         runtime_s: started.elapsed().as_secs_f64(),
+        moderated: prior.map_or(Moderated::NotAvailable, Moderated::Estimated),
         series: out,
         contrasts,
     })
-}
-
-/// \\(\sum_t (n_t - 1)\\) over the distinct values of sorted `times`.
-pub(crate) fn d_resid(times: &[f64]) -> usize {
-    let mut d = 0;
-    for w in times.windows(2) {
-        if w[0] == w[1] {
-            d += 1;
-        }
-    }
-    d
 }
