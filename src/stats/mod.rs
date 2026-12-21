@@ -13,6 +13,7 @@
 pub mod contrast;
 pub mod llr;
 pub mod moderated;
+pub mod multiple;
 pub mod special;
 
 use std::collections::HashMap;
@@ -29,6 +30,7 @@ use crate::smooth::{CLOSED_FORM_STATS_DISABLED, ScaleMode, SmoothResult};
 pub use contrast::ContrastStats;
 pub use llr::{LlrTest, llr_null, llr_test};
 pub use moderated::{VariancePrior, fit_prior};
+pub use multiple::Diagnostics;
 
 /// Default number of null simulations per design pattern, \\(B\\).
 pub const DEFAULT_N_SIM: usize = 9999;
@@ -111,6 +113,8 @@ pub struct SeriesStats {
     pub llr: Option<f64>,
     /// Its simulated p-value.
     pub p_llr: Option<f64>,
+    /// BH q-value of `p_llr` within its condition.
+    pub q_llr: Option<f64>,
     /// Moderated F for equal means at all distinct times (type A), where
     /// the variance prior is available.
     pub mod_f: Option<f64>,
@@ -118,6 +122,8 @@ pub struct SeriesStats {
     pub mod_f_df: Option<(f64, f64)>,
     /// Its p-value.
     pub p_mod_f: Option<f64>,
+    /// BH q-value of `p_mod_f` within its condition.
+    pub q_mod_f: Option<f64>,
 }
 
 /// The moderated t / F: estimated variance prior, or not available (no
@@ -146,6 +152,8 @@ pub struct Stats {
     pub runtime_s: f64,
     /// Moderated t / F prior, or not available.
     pub moderated: Moderated,
+    /// Calibration diagnostics per test and condition.
+    pub diagnostics: Vec<Diagnostics>,
     /// Per series; empty when disabled.
     pub series: Vec<SeriesStats>,
     /// Per series and distinct observed time (series with at least 2
@@ -164,6 +172,7 @@ impl Stats {
             n_patterns: 0,
             runtime_s: 0.0,
             moderated: Moderated::NotAvailable,
+            diagnostics: Vec::new(),
             series: Vec::new(),
             contrasts: Vec::new(),
         }
@@ -325,11 +334,59 @@ pub fn compute(ds: &Dataset, res: &SmoothResult, opts: &StatsOptions) -> Result<
             low_power: s.n_distinct_times == 2,
             llr: t.map(|t| t.llr),
             p_llr: t.map(|t| t.p),
+            q_llr: None,
             mod_f: mod_f[i].map(|m| m.0),
             mod_f_df: mod_f[i].map(|m| (m.1, m.2)),
             p_mod_f: mod_f[i].map(|m| m.3),
+            q_mod_f: None,
         })
         .collect();
+    let mut out: Vec<SeriesStats> = out;
+
+    // BH q-values and diagnostics, one family per condition and test.
+    let mut conds: Vec<&str> = series.iter().map(|s| s.key.condition.as_str()).collect();
+    conds.sort_unstable();
+    conds.dedup();
+    let mut diagnostics = Vec::new();
+    for cond in conds {
+        let fam: Vec<usize> = (0..out.len())
+            .filter(|&i| out[i].key.condition == cond)
+            .collect();
+        for test in ["llr", "mod_f"] {
+            let get = |s: &SeriesStats| if test == "llr" { s.p_llr } else { s.p_mod_f };
+            let idx: Vec<usize> = fam
+                .iter()
+                .copied()
+                .filter(|&i| get(&out[i]).is_some())
+                .collect();
+            if idx.is_empty() {
+                continue;
+            }
+            let p: Vec<f64> = idx.iter().map(|&i| get(&out[i]).unwrap()).collect();
+            let q = multiple::bh(&p);
+            for (&i, &qi) in idx.iter().zip(&q) {
+                if test == "llr" {
+                    out[i].q_llr = Some(qi);
+                } else {
+                    out[i].q_mod_f = Some(qi);
+                }
+            }
+            diagnostics.push(multiple::diagnose(test, cond, &p, &q));
+        }
+        let idx: Vec<usize> = (0..contrasts.len())
+            .filter(|&k| {
+                contrasts[k].p_mod_t.is_some() && series[contrasts[k].series].key.condition == cond
+            })
+            .collect();
+        if !idx.is_empty() {
+            let p: Vec<f64> = idx.iter().map(|&k| contrasts[k].p_mod_t.unwrap()).collect();
+            let q = multiple::bh(&p);
+            for (&k, &qk) in idx.iter().zip(&q) {
+                contrasts[k].q_mod_t = Some(qk);
+            }
+            diagnostics.push(multiple::diagnose("mod_t", cond, &p, &q));
+        }
+    }
     Ok(Stats {
         status: StatsStatus::Enabled,
         options: opts.clone(),
@@ -337,6 +394,7 @@ pub fn compute(ds: &Dataset, res: &SmoothResult, opts: &StatsOptions) -> Result<
         n_patterns,
         runtime_s: started.elapsed().as_secs_f64(),
         moderated: prior.map_or(Moderated::NotAvailable, Moderated::Estimated),
+        diagnostics,
         series: out,
         contrasts,
     })

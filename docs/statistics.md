@@ -150,6 +150,22 @@ returns \(d_0 = \infty\) only when the estimated excess spread is \(\le 0\),
 which happens about half the time; otherwise \(d_0\) is large and the prior
 dominates (checked in the tests).
 
+## Multiple testing and diagnostics
+
+**Families.** Benjamini–Hochberg q-values are computed within one family:
+all testable series of one condition for `llr` (`q_llr`) and for the
+moderated F (`q_mod_f`), and all contrasts of one condition together for the
+moderated t (`q_mod_t`). Conditions are never pooled, and neither are tests.
+
+**Diagnostics** (`metadata.json` → `statistics.diagnostics`, one entry per
+test and condition): the number of p-values, how many have q < 0.05,
+Storey's \(\hat\pi_0\) at \(\lambda = 0.5\), and a 10-bin histogram of the
+p-values. Where most series are null, the p-values above 0.5 should be close
+to uniform; with at least 100 p-values a warning is written when one of the
+five bins above 0.5 is more than 25 % away from their mean (a heuristic of
+this package). The warning means the reference distribution may not fit
+the data, for instance because the pooled noise is wrong for many series.
+
 ## References
 
 - Kalaitzis, A. A. & Lawrence, N. D. (2011). A simple approach to ranking
@@ -163,3 +179,8 @@ dominates (checked in the tests).
 - Zhu, Y. et al. (2020). DEqMS: a method for accurate variance estimation in
   differential protein expression analysis. *Molecular & Cellular
   Proteomics* 19(6), 1047–1057. doi:10.1074/mcp.TIR119.001646
+- Benjamini, Y. & Hochberg, Y. (1995). Controlling the false discovery rate:
+  a practical and powerful approach to multiple testing. *JRSS B* 57(1),
+  289–300. doi:10.1111/j.2517-6161.1995.tb02031.x
+- Storey, J. D. (2002). A direct approach to false discovery rates. *JRSS B*
+  64(3), 479–498. doi:10.1111/1467-9868.00346
