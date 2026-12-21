@@ -4045,14 +4045,26 @@ footer{padding:0 28px 24px;color:var(--muted);font-size:12px}
   svg.querySelectorAll("text").forEach(function (e) {
     if (e.textContent === D.value_label) yTitles.push(e);
   });
-  const lin = function (v) { // 2^v, short
+  const lin = function (v) { // 2^v, short; below 1 as 1/n when n is near a whole number
     const x = Math.pow(2, v);
-    return x >= 100 ? x.toPrecision(3).replace(/\.0+$/, "") : String(+x.toPrecision(3));
+    if (x < 1) {
+      const n = 1 / x;
+      if (Math.abs(n - Math.round(n)) < 1e-6 * n) return "1/" + Math.round(n);
+    }
+    return x >= 100 ? String(Math.round(x)) : String(+x.toPrecision(3));
   };
   function setScale(on) {
     linear = on;
-    yTicks.forEach(function (k) { k[0].textContent = on ? lin(k[2]) : k[1]; });
-    yTitles.forEach(function (e) { e.textContent = on ? D.linear_label + " (log scale)" : D.value_label; });
+    yTicks.forEach(function (k) {
+      k[0].textContent = on ? lin(k[2]) : k[1];
+      k[0].style.fontSize = on ? "11px" : "";
+    });
+    // The fold-change labels are wider: move the axis title out of their way.
+    yTitles.forEach(function (e) {
+      if (e.dataset.tf === undefined) e.dataset.tf = e.getAttribute("transform") || "";
+      e.textContent = on ? D.linear_label + " (log scale)" : D.value_label;
+      e.setAttribute("transform", (on ? "translate(-10 0) " : "") + e.dataset.tf);
+    });
   }
   if (D.linear_label) {
     document.getElementById("sc-log").addEventListener("change", function () { setScale(false); });
