@@ -218,7 +218,7 @@ impl SeriesData {
 }
 
 /// Training covariance \\(K = K_\theta(U,U) + \sigma_b^2 B + \sigma_e^2 E + \mathrm{diag}(\sigma_n^2 + s_i^2)\\).
-fn train_cov(s: &SeriesData, h: &Hyper, r: &ReplicateNoise) -> Mat<f64> {
+pub(crate) fn train_cov(s: &SeriesData, h: &Hyper, r: &ReplicateNoise) -> Mat<f64> {
     let k = h.kernel();
     let n = s.len();
     Mat::from_fn(n, n, |i, j| {

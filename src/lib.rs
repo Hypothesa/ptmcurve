@@ -48,7 +48,9 @@
 //! * [`guide::validation`]: benchmarks on five public time courses, a
 //!   synthetic study with known curves, interactive result pages, and the
 //!   dataset references;
-//! * [`guide::deviations`]: changes from the Python package and the bugs fixed.
+//! * [`guide::deviations`]: changes from the Python package and the bugs fixed;
+//! * [`guide::statistics`]: the statistics written with every run (on by
+//!   default), their assumptions, and the gate every change must pass.
 //!
 //! # Features
 //!
@@ -76,6 +78,8 @@ pub mod guide {
     pub mod validation {}
     #[doc = include_str!("../docs/deviations.md")]
     pub mod deviations {}
+    #[doc = include_str!("../docs/statistics.md")]
+    pub mod statistics {}
 }
 
 #[cfg(feature = "bayes")]
@@ -95,5 +99,6 @@ pub mod progress;
 pub mod sdrf;
 pub mod shapes;
 pub mod smooth;
+pub mod stats;
 
 pub use error::{Error, Result};
