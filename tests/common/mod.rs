@@ -1,0 +1,87 @@
+//! Comparison against fixtures written on another machine.
+//!
+//! The regression fixtures (`bundle_v030`, `bundle_kernels`,
+//! `matern52_baseline.json`) were written on Linux x86-64. On that platform
+//! they must be reproduced exactly (or to the test's strict tolerance). On
+//! other platforms floating-point results differ in the last digits (fused
+//! multiply-add on aarch64, other `exp`/`ln` implementations), and the
+//! hyperparameter optimiser then stops a few ulps elsewhere: about 1e-9
+//! relative in the curves. There numbers are compared to [`CROSS_TOL`] and
+//! the optimiser's trace (iteration counts, per-start results) is skipped.
+#![allow(dead_code)]
+
+use serde_json::Value;
+
+/// Relative tolerance (relative above 1) off the reference platform.
+pub const CROSS_TOL: f64 = 1e-6;
+
+/// The platform the fixtures were written on. `PTMCURVE_TEST_CROSS_PLATFORM=1`
+/// forces the tolerant comparison, to exercise it on that platform.
+pub fn reference_platform() -> bool {
+    cfg!(all(target_os = "linux", target_arch = "x86_64"))
+        && std::env::var_os("PTMCURVE_TEST_CROSS_PLATFORM").is_none()
+}
+
+/// Keys of the optimiser's trace, not compared off the reference platform.
+const TRACE: [&str; 2] = ["iterations", "starts"];
+
+fn close(x: f64, y: f64) -> bool {
+    x == y || (x - y).abs() <= CROSS_TOL * y.abs().max(1.0)
+}
+
+/// Two CSV tables: identical on the reference platform; elsewhere the same
+/// header and non-numeric fields, numbers to [`CROSS_TOL`].
+pub fn assert_csv_close(got: &str, want: &str, what: &str) {
+    if reference_platform() {
+        assert_eq!(got, want, "{what}");
+        return;
+    }
+    let (g, w): (Vec<_>, Vec<_>) = (got.lines().collect(), want.lines().collect());
+    assert_eq!(g.len(), w.len(), "{what}: rows");
+    for (i, (a, b)) in g.iter().zip(&w).enumerate() {
+        let (fa, fb): (Vec<_>, Vec<_>) = (a.split(',').collect(), b.split(',').collect());
+        assert_eq!(fa.len(), fb.len(), "{what}: line {i}: fields");
+        for (x, y) in fa.iter().zip(&fb) {
+            match (x.parse::<f64>(), y.parse::<f64>()) {
+                (Ok(p), Ok(q)) if p.is_finite() && q.is_finite() => {
+                    assert!(close(p, q), "{what}: line {i}: {x} vs {y}")
+                }
+                _ => assert_eq!(x, y, "{what}: line {i}"),
+            }
+        }
+    }
+}
+
+/// Two JSON values: equal on the reference platform; elsewhere the same
+/// keys and non-numeric values, numbers to [`CROSS_TOL`], trace skipped.
+pub fn assert_json_close(got: &Value, want: &Value, path: &str) {
+    if reference_platform() {
+        assert_eq!(got, want, "{path}");
+        return;
+    }
+    match (got, want) {
+        (Value::Number(x), Value::Number(y)) => {
+            let (x, y) = (x.as_f64().unwrap(), y.as_f64().unwrap());
+            assert!(close(x, y), "{path}: {x:e} vs {y:e}");
+        }
+        (Value::Array(x), Value::Array(y)) => {
+            assert_eq!(x.len(), y.len(), "{path}: length");
+            for (i, (p, q)) in x.iter().zip(y).enumerate() {
+                assert_json_close(p, q, &format!("{path}[{i}]"));
+            }
+        }
+        (Value::Object(x), Value::Object(y)) => {
+            assert_eq!(
+                x.keys().collect::<Vec<_>>(),
+                y.keys().collect::<Vec<_>>(),
+                "{path}: keys"
+            );
+            for (k, p) in x {
+                if !TRACE.contains(&k.as_str()) {
+                    assert_json_close(p, &y[k], &format!("{path}.{k}"));
+                }
+            }
+        }
+        _ => assert_eq!(got, want, "{path}"),
+    }
+}

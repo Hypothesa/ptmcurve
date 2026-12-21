@@ -89,9 +89,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       # release profile: the hierarchical NUTS test is slow in debug builds
       - name: all features
-        run: cargo test --locked --release --all-features
+        run: cargo test --locked --release --all-features --no-fail-fast
       - name: default features
-        run: cargo test --locked --release
+        run: cargo test --locked --release --no-fail-fast
 
   docs:
     runs-on: ubuntu-latest

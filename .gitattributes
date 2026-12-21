@@ -1,2 +1,4 @@
-# Real-format fixtures are byte-exact copies (sha256 in their README): never convert line endings.
-tests/fixtures/real/** -text
+# Fixtures are compared byte for byte (real-format copies have their sha256
+# in their README; bundles are compared with what this version writes):
+# never convert line endings on checkout.
+tests/fixtures/** -text

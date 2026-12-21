@@ -8,6 +8,8 @@
 
 #![cfg(feature = "plot")]
 
+mod common;
+
 use ptmcurve::data::{Dataset, DatasetMeta, ValueType, Warp};
 use ptmcurve::gp::Hyper;
 use ptmcurve::kernel::KernelKind;
@@ -123,10 +125,10 @@ fn a_bundle_from_0_3_0_loads_and_plots_unchanged() {
     let dir2 = tmp("v030-again");
     ptmcurve::bundle::write_bundle(&dir2, &input(), &res).unwrap();
     for f in ["curves.csv", "series.csv", "observations.csv"] {
-        assert_eq!(
-            std::fs::read_to_string(dir.join(f)).unwrap(),
-            std::fs::read_to_string(dir2.join(f)).unwrap(),
-            "{f} differs from 0.3.0"
+        common::assert_csv_close(
+            &std::fs::read_to_string(dir2.join(f)).unwrap(),
+            &std::fs::read_to_string(dir.join(f)).unwrap(),
+            &format!("{f} differs from 0.3.0"),
         );
     }
     let _ = std::fs::remove_dir_all(&dir2);

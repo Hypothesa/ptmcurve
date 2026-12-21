@@ -13,6 +13,8 @@
 //! randomly drawn series with their counts, and the pooled fit of every
 //! kernel on the full dataset. Written by `benchmarks/run_stats.sh`.
 
+mod common;
+
 use std::path::Path;
 
 use ptmcurve::data::{Dataset, DatasetMeta, Observation, ValueType, Warp};
@@ -665,10 +667,10 @@ fn smoothing_output_unchanged_with_and_without_statistics() {
         let st = compute(&ds, &res, &so).unwrap();
         ptmcurve::bundle::write_bundle_with_stats(&dir, &ds, &res, None, &st).unwrap();
         for f in ["curves.csv", "series.csv", "observations.csv"] {
-            assert_eq!(
-                std::fs::read(dir.join(f)).unwrap(),
-                std::fs::read(fixture.join(f)).unwrap(),
-                "statistics {name}: {f}"
+            common::assert_csv_close(
+                &std::fs::read_to_string(dir.join(f)).unwrap(),
+                &std::fs::read_to_string(fixture.join(f)).unwrap(),
+                &format!("statistics {name}: {f}"),
             );
         }
         assert_eq!(dir.join("stats.csv").exists(), name == "on");

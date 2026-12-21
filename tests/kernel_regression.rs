@@ -2,7 +2,8 @@
 //!
 //! `tests/fixtures/matern52_baseline.json` was written by this test (with
 //! `PTMCURVE_WRITE_BASELINE=1`) at commit d000f73, before the kernel
-//! abstraction. Every later commit must reproduce it to 1e-12: the kernel and
+//! abstraction. Every later commit must reproduce it to 1e-12 on Linux x86-64
+//! (1e-6 relative elsewhere, see `TOL`): the kernel and
 //! its derivatives, the log marginal likelihood and its gradient (both mean
 //! models, with and without replicate noise), posterior predictions (curve
 //! mean, covariance, velocity), and a full pooled `smooth` run.
@@ -15,7 +16,15 @@ use ptmcurve::smooth::{SmoothOptions, smooth};
 use serde_json::{Value, json};
 
 const PATH: &str = "tests/fixtures/matern52_baseline.json";
-const TOL: f64 = 1e-12;
+mod common;
+
+/// 1e-12 on the platform the baseline was written on (Linux x86-64);
+/// `common::CROSS_TOL` elsewhere (see `tests/common/mod.rs`).
+const TOL: f64 = if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
+    1e-12
+} else {
+    common::CROSS_TOL
+};
 
 /// Deterministic pseudo-noise in [-0.5, 0.5) (no RNG crate involved).
 fn noise(i: u64) -> f64 {

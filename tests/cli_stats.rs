@@ -7,6 +7,8 @@
 
 #![cfg(feature = "cli")]
 
+mod common;
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -43,11 +45,12 @@ fn read(p: &Path) -> String {
 }
 
 /// The tables are byte-identical to the kernel task's, and metadata.json is
-/// the kernel task's with one `statistics` entry appended.
+/// the kernel task's with one `statistics` entry appended (on the platform
+/// the fixture was written on; elsewhere to `common::CROSS_TOL`).
 fn assert_kernel_output_unchanged(dir: &Path) -> serde_json::Value {
     let fixture = Path::new(FIXTURES).join("bundle_kernels");
     for f in ["curves.csv", "series.csv", "observations.csv"] {
-        assert_eq!(read(&dir.join(f)), read(&fixture.join(f)), "{f}");
+        common::assert_csv_close(&read(&dir.join(f)), &read(&fixture.join(f)), f);
     }
     let old = read(&fixture.join("metadata.json"));
     // A build with the `bayes` feature also writes `"bayes_fit": null`; the
@@ -61,6 +64,17 @@ fn assert_kernel_output_unchanged(dir: &Path) -> serde_json::Value {
             "\"version\": \"0.3.0\"",
             1,
         );
+    let mut v: serde_json::Value = serde_json::from_str(&new).unwrap();
+    if !common::reference_platform() {
+        let stats = v
+            .as_object_mut()
+            .unwrap()
+            .remove("statistics")
+            .expect("statistics entry");
+        let want: serde_json::Value = serde_json::from_str(&old).unwrap();
+        common::assert_json_close(&v, &want, "metadata.json");
+        return stats;
+    }
     let body = old.trim_end().strip_suffix('}').unwrap().trim_end();
     assert!(
         new.starts_with(body),
@@ -71,8 +85,7 @@ fn assert_kernel_output_unchanged(dir: &Path) -> serde_json::Value {
         "{}",
         &new[body.len()..]
     );
-    let v: serde_json::Value = serde_json::from_str(&new).unwrap();
-    v["statistics"].clone()
+    v["statistics"].take()
 }
 
 #[test]
