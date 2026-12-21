@@ -190,6 +190,10 @@ fn non_phospho_real_files_are_detected_then_refused() {
         ),
     ];
     for (p, tool, variant, msg) in cases {
+        // Reading a parquet file needs the `parquet` feature.
+        if cfg!(not(feature = "parquet")) && p.ends_with(".parquet") {
+            continue;
+        }
         let (t, _, v) = detected(p);
         assert_eq!(t, tool, "{p}");
         assert!(v.starts_with(variant), "{p}: {v}");
