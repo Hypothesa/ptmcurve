@@ -10,7 +10,9 @@
 //! finished [`SmoothResult`] at its pooled hyperparameters. They are
 //! reported for the run's one kernel; the program never loops over kernels.
 
+pub mod contrast;
 pub mod llr;
+pub mod special;
 
 use std::collections::HashMap;
 use std::time::Instant;
@@ -23,6 +25,7 @@ use crate::error::{Error, Result};
 use crate::kernel::KernelKind;
 use crate::smooth::{CLOSED_FORM_STATS_DISABLED, ScaleMode, SmoothResult};
 
+pub use contrast::ContrastStats;
 pub use llr::{LlrTest, llr_null, llr_test};
 
 /// Default number of null simulations per design pattern, \\(B\\).
@@ -46,6 +49,9 @@ pub struct StatsOptions {
     /// seed from this one and the pattern, so results do not depend on the
     /// thread schedule).
     pub seed: u64,
+    /// Reference time of the contrasts (original units); `None` = each
+    /// series' earliest observed time.
+    pub ref_time: Option<f64>,
 }
 
 impl Default for StatsOptions {
@@ -54,6 +60,7 @@ impl Default for StatsOptions {
             enabled: true,
             n_sim: DEFAULT_N_SIM,
             seed: 0,
+            ref_time: None,
         }
     }
 }
@@ -116,6 +123,9 @@ pub struct Stats {
     pub runtime_s: f64,
     /// Per series; empty when disabled.
     pub series: Vec<SeriesStats>,
+    /// Per series and distinct observed time (series with at least 2
+    /// distinct times), in series then time order; empty when disabled.
+    pub contrasts: Vec<ContrastStats>,
 }
 
 impl Stats {
@@ -129,6 +139,7 @@ impl Stats {
             n_patterns: 0,
             runtime_s: 0.0,
             series: Vec::new(),
+            contrasts: Vec::new(),
         }
     }
 
@@ -212,6 +223,37 @@ pub fn compute(ds: &Dataset, res: &SmoothResult, opts: &StatsOptions) -> Result<
         llr_of[i] = Some(t);
     }
 
+    // Contrasts and velocity probabilities (type B).
+    let per: Vec<Vec<ContrastStats>> = series
+        .par_iter()
+        .enumerate()
+        .map(|(i, s)| {
+            if s.n_distinct_times < 2 {
+                return Ok(Vec::new());
+            }
+            contrast::series_contrasts(
+                i,
+                s,
+                ds.meta.warp,
+                res.hyper,
+                res.replicate_noise,
+                res.mean_model,
+                opts.ref_time,
+            )
+        })
+        .collect::<Result<_>>()?;
+    let mut contrasts: Vec<ContrastStats> = per.into_iter().flatten().collect();
+    // Bayesian FDR per condition (one family per condition).
+    let mut fam: std::collections::BTreeMap<&str, Vec<usize>> = Default::default();
+    for (k, c) in contrasts.iter().enumerate() {
+        fam.entry(series[c.series].key.condition.as_str())
+            .or_default()
+            .push(k);
+    }
+    for idx in fam.values() {
+        contrast::bayes_fdr(&mut contrasts, idx);
+    }
+
     let out = series
         .iter()
         .zip(llr_of)
@@ -232,6 +274,7 @@ pub fn compute(ds: &Dataset, res: &SmoothResult, opts: &StatsOptions) -> Result<
         n_patterns,
         runtime_s: started.elapsed().as_secs_f64(),
         series: out,
+        contrasts,
     })
 }
 

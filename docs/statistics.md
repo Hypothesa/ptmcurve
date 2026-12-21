@@ -83,6 +83,36 @@ simulated profiles of 11 time points. The simulated calibration, the
 pooled hyperparameters and the shared noise of both models are this
 package's own.
 
+## Contrasts and velocity (type B)
+
+For each series with at least 2 distinct times, and each of its distinct
+observed times \(t \ne t_{\rm ref}\):
+
+\[ \Delta(t) = f(t) - f(t_{\rm ref}),\qquad
+\operatorname{sd} = \sqrt{C_{tt} + C_{rr} - 2C_{tr}}, \]
+
+with \(C\) the posterior covariance of \((f(t), f(t_{\rm ref}))\) at the pooled
+hyperparameters, including the term of the integrated constant mean.
+Reported: the mean, the SD, \(P(\Delta > 0) = \Phi(m/s)\), \(P(\Delta < 0)\),
+and the central 95 % interval \(m \pm 1.96\,s\). The default
+\(t_{\rm ref}\) is each series' earliest observed time; `--ref-time` sets one
+reference for all series. When the reference lies outside a series' observed
+range the contrasts are left empty (no extrapolation).
+
+**Velocity.** \(P(df/dt > 0)\) at each observed time, from the velocity
+mean and SD of the same posterior. It is pointwise: it says nothing about
+the sign over an interval.
+
+**Bayesian FDR.** Within one family (all contrasts of one condition), sort
+by \(pd = \max(P_{>0}, P_{<0})\), descending; `bfdr` of a contrast is the
+mean of \(1 - pd\) over the contrasts ranked at or above it. It is the
+expected share of wrong signs among those contrasts **if the pooled prior
+is right**; it is not a frequentist error rate.
+
+These are posterior probabilities. They are calibrated when the GP prior at
+the pooled hyperparameters describes the data (checked by simulation in the
+gate); they are not p-values.
+
 ## References
 
 - Kalaitzis, A. A. & Lawrence, N. D. (2011). A simple approach to ranking
