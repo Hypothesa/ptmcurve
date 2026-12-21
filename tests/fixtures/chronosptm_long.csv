@@ -1,0 +1,13 @@
+site_id,condition,replicate,time,value,imputed,value_type,time_unit,protein,gene,residue,position,ptm
+P04637-S-15-phospho,ctrl,r1,0,0.00,false,log2_fc,h,P04637,GENEA,S,15,phospho
+P04637-S-15-phospho,ctrl,r2,0,0.05,false,log2_fc,h,P04637,GENEA,S,15,phospho
+P04637-S-15-phospho,ctrl,r1,1,0.80,false,log2_fc,h,P04637,GENEA,S,15,phospho
+P04637-S-15-phospho,ctrl,r2,1,,true,log2_fc,h,P04637,GENEA,S,15,phospho
+P04637-S-15-phospho,ctrl,r1,4,1.40,false,log2_fc,h,P04637,GENEA,S,15,phospho
+P04637-S-15-phospho,ctrl,r2,4,1.55,false,log2_fc,h,P04637,GENEA,S,15,phospho
+siteB,ctrl,r1,0,0.02,false,log2_fc,h,Q9Y243;O15350,,T,308,phospho
+siteB,ctrl,r2,0,-0.03,false,log2_fc,h,Q9Y243;O15350,,T,308,phospho
+siteB,ctrl,r1,1,-0.40,false,log2_fc,h,Q9Y243;O15350,,T,308,phospho
+siteB,ctrl,r2,1,-0.55,false,log2_fc,h,Q9Y243;O15350,,T,308,phospho
+siteB,ctrl,r1,4,-0.90,false,log2_fc,h,Q9Y243;O15350,,T,308,phospho
+siteB,ctrl,r2,4,,true,log2_fc,h,Q9Y243;O15350,,T,308,phospho
