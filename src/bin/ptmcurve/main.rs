@@ -109,19 +109,20 @@ enum Cmd {
         /// Value type, only for a plain long table.
         #[arg(long, value_enum)]
         value_type: Option<VT>,
-        /// Time unit, only for a plain long table.
+        /// Time unit of a plain long table: s, min, h or d (spellings such as
+        /// hours are accepted). The bundle is written in minutes.
         #[arg(long)]
         time_unit: Option<String>,
         /// Dataset identifier recorded in the provenance.
         #[arg(long, default_value = "unnamed")]
         dataset_id: String,
-        /// Apply u = ln(t + OFFSET) before the GP.
+        /// Apply u = ln(t + OFFSET) before the GP (t and OFFSET in minutes).
         #[arg(long)]
         log_warp_offset: Option<f64>,
         /// Override the mean model implied by the value type.
         #[arg(long, value_enum)]
         mean_model: Option<MM>,
-        /// Comma-separated grid times; default 50 points over the observed range.
+        /// Comma-separated grid times; in minutes; default 50 points over the observed range.
         #[arg(long, value_delimiter = ',')]
         grid: Option<Vec<f64>>,
         /// Report grid points outside each series' observed range.
@@ -144,8 +145,8 @@ enum Cmd {
         /// by default.
         #[arg(long)]
         no_stats: bool,
-        /// Reference time of the contrasts f(t) - f(t_ref); default: each
-        /// series' earliest observed time.
+        /// Reference time (minutes) of the contrasts f(t) - f(t_ref);
+        /// default: each series' earliest observed time.
         #[arg(long)]
         ref_time: Option<f64>,
         /// Null simulations per design pattern for the log-likelihood-ratio
@@ -449,7 +450,13 @@ fn run_cmd(cmd: Cmd, reporter: &progress::Reporter) -> BoxResult<()> {
                     "source": { "tool": "long table", "file": input.display().to_string(),
                                 "sha256": ingest::sha256_file(&input)? },
                 });
-                let ds = Dataset::read_table(&input, meta)?;
+                // the table is read in its own unit (a time_unit column must
+                // agree with it), then converted
+                let mut prov = prov;
+                if meta.time_unit != "min" {
+                    prov["source"]["time_unit"] = serde_json::Value::from(meta.time_unit.as_str());
+                }
+                let ds = Dataset::read_table(&input, meta)?.into_minutes()?;
                 let ids = Identifiers::from_long_table(&input, entity_kind, min_localization_prob)?;
                 (ds, prov, ids)
             } else {

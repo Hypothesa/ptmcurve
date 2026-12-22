@@ -3,9 +3,8 @@
 Proposals for other repositories. Nothing there was changed, and these are not
 agreed. The source of truth for the shared contracts is phoskintime's
 `docs/ecosystem/CONTRACTS.md`; ptmcurve was checked against it, and against
-`phoskintime/study/`, at commit `e77ba1c` (2026-12-22). On the same day
-phoskintime's working tree held uncommitted changes to the contract and the
-reader that settle mismatch 1; they are noted there.
+`phoskintime/study/`, at commit `e77ba1c` and again at `08cc6ef` (both
+2026-12-22).
 
 ## ptmcurve against CONTRACTS.md
 
@@ -17,36 +16,34 @@ In agreement: the id format and PTM names; the value types ptmcurve writes
 `used = true`; `noise_sd`; `contrasts.csv` and `metadata.json`
 `statistics.ref_time` as the reference time.
 
-Mismatches:
+Open mismatch (at `08cc6ef`):
 
-1. **`site_id` is not the canonical id.** A bundle keeps the input's key in
-   `site_id` and writes the canonical id in `ptm_id`. CONTRACTS.md section 1
-   says a row may carry `ptm_id` and that it wins; `read_ptmcurve` reads only
-   `site_id` and refuses a bundle whose `site_id`s are not canonical, which is
-   every bundle made from a FragPipe or MaxQuant file. Today such a bundle is
-   readable only if the long table given to ptmcurve already uses canonical ids
-   as `site_id`. See P-7. The uncommitted reader takes `ptm_id` for format 3,
-   leaves out and lists rows without one, and refuses two `site_id`s that share
-   a `ptm_id` (multiplicity variants).
-2. **A used row can have no `noise_sd`.** A series that is not smoothed (for
-   example one observation) keeps `used = true` with an empty `noise_sd`. Under
-   `noise = "data"` a row without an sd is an error. See P-8.
-3. **The same series is dropped or kept depending on `--no-stats`.** A series
-   that is not smoothed has no rows in `contrasts.csv`, so with statistics an
-   intensity series is dropped for lack of a reference time. Without statistics
-   the reference is `metadata.json` `statistics.ref_time`, and the series stays.
-4. **Time units.** The contract takes `s`, `min` or `h`. ptmcurve records the
-   declared unit of a long table as it is written and does not restrict it.
+1. **Per-series reference times are looked up by the wrong key.** Since it
+   reads the id from `ptm_id` (`8fe365b`), `reference_time` still keys the times
+   of `contrasts.csv` by `site_id`, and `convert.apply` looks them up by the
+   canonical id. When the series of an intensity bundle have different
+   reference times and `site_id` is not the canonical id, no key matches and
+   **every series is dropped** for lack of a reference. On the PXD054441 bundle
+   all 789,144 rows are lost. One reference time for all series (`--ref-time`,
+   or a common earliest time) is not affected. See P-9.
+
+Settled at `8fe365b`: the reader takes the id from `ptm_id` (bundles keep the
+input's key in `site_id`).
+
+Three further mismatches of the first check are settled in ptmcurve 0.5.0: every used row
+has a `noise_sd`; a series with one observed time is in `contrasts.csv` with
+empty statistics, so it is kept with and without statistics; a bundle is
+always in `min`, and an input unit other than `s`, `min`, `h` or `d` is
+refused.
 
 The contract asks for `ptmweave map` 0.2.0 or later; `ptmcurve --id-map` needs
 the key column of 0.2.1.
 
 ## phoskintime
 
-* **P-7.** Take the id from `ptm_id`, as section 1 says (done in the
-  uncommitted changes; commit them before relying on format 3 bundles).
-* **P-8.** Under `noise = "data"`, leave out and list rows without `noise_sd`
-  instead of stopping.
+* **P-9.** In `read_ptmcurve`, key the reference times by the same id as the
+  rows (map `site_id` to the id read for it), and test a format 3 bundle whose
+  `site_id`s are not canonical and whose series have different reference times.
 
 ## ptmweave
 
@@ -63,8 +60,8 @@ the key column of 0.2.1.
   `isoform`, with the reason (window differs, window repeated, no sequence).
   This needs isoform sequences: the cached UniProt table has only canonical
   ones. ptmcurve would still leave such a site unresolved until the new status
-  is adopted here (it accepts only `ok`, and only the 0.2.1 columns).
-  phoskintime's uncommitted contract refuses any new status until it adds it.
+  is adopted here (it accepts only the 0.2.1 columns and statuses).
+  phoskintime's contract refuses any new status until it adds it.
 
   Measured on the 9,901 isoform sites of PXD054441 (FragPipe, `-N` other than
   `-1`; UniProt 2026_04 canonical and isoform sequences; each isoform sequence
@@ -88,11 +85,13 @@ the key column of 0.2.1.
   writes the displayed sequence without a suffix, so `ACC-1` there is a
   different sequence. All 184 `-1` sites of PXD054441 are of this kind. Only 86
   have the same window at the same position on the canonical sequence; 85 have
-  another residue there (a residue check refuses them) and 13 the same residue
-  letter in another window (accepted at a wrong position). ptmcurve follows the
-  same `-1` rule and, without an id map, has no sequence to check, so it gives
-  all 184 a `ptm_id`. Proposal: treat `-1` as canonical only when UniProt
-  lists no separate `ACC-1` sequence, or check the window as in W-3.
+  another residue there and 13 the same residue letter in another window.
+  ptmcurve therefore leaves every `ACC-1` site unresolved (`isoform`), also
+  when `ptmweave map` 0.2.1 answers `ok`. Proposal: treat `-1` as canonical
+  only when UniProt lists no separate `ACC-1` sequence, or check the window as
+  in W-3, and say so with a status of its own. ptmcurve reads a new status
+  once it is added to the contract and to ptmcurve; until then `--id-map`
+  refuses a table that has one.
 
 ## chronosptm
 

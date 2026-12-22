@@ -57,10 +57,17 @@ fn chronosptm() -> PathBuf {
 fn a_chronosptm_shaped_table_needs_no_flags() {
     let d = tmp("chronos");
     // value type and time unit come from the columns
-    smooth(&chronosptm(), &d, &["--extrapolate", "--grid", "0,1,4,8"]).unwrap();
+    smooth(
+        &chronosptm(),
+        &d,
+        &["--extrapolate", "--grid", "0,60,240,480"],
+    )
+    .unwrap();
     let m = metadata(&d);
     assert_eq!(m["entity_kind"], "ptm_site");
-    assert_eq!(m["dataset"]["time_unit"], "h");
+    // the table is in hours; a bundle is in minutes
+    assert_eq!(m["dataset"]["time_unit"], "min");
+    assert_eq!(m["input"]["source"]["time_unit"], "h");
     assert_eq!(m["dataset"]["value_type"], "log2_fc");
     assert_eq!(m["ref_time"], Value::Null);
     assert_eq!(m["identifiers"]["n_with_ptm_id"], 1);
@@ -93,7 +100,7 @@ fn a_chronosptm_shaped_table_needs_no_flags() {
     assert!(sd * sd >= fitted * (1.0 - 1e-12), "{sd} vs {fitted}");
 
     for r in table(&d, "curves.csv") {
-        assert_eq!(r["extrapolated"] == "true", r["time"] == "8.0", "{r:?}");
+        assert_eq!(r["extrapolated"] == "true", r["time"] == "480.0", "{r:?}");
     }
 }
 

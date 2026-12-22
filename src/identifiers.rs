@@ -13,8 +13,9 @@
 //! protein's sequence is not detected; an id map made with ptmweave's
 //! resolver does check that.
 //!
-//! The rules (PTM spellings, `-1` as the canonical isoform, sites on other
-//! isoforms not resolved) are ptmweave's (`docs/identifiers.md` there).
+//! The rules (PTM spellings, sites on isoforms not resolved) are ptmweave's
+//! (`docs/identifiers.md` there), with one difference: `ACC-1` is an isoform
+//! here, not the canonical sequence.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -287,9 +288,11 @@ fn is_accession(s: &str) -> bool {
     }
 }
 
-/// The canonical accession of a protein written as `ACC`, `ACC-1`,
-/// `sp|ACC|NAME` or `ACC|NAME_SPECIES`; otherwise the reason. A
-/// non-canonical isoform is [`Unresolved::Isoform`].
+/// The canonical accession of a protein written as `ACC`, `sp|ACC|NAME` or
+/// `ACC|NAME_SPECIES`; otherwise the reason. A numbered isoform `ACC-n` is
+/// [`Unresolved::Isoform`], **including `ACC-1`**: UniProt's canonical
+/// sequence need not be isoform 1, and a search on UniProt FASTA writes the
+/// canonical sequence without a suffix.
 pub fn canonical_accession(text: &str) -> std::result::Result<String, Unresolved> {
     let mut t = text.trim();
     if t.contains(';') {
@@ -308,11 +311,7 @@ pub fn canonical_accession(text: &str) -> std::result::Result<String, Unresolved
         && !iso.is_empty()
         && iso.bytes().all(|c| c.is_ascii_digit())
     {
-        return if iso == "1" {
-            Ok(acc.to_string())
-        } else {
-            Err(Unresolved::Isoform)
-        };
+        return Err(Unresolved::Isoform);
     }
     if is_accession(t) {
         Ok(t.to_string())
@@ -774,7 +773,13 @@ impl Identifiers {
             let previous = self.identity(site);
             if matches!(
                 previous.unresolved,
-                Some(Unresolved::ProteinGroup | Unresolved::AmbiguousLocalisation)
+                // ptmweave 0.2.1 answers `ok` for `ACC-1` without
+                // comparing sequences: it does not override `isoform`
+                Some(
+                    Unresolved::ProteinGroup
+                        | Unresolved::AmbiguousLocalisation
+                        | Unresolved::Isoform
+                )
             ) {
                 continue;
             }
@@ -984,11 +989,12 @@ mod tests {
         let ok = r(parts("P04637", Some(15), Some(0.99)));
         assert_eq!(ok.ptm_id.as_deref(), Some("P04637-S-15-phospho"));
         assert_eq!(ok.gene.as_deref(), Some("TP53"));
-        for p in ["P04637-1", "sp|P04637|P53_HUMAN"] {
+        for p in ["sp|P04637|P53_HUMAN", "P04637|P53_HUMAN"] {
             assert_eq!(r(parts(p, Some(15), None)).ptm_id, ok.ptm_id, "{p}");
         }
         let why = |p: Parts| r(p).unresolved;
         use Unresolved::*;
+        assert_eq!(why(parts("P04637-1", Some(15), None)), Some(Isoform));
         assert_eq!(why(parts("P04637-2", Some(15), None)), Some(Isoform));
         assert_eq!(
             why(parts("P04637;Q9Y243", Some(15), None)),

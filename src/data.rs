@@ -144,6 +144,15 @@ pub struct Observation {
     pub tech_replicate: Option<String>,
 }
 
+/// The time units [`Dataset::into_minutes`] accepts, with their spellings
+/// (case-insensitive) and length in minutes.
+pub const TIME_UNITS: [(&str, &[&str], f64); 4] = [
+    ("s", &["s", "sec", "second", "seconds"], 1.0 / 60.0),
+    ("min", &["m", "min", "mins", "minute", "minutes"], 1.0),
+    ("h", &["h", "hr", "hrs", "hour", "hours"], 60.0),
+    ("d", &["d", "day", "days"], 1440.0),
+];
+
 /// (site, condition) identifying one series.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct SeriesKey {
@@ -238,6 +247,32 @@ impl Dataset {
             }
         }
         Ok(Self { meta, observations })
+    }
+
+    /// The same data with times in minutes, the unit of every bundle.
+    ///
+    /// `meta.time_unit` must be one of [`TIME_UNITS`]; anything else is an
+    /// error. A warp's offset is then read in minutes.
+    pub fn into_minutes(self) -> Result<Self> {
+        let Self {
+            mut meta,
+            mut observations,
+        } = self;
+        let unit = meta.time_unit.trim().to_ascii_lowercase();
+        let Some((_, _, factor)) = TIME_UNITS
+            .iter()
+            .find(|(_, spellings, _)| spellings.contains(&unit.as_str()))
+        else {
+            return Err(Error::InvalidInput(format!(
+                "unknown time_unit {:?}; accepted: s, min, h, d",
+                meta.time_unit
+            )));
+        };
+        for o in &mut observations {
+            o.time *= factor;
+        }
+        meta.time_unit = "min".into();
+        Self::new(meta, observations)
     }
 
     /// Read a long table (CSV or TSV; delimiter from the extension, `.tsv`/`.txt` = tab).

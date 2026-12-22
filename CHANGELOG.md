@@ -8,6 +8,8 @@
 - A long table with an unknown or repeated column is an error (it was ignored).
 - `ingest::CanonicalRow` has a new field `protein_group`; `ingest::Normalised` and `ingest::Ingested` have a new field `ptm`.
 - `ptmcurve convert` writes two more columns, `protein_group` and `ptm`.
+- **Bundles are written in minutes.** A long table in `s`, `h` or `d` is converted (0.4.0 copied its unit and times), so `--ref-time`, `--grid`, `--log-warp-offset` and a fixed length-scale are in minutes. Any unit other than `s`, `min`, `h`, `d` (and their spellings) is an error. `bundle::write_bundle*` refuses a dataset not in `min`; new `Dataset::into_minutes` and `data::TIME_UNITS`.
+- With statistics, `contrasts.csv` has one row, with empty statistics, for a series with one observed time; `p_velocity_gt0` is empty there.
 
 ### 🐛 Fixes
 
@@ -17,10 +19,10 @@
 ### 🚀 Features
 
 - `--max-tree-depth` for `--hierarchical` (default 8, as before).
-- Canonical identifiers in `series.csv` and `observations.csv` (`ptm_id`, `protein`, `gene`, `residue`, `position`, `ptm`), resolved without network access; unresolved sites counted by reason. `--id-map`, `--min-localization-prob` (default 0.75); module `identifiers`, `bundle::write_bundle_with_ids`.
+- Canonical identifiers in `series.csv` and `observations.csv`, with every numbered isoform (also `ACC-1`) left unresolved (`ptm_id`, `protein`, `gene`, `residue`, `position`, `ptm`), resolved without network access; unresolved sites counted by reason. `--id-map`, `--min-localization-prob` (default 0.75); module `identifiers`, `bundle::write_bundle_with_ids`.
 - `ptmcurve entities` writes the entity table for `ptmweave map --key site_id` (ptmweave 0.2.1), and `--id-map` joins its output on `site_id`.
 - `--entity-kind ptm_site|protein|transcript`, recorded as `entity_kind`.
-- `observations.csv` `noise_sd`; `curves.csv` `extrapolated`; `metadata.json` `ref_time` and `identifiers`.
+- `observations.csv` `noise_sd`, on every used row (`metadata.json` → `noise_sd` counts those of series too small to smooth); `curves.csv` `extrapolated`; `metadata.json` `ref_time` and `identifiers`.
 - A long table may declare `value_type` and `time_unit` in columns, and mark `imputed` rows (which must be missing).
 - JSON Schemas in `schema/`; guides `bundle`, `chronosptm_input`; `docs/INTEGRATION.md`.
 

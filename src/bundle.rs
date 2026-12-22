@@ -5,7 +5,7 @@
 //! |---|---|---|
 //! | `curves.csv` | series × reported grid time | `site_id, condition, time, mean, sd, velocity_mean, velocity_sd, interpolated, extrapolated` |
 //! | `series.csv` | series | `site_id, condition, n_rows, n_missing, n_distinct_times, t_first, t_last, not_smoothable, constrained, mean_sd_ratio, baseline, jitter, fit_converged, fit_iterations, fit_grad_norm, ptm_id, protein, gene, residue, position, ptm` |
-//! | `observations.csv` | input row | `site_id, condition, replicate, time, value, sigma, used, tech_replicate, ptm_id, protein, gene, residue, position, ptm, noise_sd` (all rows, unchanged; missing values empty; `tech_replicate` empty without a technical level) |
+//! | `observations.csv` | input row | `site_id, condition, replicate, time, value, sigma, used, tech_replicate, ptm_id, protein, gene, residue, position, ptm, noise_sd` (all rows; times in minutes, values unchanged; missing values empty; `tech_replicate` empty without a technical level) |
 //! | `covariance.csv` (optional) | series × (i ≤ j) | `site_id, condition, time_i, time_j, cov` |
 //! | `samples.csv` (optional) | series × sample × time | `site_id, condition, sample, time, value` |
 //! | `shapes.csv` (optional) | series × reported grid time | `site_id, condition, time, mean, sd, velocity_mean, velocity_sd, w_constant, w_saturating, w_transient` (parametric comparison) |
@@ -29,7 +29,10 @@
 //!   \\(\sqrt{\sigma_n^2 + s_i^2 + \sigma_b^2 + \sigma_e^2}\\), the
 //!   fitted noise variance, plus `sigma`² when given, plus the replicate
 //!   components of a series with nested replicates. It describes a
-//!   **measurement**. Empty for unused rows and series that were not smoothed.
+//!   **measurement**. Every used row has one: a series too small to smooth
+//!   gets the pooled terms. Empty only for unused rows.
+//! * Times are in minutes (`Dataset::into_minutes`); a dataset in another unit
+//!   is refused.
 //! * `curves.csv` `sd` is the posterior SD of the **mean curve**, not
 //!   measurement noise.
 //! * `series.csv` `baseline` is the GP's constant mean, **not** the value at
@@ -202,6 +205,31 @@ struct Metadata<'a> {
     entity_kind: EntityKind,
     ref_time: Option<f64>,
     identifiers: crate::identifiers::IdentifierSummary,
+    noise_sd: NoiseMeta,
+}
+
+/// `metadata.json` → `noise_sd`: the used rows whose series was too small to
+/// smooth (`series.csv` `not_smoothable = true`). Their `noise_sd` is the
+/// pooled value plus `sigma`; no curve of their own informs it.
+#[derive(Debug, Serialize)]
+struct NoiseMeta {
+    n_series_not_smoothed: usize,
+    n_rows_not_smoothed: usize,
+}
+
+fn noise_meta(ds: &Dataset, res: &SmoothResult) -> NoiseMeta {
+    let used: Vec<usize> = ds
+        .series()
+        .iter()
+        .zip(&res.series)
+        .filter(|(_, r)| r.not_smoothable)
+        .map(|(s, _)| s.times.len())
+        .filter(|&n| n > 0)
+        .collect();
+    NoiseMeta {
+        n_series_not_smoothed: used.len(),
+        n_rows_not_smoothed: used.iter().sum(),
+    }
 }
 
 /// As [`write_bundle`], also recording where the data came from under
@@ -247,6 +275,12 @@ pub fn write_bundle_with_ids(
     stats: &Stats,
     ids: &Identifiers,
 ) -> Result<()> {
+    if ds.meta.time_unit != "min" {
+        return Err(crate::error::Error::InvalidInput(format!(
+            "a bundle is written in minutes, not {:?}: see `Dataset::into_minutes`",
+            ds.meta.time_unit
+        )));
+    }
     let dir = dir.as_ref();
     std::fs::create_dir_all(dir)?;
 
@@ -503,6 +537,7 @@ pub fn write_bundle_with_ids(
         entity_kind: ids.entity_kind(),
         ref_time: stats.options.ref_time,
         identifiers: ids.summary(&site_ids),
+        noise_sd: noise_meta(ds, res),
         statistics: StatsMeta {
             status: &stats.status,
             kernel: stats.kernel.name(),
@@ -551,24 +586,20 @@ fn id_cells(id: &Identity) -> [String; 6] {
 
 /// Per observation, the variance its value carried in the fit apart from its
 /// own `sigma`: fitted noise plus the replicate components of its series.
-/// `None` for unused rows and series that were not smoothed. In hierarchical
-/// mode the noise variance is the mean over the posterior draws.
+/// A series too small to smooth gets the same pooled terms. `None` for unused
+/// rows. In hierarchical mode the noise variance is the mean over the
+/// posterior draws.
 fn noise_variances(ds: &Dataset, res: &SmoothResult) -> Vec<Option<f64>> {
     let mut out = vec![None; ds.observations.len()];
+    #[allow(unused_mut)]
+    let mut pooled = res.hyper.noise_var;
     #[cfg(feature = "bayes")]
-    let mut smoothed = 0usize;
+    if let Some(f) = &res.bayes_fit {
+        // the noise variance is one parameter of the model, shared by all series
+        let draws = &f.draws;
+        pooled = draws.iter().map(|d| d[0].noise_var).sum::<f64>() / draws.len() as f64;
+    }
     for (series, r) in ds.series().iter().zip(&res.series) {
-        if r.not_smoothable {
-            continue;
-        }
-        #[allow(unused_mut)]
-        let mut noise = res.hyper.noise_var;
-        #[cfg(feature = "bayes")]
-        if let Some(f) = &res.bayes_fit {
-            let draws = &f.draws;
-            noise = draws.iter().map(|d| d[smoothed].noise_var).sum::<f64>() / draws.len() as f64;
-            smoothed += 1;
-        }
         let rep = res.replicate_noise;
         let bio = if series.data.bio.is_empty() {
             0.0
@@ -584,7 +615,7 @@ fn noise_variances(ds: &Dataset, res: &SmoothResult) -> Vec<Option<f64>> {
         let scale = r.signal_var.map_or(1.0, |s2| s2 / res.hyper.signal_var);
         for &i in &series.rows {
             if ds.observations[i].value.is_finite() {
-                out[i] = Some((noise + bio + tech) * scale);
+                out[i] = Some((pooled + bio + tech) * scale);
             }
         }
     }

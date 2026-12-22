@@ -27,8 +27,22 @@ So it is never smaller than the fitted noise SD, and never equal to `sigma`
 alone. Under `--scale closed_form` the fitted terms are scaled by the series'
 `signal_var / hyper.signal_var`. Under `--hierarchical`, `noise_var` is the
 mean of the noise variance over the retained posterior draws, which is not
-`hyper.noise_var` (the exponential of the mean log). It is empty for unused
-rows and for series that were not smoothed.
+`hyper.noise_var` (the exponential of the mean log).
+
+**Every used row has a `noise_sd`**; it is empty only where `used = false`. A
+series too small to smooth (`series.csv` `not_smoothable = true`) gets the same
+pooled terms plus `sigma`: nothing of its own informs them. `metadata.json` →
+`noise_sd` counts those series and rows.
+
+## Times
+
+Every time in a bundle is in **minutes**, and `metadata.json` →
+`dataset.time_unit` is `min`. A long table may be in `s`, `min`, `h` or `d`
+(also `sec`, `second(s)`, `m`, `min(s)`, `minute(s)`, `hr(s)`, `hour(s)`,
+`day(s)`); it is converted, and `metadata.json` → `input.source.time_unit`
+records a unit other than `min`. Any other unit is an error. `--ref-time`,
+`--grid`, `--log-warp-offset` and a `--fixed-hyper` length-scale are in
+minutes. A design table's times are converted the same way.
 
 A likelihood for the observations uses `value` and `noise_sd`. `noise_sd` is
 estimated from all series together (empirical Bayes), and its uncertainty is
@@ -42,6 +56,11 @@ scale, with `contrast_sd` and an interval. **Never divide or subtract by
 means each series uses its earliest observed time, which the `ref_time` column
 of each row states. Contrasts exist at observed times, and need statistics (on
 by default).
+
+`--no-stats` changes no series: `series.csv`, `curves.csv` and
+`observations.csv` are the same. With statistics, a series too small for them
+(one observed time) is still listed: one row in `contrasts.csv` and in
+`stats.csv`, its statistics empty.
 
 ## Time flags in `curves.csv`
 
@@ -67,7 +86,7 @@ in `metadata.json` → `identifiers.unresolved`:
 | reason | when |
 |---|---|
 | `protein_group` | the measurement maps to several proteins; no member is picked |
-| `isoform` | a non-canonical isoform (`-1` is canonical): its position is on another sequence |
+| `isoform` | a numbered isoform `ACC-n`, **including `ACC-1`** (the canonical sequence need not be isoform 1): its position is on another sequence. A `ptmweave map` answer of `ok` does not change this |
 | `ambiguous_localisation` | localisation probability below `--min-localization-prob` (default 0.75, the "class I" cut-off of [Olsen et al. 2006](https://doi.org/10.1016/j.cell.2006.09.026)) |
 | `unknown_accession` | the protein is not written as a UniProt accession |
 | `unknown_ptm` | the modification is unknown or the file does not confirm it |

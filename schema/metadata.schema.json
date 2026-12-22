@@ -24,7 +24,8 @@
     "statistics",
     "entity_kind",
     "ref_time",
-    "identifiers"
+    "identifiers",
+    "noise_sd"
   ],
   "properties": {
     "package": {
@@ -354,6 +355,25 @@
               }
             }
           ]
+        }
+      }
+    },
+    "noise_sd": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "n_series_not_smoothed",
+        "n_rows_not_smoothed"
+      ],
+      "description": "Used rows of series too small to smooth (series.csv not_smoothable = true): their noise_sd is the pooled value plus sigma.",
+      "properties": {
+        "n_series_not_smoothed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "n_rows_not_smoothed": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     }

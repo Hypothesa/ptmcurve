@@ -44,7 +44,8 @@ pub struct ContrastStats {
     /// Bayesian FDR of this contrast within its family (see
     /// [`crate::stats`]); depends on the pooled prior being right.
     pub bfdr: Option<f64>,
-    /// Pointwise \\(P(df/dt > 0)\\) at this time.
+    /// Pointwise \\(P(df/dt > 0)\\) at this time; NaN for a series with one
+    /// observed time.
     pub p_velocity_gt0: f64,
     /// Moderated t statistic of \\(\bar y_t - \bar y_{\rm ref}\\) (type A),
     /// where replicates exist.
@@ -74,6 +75,30 @@ pub(crate) fn distinct(times: &[f64]) -> Vec<f64> {
     let mut d = times.to_vec();
     d.dedup();
     d
+}
+
+/// The row of a series with one observed time `t`: no curve, so every
+/// statistic is empty (`p_velocity_gt0` is NaN).
+pub(crate) fn too_small(idx: usize, t: f64, ref_time: Option<f64>) -> ContrastStats {
+    let t_ref = ref_time.unwrap_or(t);
+    ContrastStats {
+        series: idx,
+        time: t,
+        ref_time: t_ref,
+        is_ref: (t - t_ref).abs() <= 1e-9,
+        mean: None,
+        sd: None,
+        p_gt0: None,
+        p_lt0: None,
+        lo95: None,
+        hi95: None,
+        bfdr: None,
+        p_velocity_gt0: f64::NAN,
+        mod_t: None,
+        mod_t_df: None,
+        p_mod_t: None,
+        q_mod_t: None,
+    }
 }
 
 /// Contrasts and velocity probabilities of one series.

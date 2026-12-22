@@ -83,7 +83,10 @@
       ]
     },
     "p_velocity_gt0": {
-      "type": "number"
+      "type": [
+        "number",
+        "null"
+      ]
     },
     "mod_t": {
       "type": [

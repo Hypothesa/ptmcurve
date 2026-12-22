@@ -73,7 +73,7 @@ fn assert_kernel_output_unchanged(dir: &Path) -> serde_json::Value {
             .unwrap()
             .remove("statistics")
             .expect("statistics entry");
-        for key in ["entity_kind", "ref_time", "identifiers"] {
+        for key in ["entity_kind", "ref_time", "identifiers", "noise_sd"] {
             v.as_object_mut()
                 .unwrap()
                 .remove(key)

@@ -29,6 +29,9 @@ Version 0.5.0. The smoothing uses default options unless listed:
 | PXD043599 | long table from the authors' fold changes, capped values set missing | `--value-type log2-fc --time-unit min` | `--min-times 5 --log-time 1 --columns 2` |
 | PXD058852 | long table from the authors' fold changes (no insulin) | `--value-type log2-fc --time-unit min` | `--min-times 3 --log-time 1 --columns 2` |
 
+The committed PXD043370 page was drawn before long tables were converted to
+minutes: its axis is in hours, and regenerating it gives minutes.
+
 The long tables are written by `benchmarks/harness` (`convert`) from the
 authors' tables deposited in PRIDE; `benchmarks/reports/` names each file
 and records the dataset's provenance and decisions. PXD054441 is drawn on a

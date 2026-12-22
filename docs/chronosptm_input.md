@@ -16,7 +16,7 @@ One CSV or TSV file per layer, UTF-8, one row per measurement.
 | `time` | yes | a number; no positional columns |
 | `value` | yes | a number on the declared scale; **empty when missing or imputed** |
 | `value_type` | yes (or `--value-type`) | one value for the file: `log2_intensity`, `log2_ratio` or `log2_fc` |
-| `time_unit` | yes (or `--time-unit`) | one value for the file, e.g. `min` or `h` |
+| `time_unit` | yes (or `--time-unit`) | one value for the file: `s`, `min`, `h` or `d`; the bundle is written in minutes |
 | `imputed` | no | `true` / `false`; a `true` row must have an empty `value` |
 | `sigma` | no | known SD of the measurement, same scale as `value` |
 | `tech_replicate` | no | technical replicate label |
