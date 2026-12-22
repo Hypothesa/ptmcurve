@@ -19,7 +19,7 @@ The WebAssembly curves agree with the native ones to ≤ 2e-14 on every page.
 
 ## How the pages were made
 
-Version 0.4.0. The smoothing uses default options unless listed:
+Version 0.5.0. The smoothing uses default options unless listed:
 
 | page | input | `ptmcurve smooth` | `ptmcurve plot` |
 |---|---|---|---|

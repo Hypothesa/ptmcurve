@@ -15,10 +15,20 @@ column order). Validate before reading.
 | `curves.csv` `sd` | posterior SD of the **mean curve**. It is not measurement noise |
 | `series.csv` `baseline` | the GP's constant mean. It is **not** the value at the first time point |
 
-`noise_sd` is not `sigma` alone: when `sigma` is given, the fitted noise
-variance is still added to it. It is empty for unused rows and for series that
-were not smoothed. Under `--hierarchical` the noise variance is the mean over
-the posterior draws.
+`noise_sd` is the fitted noise **plus** `sigma`, added as variances:
+
+```text
+noise_sd² = noise_var            (metadata.json → hyper.noise_var, fitted to all series)
+          + sigma²               (only if the input gave sigma for this row)
+          + bio_var + tech_var   (only for a series with nested replicates)
+```
+
+So it is never smaller than the fitted noise SD, and never equal to `sigma`
+alone. Under `--scale closed_form` the fitted terms are scaled by the series'
+`signal_var / hyper.signal_var`. Under `--hierarchical`, `noise_var` is the
+mean of the noise variance over the retained posterior draws, which is not
+`hyper.noise_var` (the exponential of the mean log). It is empty for unused
+rows and for series that were not smoothed.
 
 A likelihood for the observations uses `value` and `noise_sd`. `noise_sd` is
 estimated from all series together (empirical Bayes), and its uncertainty is
