@@ -186,8 +186,9 @@ the data, for instance because the pooled noise is wrong for many series.
 | `contrasts.csv` | series × distinct observed time | `time`, `ref_time`, `is_ref`; type B: `contrast_mean`, `contrast_sd`, `p_gt0`, `p_lt0`, `lo95`, `hi95`, `bfdr`, `p_velocity_gt0`; type A: `mod_t`, `mod_t_df`, `p_mod_t`, `q_mod_t` |
 | `metadata.json` → `statistics` | — | `status` (`enabled`/`disabled`, with `reason`), `kernel`, `n_sim` (\(B\)), `seed`, `ref_time` (`null` = earliest per series), `n_design_patterns`, `moderated` (`d0`, `s0_sq`, or `not_available`), `diagnostics`, and the lists of type-A and type-B columns |
 
-Empty fields are not applicable (for example, fewer than 2 distinct times,
-or no replicates); infinite degrees of freedom are written `inf`.
+A series with one observed time has one `contrasts.csv` row and its
+`stats.csv` row, both with empty statistics. Empty fields are not applicable
+(for example, fewer than 2 distinct times, or no replicates); infinite degrees of freedom are written `inf`.
 
 | option (CLI) | library (`StatsOptions`) | default |
 |---|---|---|

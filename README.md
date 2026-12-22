@@ -41,12 +41,12 @@ possible to fit series with only a few time points each.
 The model knows nothing specific to phosphorylation. It works for any PTM
 site time series (phosphorylation, acetylation, ubiquitination, …) given
 as a long table: `site_id, condition, replicate, time, value[, sigma,
-tech_replicate]`, passed to `ptmcurve smooth --input` with `--value-type`
+tech_replicate, …]` (unknown columns are refused), passed to `ptmcurve smooth --input` with `--value-type`
 and `--time-unit`. The automatic file readers recognise phospho site
 reports; with them you supply only the experimental design.
 
-> **Status:** 0.4.0: choice of kernel and statistics (p-values,
-> q-values, contrasts) on by default; see the
+> **Status:** 0.5.0: bundle format 3 (canonical identifiers, the noise each
+> value carried, extrapolation flags, JSON schemas); see the
 > [changelog](CHANGELOG.md). 0.3.0 was the first release of the Rust crate;
 > it replaced the Python package (≤ 0.2). See
 > [deviations](https://bibymaths.github.io/ptmcurve/api/ptmcurve/guide/deviations/index.html)
@@ -119,9 +119,9 @@ before interpreting curves from sparse data.
 ## Install
 
 ```sh
-cargo install --git https://github.com/bibymaths/ptmcurve --tag v0.4.0 --features cli
+cargo install --git https://github.com/bibymaths/ptmcurve --tag v0.5.0 --features cli
 # with the hierarchical NUTS mode:
-cargo install --git https://github.com/bibymaths/ptmcurve --tag v0.4.0 --features cli,bayes
+cargo install --git https://github.com/bibymaths/ptmcurve --tag v0.5.0 --features cli,bayes
 ```
 
 Pure Rust, with no C or LAPACK dependencies. The command needs Rust 1.92 or
@@ -273,7 +273,8 @@ with the header line.
   [model](https://bibymaths.github.io/ptmcurve/api/ptmcurve/guide/model/index.html),
   [limitations](https://bibymaths.github.io/ptmcurve/api/ptmcurve/guide/limitations/index.html),
   [validation](https://bibymaths.github.io/ptmcurve/api/ptmcurve/guide/validation/index.html),
-  [statistics](https://bibymaths.github.io/ptmcurve/api/ptmcurve/guide/statistics/index.html)
+  [statistics](https://bibymaths.github.io/ptmcurve/api/ptmcurve/guide/statistics/index.html),
+  [reading a bundle](docs/bundle.md) (identifiers, noise, fold changes, protein and mRNA layers)
   and
   [deviations from the Python package](https://bibymaths.github.io/ptmcurve/api/ptmcurve/guide/deviations/index.html).
 * Benchmarks: [`benchmarks/`](benchmarks/), with

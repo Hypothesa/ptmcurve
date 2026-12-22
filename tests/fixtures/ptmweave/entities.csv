@@ -1,0 +1,11 @@
+site_id,protein,gene,residue,position,ptm
+amb,,DUP,S,2,phospho
+entry,P53_HUMAN,,S,20,phospho
+gene,,GENEB,T,3,phospho
+group,P04637;Q99999,,S,15,phospho
+iso,Q99999-2,,S,4,phospho
+lowloc,P04637,,S,33,phospho
+mism,P04637,,T,15,phospho
+nothing,nothing,,,,
+ok,P04637,,S,15,phospho
+sp,P04637,,S,46,phospho

@@ -63,7 +63,9 @@ fn assert_kernel_output_unchanged(dir: &Path) -> serde_json::Value {
             &format!("\"version\": \"{}\"", env!("CARGO_PKG_VERSION")),
             "\"version\": \"0.3.0\"",
             1,
-        );
+        )
+        // bundle format 3 (the fixture is format 2)
+        .replacen("\"format_version\": 3", "\"format_version\": 2", 1);
     let mut v: serde_json::Value = serde_json::from_str(&new).unwrap();
     if !common::reference_platform() {
         let stats = v
@@ -71,6 +73,12 @@ fn assert_kernel_output_unchanged(dir: &Path) -> serde_json::Value {
             .unwrap()
             .remove("statistics")
             .expect("statistics entry");
+        for key in ["entity_kind", "ref_time", "identifiers", "noise_sd"] {
+            v.as_object_mut()
+                .unwrap()
+                .remove(key)
+                .expect("format-3 entry");
+        }
         let want: serde_json::Value = serde_json::from_str(&old).unwrap();
         common::assert_json_close(&v, &want, "metadata.json");
         return stats;
@@ -151,4 +159,33 @@ fn closed_form_scale_disables_statistics() {
         ptmcurve::smooth::CLOSED_FORM_STATS_DISABLED
     );
     assert!(!dir.join("stats.csv").exists());
+}
+
+#[test]
+fn ref_time_is_recorded_without_statistics() {
+    // consumers read `statistics.ref_time` (null: the earliest time), so a
+    // given `--ref-time` must not be lost when the statistics are off
+    let d = std::env::temp_dir().join(format!("ptmcurve-reftime-{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    let input = d.join("in.csv");
+    let mut text = String::from("site_id,condition,replicate,time,value\n");
+    for (i, t) in [0.0, 5.0, 15.0].iter().enumerate() {
+        text.push_str(&format!("a,c,r1,{t},{i}\nb,c,r1,{t},{}\n", i * 2));
+    }
+    std::fs::write(&input, text).unwrap();
+    let out = d.join("b");
+    let status = std::process::Command::new(env!("CARGO_BIN_EXE_ptmcurve"))
+        .args(["smooth", "-q", "--no-plot", "--no-stats", "--ref-time", "5"])
+        .args(["--time-unit", "min", "--value-type", "log2-fc", "--input"])
+        .arg(&input)
+        .arg("--out")
+        .arg(&out)
+        .status()
+        .unwrap();
+    assert!(status.success());
+    let m: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(out.join("metadata.json")).unwrap()).unwrap();
+    assert_eq!(m["statistics"]["ref_time"], 5.0);
+    assert_eq!(m["ref_time"], 5.0);
+    std::fs::remove_dir_all(&d).ok();
 }

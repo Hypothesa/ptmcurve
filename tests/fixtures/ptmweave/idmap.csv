@@ -1,0 +1,11 @@
+site_id,input_row,input,id,accession,gene,residue,position,ptm,status,reason
+amb,1,DUP S2 phospho,,,,S,2,phospho,ambiguous_gene,"ambiguous gene symbol: O15350, Q9Y243"
+entry,2,P53_HUMAN S20 phospho,P04637-S-20-phospho,P04637,GENEA,S,20,phospho,ok,
+gene,3,GENEB T3 phospho,Q99999-T-3-phospho,Q99999,GENEB,T,3,phospho,ok,residue not checked: the mapping table has no sequence for Q99999
+group,4,P04637;Q99999 S15 phospho,,,,S,15,phospho,unknown,not found in the mapping table
+iso,5,Q99999-2 S4 phospho,,,,S,4,phospho,isoform,site on isoform Q99999-2: its position is not on the canonical sequence
+lowloc,6,P04637 S33 phospho,P04637-S-33-phospho,P04637,GENEA,S,33,phospho,ok,
+mism,7,P04637 T15 phospho,,P04637,GENEA,T,15,phospho,residue_mismatch,residue T15 does not match the canonical sequence of P04637 (S15)
+nothing,8,nothing,,,,,,,unknown,not found in the mapping table
+ok,9,P04637 S15 phospho,P04637-S-15-phospho,P04637,GENEA,S,15,phospho,ok,
+sp,10,P04637 S46 phospho,P04637-S-46-phospho,P04637,GENEA,S,46,phospho,ok,

@@ -80,6 +80,10 @@ pub mod guide {
     pub mod deviations {}
     #[doc = include_str!("../docs/statistics.md")]
     pub mod statistics {}
+    #[doc = include_str!("../docs/bundle.md")]
+    pub mod bundle {}
+    #[doc = include_str!("../docs/chronosptm_input.md")]
+    pub mod chronosptm_input {}
 }
 
 #[cfg(feature = "bayes")]
@@ -90,6 +94,7 @@ pub mod design;
 pub mod error;
 pub mod gp;
 pub mod hyper;
+pub mod identifiers;
 pub mod ingest;
 pub mod kernel;
 mod linalg;

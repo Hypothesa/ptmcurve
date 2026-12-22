@@ -144,6 +144,15 @@ pub struct Observation {
     pub tech_replicate: Option<String>,
 }
 
+/// The time units [`Dataset::into_minutes`] accepts, with their spellings
+/// (case-insensitive) and length in minutes.
+pub const TIME_UNITS: [(&str, &[&str], f64); 4] = [
+    ("s", &["s", "sec", "second", "seconds"], 1.0 / 60.0),
+    ("min", &["m", "min", "mins", "minute", "minutes"], 1.0),
+    ("h", &["h", "hr", "hrs", "hour", "hours"], 60.0),
+    ("d", &["d", "day", "days"], 1440.0),
+];
+
 /// (site, condition) identifying one series.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct SeriesKey {
@@ -182,6 +191,35 @@ impl Series {
     }
 }
 
+/// Every column a long table may have. `site_id`, `condition`, `replicate`,
+/// `time` and `value` are required; anything not listed here is an error.
+///
+/// `value_type` and `time_unit` restate the declared ones and must agree;
+/// `imputed` = true requires an empty `value`. `sample`, `q_value` and the
+/// identifier columns (see [`crate::identifiers`]) do not change the fit.
+pub const LONG_TABLE_COLUMNS: [&str; 20] = [
+    "site_id",
+    "condition",
+    "replicate",
+    "time",
+    "value",
+    "sigma",
+    "tech_replicate",
+    "value_type",
+    "time_unit",
+    "imputed",
+    "sample",
+    "q_value",
+    "ptm_id",
+    "protein",
+    "gene",
+    "residue",
+    "position",
+    "ptm",
+    "protein_group",
+    "localization_prob",
+];
+
 /// A validated long table with its metadata.
 #[derive(Debug, Clone)]
 pub struct Dataset {
@@ -211,6 +249,32 @@ impl Dataset {
         Ok(Self { meta, observations })
     }
 
+    /// The same data with times in minutes, the unit of every bundle.
+    ///
+    /// `meta.time_unit` must be one of [`TIME_UNITS`]; anything else is an
+    /// error. A warp's offset is then read in minutes.
+    pub fn into_minutes(self) -> Result<Self> {
+        let Self {
+            mut meta,
+            mut observations,
+        } = self;
+        let unit = meta.time_unit.trim().to_ascii_lowercase();
+        let Some((_, _, factor)) = TIME_UNITS
+            .iter()
+            .find(|(_, spellings, _)| spellings.contains(&unit.as_str()))
+        else {
+            return Err(Error::InvalidInput(format!(
+                "unknown time_unit {:?}; accepted: s, min, h, d",
+                meta.time_unit
+            )));
+        };
+        for o in &mut observations {
+            o.time *= factor;
+        }
+        meta.time_unit = "min".into();
+        Self::new(meta, observations)
+    }
+
     /// Read a long table (CSV or TSV; delimiter from the extension, `.tsv`/`.txt` = tab).
     pub fn read_table(path: impl AsRef<Path>, meta: DatasetMeta) -> Result<Self> {
         let path = path.as_ref();
@@ -228,7 +292,27 @@ impl Dataset {
         meta: DatasetMeta,
     ) -> Result<Self> {
         let headers = rdr.headers()?.clone();
-        let col = |name: &str| headers.iter().position(|h| h.trim() == name);
+        for (i, h) in headers.iter().enumerate() {
+            let h = h.trim().trim_start_matches('\u{feff}');
+            if !LONG_TABLE_COLUMNS.contains(&h) {
+                return Err(Error::InvalidInput(format!(
+                    "unknown column {h:?} (a long table has: {})",
+                    LONG_TABLE_COLUMNS.join(", ")
+                )));
+            }
+            if headers
+                .iter()
+                .take(i)
+                .any(|x| x.trim() == headers[i].trim())
+            {
+                return Err(Error::InvalidInput(format!("column {h:?} appears twice")));
+            }
+        }
+        let col = |name: &str| {
+            headers
+                .iter()
+                .position(|h| h.trim().trim_start_matches('\u{feff}') == name)
+        };
         let need = |name: &str| {
             col(name)
                 .ok_or_else(|| Error::InvalidInput(format!("missing required column {name:?}")))
@@ -242,10 +326,27 @@ impl Dataset {
         );
         let c_sigma = col("sigma");
         let c_tech = col("tech_replicate");
+        let c_imputed = col("imputed");
+        // columns that restate the declared value type and time unit
+        let value_type = serde_json::to_value(meta.value_type)?;
+        let declared = [
+            ("value_type", value_type.as_str().unwrap_or("").to_string()),
+            ("time_unit", meta.time_unit.clone()),
+        ]
+        .map(|(name, want)| col(name).map(|c| (name, c, want)));
         let mut obs = Vec::new();
         for (i, rec) in rdr.records().enumerate() {
             let rec = rec?;
             let field = |c: usize| rec.get(c).unwrap_or("").trim();
+            for (name, c, want) in declared.iter().flatten() {
+                if field(*c) != want {
+                    return Err(Error::InvalidInput(format!(
+                        "row {}: {name} {:?} differs from the declared {want:?}",
+                        i + 1,
+                        field(*c)
+                    )));
+                }
+            }
             let time = parse_num(field(c_time)).ok_or_else(|| {
                 Error::InvalidInput(format!(
                     "row {}: time {:?} is not a number",
@@ -260,6 +361,24 @@ impl Dataset {
                     i + 1,
                     field(c_val)
                 )));
+            }
+            if let Some(c) = c_imputed {
+                let imputed = match field(c).to_ascii_lowercase().as_str() {
+                    "" | "false" | "0" => false,
+                    "true" | "1" => true,
+                    other => {
+                        return Err(Error::InvalidInput(format!(
+                            "row {}: imputed {other:?} is not true or false",
+                            i + 1
+                        )));
+                    }
+                };
+                if imputed && !value.is_nan() {
+                    return Err(Error::InvalidInput(format!(
+                        "row {}: an imputed point must be sent as missing (empty value)",
+                        i + 1
+                    )));
+                }
             }
             let sigma = match c_sigma {
                 Some(c) if !is_missing(field(c)) => Some(parse_num(field(c)).ok_or_else(|| {

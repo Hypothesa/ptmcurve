@@ -1,0 +1,381 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bibymaths/ptmcurve/blob/main/schema/metadata.schema.json",
+  "title": "ptmcurve bundle metadata.json, format 3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "package",
+    "version",
+    "format_version",
+    "dataset",
+    "mean_model",
+    "kernel",
+    "kernel_label",
+    "scale",
+    "prior",
+    "hyper",
+    "grid",
+    "options",
+    "n_series",
+    "n_not_smoothable",
+    "n_constrained",
+    "n_observations",
+    "statistics",
+    "entity_kind",
+    "ref_time",
+    "identifiers",
+    "noise_sd"
+  ],
+  "properties": {
+    "package": {
+      "const": "ptmcurve"
+    },
+    "version": {
+      "type": "string"
+    },
+    "format_version": {
+      "const": 3
+    },
+    "dataset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dataset_id",
+        "time_unit",
+        "value_type",
+        "warp"
+      ],
+      "properties": {
+        "dataset_id": {
+          "type": "string"
+        },
+        "time_unit": {
+          "type": "string"
+        },
+        "value_type": {
+          "enum": [
+            "log2_intensity",
+            "log2_ratio",
+            "log2_fc"
+          ]
+        },
+        "warp": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "identity",
+                "log"
+              ]
+            },
+            "offset": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "mean_model": {
+      "enum": [
+        "zero",
+        "constant"
+      ]
+    },
+    "kernel": {
+      "enum": [
+        "matern52",
+        "matern32",
+        "matern72",
+        "se"
+      ]
+    },
+    "kernel_label": {
+      "type": "string"
+    },
+    "scale": {
+      "enum": [
+        "ml",
+        "closed_form"
+      ]
+    },
+    "prior": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "hyper": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "length_scale",
+        "signal_var",
+        "noise_var",
+        "kernel"
+      ],
+      "properties": {
+        "length_scale": {
+          "type": "number"
+        },
+        "signal_var": {
+          "type": "number"
+        },
+        "noise_var": {
+          "type": "number"
+        },
+        "kernel": {
+          "enum": [
+            "matern52",
+            "matern32",
+            "matern72",
+            "se"
+          ]
+        }
+      }
+    },
+    "hyper_fit": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "bayes_fit": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "grid": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "options": {
+      "type": "object"
+    },
+    "n_series": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "n_not_smoothable": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "n_constrained": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "n_observations": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "input": {
+      "type": "object"
+    },
+    "statistics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "kernel",
+        "n_sim",
+        "seed",
+        "ref_time",
+        "n_design_patterns",
+        "moderated",
+        "diagnostics",
+        "type_a",
+        "type_b"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "enabled",
+            "disabled"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "kernel": {
+          "enum": [
+            "matern52",
+            "matern32",
+            "matern72",
+            "se"
+          ]
+        },
+        "n_sim": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ref_time": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "n_design_patterns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "moderated": {
+          "type": "object"
+        },
+        "diagnostics": {
+          "type": "array"
+        },
+        "type_a": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "type_b": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "entity_kind": {
+      "enum": [
+        "ptm_site",
+        "protein",
+        "transcript"
+      ]
+    },
+    "ref_time": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "reference time of contrasts.csv; null = each series' earliest observed time"
+    },
+    "identifiers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "n_site_ids",
+        "n_with_ptm_id",
+        "unresolved",
+        "min_localization_prob",
+        "n_resolved_without_localization_prob",
+        "n_ptm_ids_shared",
+        "from_reader",
+        "from_input_columns",
+        "from_id_map",
+        "id_map"
+      ],
+      "properties": {
+        "n_site_ids": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "n_with_ptm_id": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unresolved": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "propertyNames": {
+            "enum": [
+              "protein_group",
+              "isoform",
+              "ambiguous_localisation",
+              "unknown_accession",
+              "unknown_ptm",
+              "no_protein_position",
+              "invalid_site",
+              "id_map",
+              "no_information",
+              "ambiguous_gene",
+              "residue_mismatch",
+              "unknown_to_resolver"
+            ]
+          }
+        },
+        "min_localization_prob": {
+          "type": "number"
+        },
+        "n_resolved_without_localization_prob": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "n_ptm_ids_shared": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "from_reader": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "from_input_columns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "from_id_map": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "id_map": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "file",
+                "sha256"
+              ],
+              "properties": {
+                "file": {
+                  "type": "string"
+                },
+                "sha256": {
+                  "type": "string"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "noise_sd": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "n_series_not_smoothed",
+        "n_rows_not_smoothed"
+      ],
+      "description": "Used rows of series too small to smooth (series.csv not_smoothable = true): their noise_sd is the pooled value plus sigma.",
+      "properties": {
+        "n_series_not_smoothed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "n_rows_not_smoothed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

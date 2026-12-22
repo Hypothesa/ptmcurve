@@ -26,7 +26,7 @@
 
 use std::collections::BTreeSet;
 
-use super::common::{Combine, LongGrid, SiteMeta, linear, opt_num};
+use super::common::{Combine, LongGrid, SiteMeta, linear, opt_num, protein_group};
 use super::{Col, Normalised, Normaliser, RawTable, Signature};
 use crate::data::ValueType;
 use crate::error::{Error, Result};
@@ -92,6 +92,7 @@ impl Normaliser for PtmSites {
         let c_gene = t.col("PG.Genes");
         let mut out = Normalised {
             value_type: Some(ValueType::Log2Intensity),
+            ptm: Some("phospho".into()),
             ..Default::default()
         };
         let mut grid = LongGrid::new(Combine::Unique);
@@ -140,6 +141,7 @@ impl Normaliser for PtmSites {
                     .filter(|g| !g.is_empty()),
                 residue: Some(res),
                 position: Some(pos),
+                group: protein_group(prot_all),
             };
             grid.add(&site_id, &meta, run, v, opt_num(&row[c_prob], &ctx)?, None)?;
             for (name, col) in [

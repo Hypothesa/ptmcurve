@@ -38,9 +38,45 @@ fn close(x: f64, y: f64) -> bool {
     x == y || (x - y).abs() <= CROSS_TOL * y.abs().max(1.0)
 }
 
+/// Columns added by bundle format 3.
+const FORMAT3: [&str; 8] = [
+    "ptm_id",
+    "protein",
+    "gene",
+    "residue",
+    "position",
+    "ptm",
+    "noise_sd",
+    "extrapolated",
+];
+
+/// `got` without the format-3 columns that the older table `want` lacks, so
+/// that every column it has is compared unchanged.
+fn as_older(got: &str, want: &str) -> String {
+    let old: Vec<&str> = want.lines().next().unwrap_or("").split(',').collect();
+    let header: Vec<&str> = got.lines().next().unwrap_or("").split(',').collect();
+    let keep: Vec<bool> = header
+        .iter()
+        .map(|h| old.contains(h) || !FORMAT3.contains(h))
+        .collect();
+    got.lines()
+        .map(|l| {
+            let cells: Vec<&str> = l.split(',').collect();
+            assert_eq!(cells.len(), keep.len(), "unexpected quoting: {l}");
+            let kept: Vec<&str> = cells
+                .iter()
+                .zip(&keep)
+                .filter_map(|(c, &k)| k.then_some(*c))
+                .collect();
+            kept.join(",") + "\n"
+        })
+        .collect()
+}
+
 /// Two CSV tables: identical on the reference platform; elsewhere the same
 /// header and non-numeric fields, numbers to [`CROSS_TOL`].
 pub fn assert_csv_close(got: &str, want: &str, what: &str) {
+    let got = &as_older(got, want);
     if reference_platform() {
         assert_eq!(got, want, "{what}");
         return;

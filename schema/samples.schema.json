@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bibymaths/ptmcurve/blob/main/schema/samples.schema.json",
+  "title": "samples.csv row",
+  "description": "One row per series, posterior sample and grid time. An empty field is null; infinite degrees of freedom are the string \"inf\". `x-columns` is the column order.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "site_id",
+    "condition",
+    "sample",
+    "time",
+    "value"
+  ],
+  "properties": {
+    "site_id": {
+      "type": "string"
+    },
+    "condition": {
+      "type": "string"
+    },
+    "sample": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "time": {
+      "type": "number"
+    },
+    "value": {
+      "type": "number"
+    }
+  },
+  "x-columns": [
+    "site_id",
+    "condition",
+    "sample",
+    "time",
+    "value"
+  ]
+}

@@ -264,7 +264,13 @@ pub fn compute(ds: &Dataset, res: &SmoothResult, opts: &StatsOptions) -> Result<
         .enumerate()
         .map(|(i, s)| {
             if s.n_distinct_times < 2 {
-                return Ok(Vec::new());
+                // kept, so that a reader of contrasts.csv sees the same series
+                // with and without statistics: one row, statistics empty
+                return Ok(s
+                    .t_first()
+                    .map(|t| contrast::too_small(i, t, opts.ref_time))
+                    .into_iter()
+                    .collect());
             }
             contrast::series_contrasts(
                 i,

@@ -297,3 +297,16 @@ more than a single pooled noise level allows; many LLR p-value histograms
 trigger the uniformity warning, and the LLR histograms rise towards p = 1 as
 well as p = 0. Both are consistent with the pooled noise model not fitting
 every series; this has not been investigated further.
+
+## Decision on d0 (2026-12-22) and next experiment
+
+0.5.0 keeps one pooled noise variance per dataset (option A).
+
+**Next experiment (B):** a noise variance per series, shrunk to the pooled one
+with a scaled inverse chi-square prior (Smyth's d0 and s0²), the signal
+variance still pooled; optionally with the prior's s0² a trend in mean
+intensity (C). Judge it by held-out coverage on the five datasets, with the
+protocol of [RESULTS.md](RESULTS.md), against the default. Coverage can be
+assessed where there is replicate spread (PXD000293, PXD054441, PXD043370);
+the two fold-change datasets have no replicates, so B leaves them pooled.
+The closed-form per-series scale (`--scale closed_form`) is not adopted.

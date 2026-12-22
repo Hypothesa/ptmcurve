@@ -1,6 +1,6 @@
 [package]
 name = "ptmcurve"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2024"
 rust-version = "1.89"
 license = "BSD-3-Clause"
@@ -15,6 +15,7 @@ categories = ["science", "mathematics", "command-line-utilities"]
 include = [
     "/src/**/*",
     "/docs/*.md",
+    "/schema/*.json",
     "/docs/katex-header.html",
     "/README.md",
     "/LICENSE",

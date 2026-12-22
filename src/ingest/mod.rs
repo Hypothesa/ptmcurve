@@ -79,6 +79,9 @@ pub struct CanonicalRow {
     pub localization_prob: Option<f64>,
     /// q-value / FDR, if reported.
     pub q_value: Option<f64>,
+    /// The proteins as reported, when the measurement maps to more than one
+    /// (`protein` is then the first of them, and no `ptm_id` is assigned).
+    pub protein_group: Option<String>,
 }
 
 impl CanonicalRow {
@@ -124,6 +127,8 @@ pub struct Normalised {
     pub notes: Vec<String>,
     /// Sample names in file order.
     pub samples: Vec<String>,
+    /// The modification of the rows, when the file confirms it.
+    pub ptm: Option<String>,
 }
 
 /// A fully ingested file.
@@ -144,6 +149,8 @@ pub struct Ingested {
     pub notes: Vec<String>,
     /// Number of distinct sites.
     pub n_sites: usize,
+    /// See [`Normalised::ptm`].
+    pub ptm: Option<String>,
 }
 
 /// A column rule in a signature.
@@ -349,6 +356,7 @@ pub fn read(path: impl AsRef<Path>) -> Result<Ingested> {
         value_type,
         n_sites: sites.len(),
         rows: out.rows,
+        ptm: out.ptm,
         samples: out.samples,
         dropped: out.dropped,
         notes: out.notes,
@@ -409,6 +417,8 @@ pub fn write_canonical(path: impl AsRef<Path>, ing: &Ingested) -> Result<()> {
         "sigma",
         "localization_prob",
         "q_value",
+        "protein_group",
+        "ptm",
     ])?;
     let f = |v: Option<f64>| {
         v.filter(|x| x.is_finite())
@@ -428,6 +438,8 @@ pub fn write_canonical(path: impl AsRef<Path>, ing: &Ingested) -> Result<()> {
             &f(r.sigma),
             &f(r.localization_prob),
             &f(r.q_value),
+            r.protein_group.as_deref().unwrap_or(""),
+            ing.ptm.as_deref().unwrap_or(""),
         ])?;
     }
     w.flush()?;

@@ -46,7 +46,14 @@ pub(crate) fn cholesky(a: &mut Mat<f64>) -> Result<()> {
 /// Cholesky with adaptive diagonal jitter. Returns the jitter that was added
 /// (0.0 if none was needed). Jitter grows from `base * 1e-10` by ×10 up to
 /// `base * 1e-4`.
+///
+/// A non-finite `base` (an overflowed variance, as an extreme trial point of
+/// the optimiser or the sampler can give) is an error: the jitter would be
+/// infinite, and the loop below would never pass its bound.
 pub(crate) fn cholesky_jitter(a: &Mat<f64>, base: f64) -> Result<(Mat<f64>, f64)> {
+    if !base.is_finite() {
+        return Err(Error::NotPositiveDefinite { index: 0 });
+    }
     let mut l = a.clone();
     if cholesky(&mut l).is_ok() {
         return Ok((l, 0.0));
@@ -96,4 +103,23 @@ pub(crate) fn gemm(
 /// Column vector as an n×1 matrix.
 pub(crate) fn col(v: &[f64]) -> Mat<f64> {
     Mat::from_fn(v.len(), 1, |i, _| v[i])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An infinite or NaN scale must be an error, not an endless jitter loop.
+    #[test]
+    fn jitter_gives_up_on_a_non_finite_matrix() {
+        for x in [f64::INFINITY, f64::NAN] {
+            let (tx, rx) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                let a = Mat::from_fn(2, 2, |_, _| x);
+                let _ = tx.send(cholesky_jitter(&a, x).is_err());
+            });
+            let got = rx.recv_timeout(std::time::Duration::from_secs(5));
+            assert_eq!(got, Ok(true), "diagonal {x}");
+        }
+    }
 }

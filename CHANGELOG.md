@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.5.0] - 2026-12-22
+
+### ⚠️ Breaking changes
+
+- Bundle format 3 (formats 1 and 2 stay readable). No existing column or value changes.
+- A long table with an unknown or repeated column is an error (it was ignored).
+- `ingest::CanonicalRow` has a new field `protein_group`; `ingest::Normalised` and `ingest::Ingested` have a new field `ptm`.
+- `ptmcurve convert` writes two more columns, `protein_group` and `ptm`.
+- **Bundles are written in minutes.** A long table in `s`, `h` or `d` is converted (0.4.0 copied its unit and times), so `--ref-time`, `--grid`, `--log-warp-offset` and a fixed length-scale are in minutes. Any unit other than `s`, `min`, `h`, `d` (and their spellings) is an error. `bundle::write_bundle*` refuses a dataset not in `min`; new `Dataset::into_minutes` and `data::TIME_UNITS`.
+- With statistics, `contrasts.csv` has one row, with empty statistics, for a series with one observed time; `p_velocity_gt0` is empty there.
+
+### 🐛 Fixes
+
+- **`--hierarchical` can hang in 0.4.0: the run never ends. 0.5.0 fixes it.** A trial point of the sampler with an infinite variance made the Cholesky jitter loop endless; it is now an error at that point, which the sampler records as a divergence. Which seeds hang depends on the data. On the four invented series of four points in `tests/hierarchical_hang.rs` (100 tuning steps, 100 draws, 2 chains), 0.4.0 did not finish within 30 s for seeds 0 (the default), 2, 3, 7, 8, 12, 14, 16 and 19 of 0–19; 0.5.0 finished all twenty. On 0.4.0, stop such a run and try another `--seed`.
+- `--ref-time` with `--no-stats` is now recorded in `metadata.json` (it was written as `null`, which means each series' earliest time).
+
+### 🚀 Features
+
+- `--max-tree-depth` for `--hierarchical` (default 8, as before).
+- Canonical identifiers in `series.csv` and `observations.csv`, with every numbered isoform (also `ACC-1`) left unresolved (`ptm_id`, `protein`, `gene`, `residue`, `position`, `ptm`), resolved without network access; unresolved sites counted by reason. `--id-map`, `--min-localization-prob` (default 0.75); module `identifiers`, `bundle::write_bundle_with_ids`.
+- `ptmcurve entities` writes the entity table for `ptmweave map --key site_id` (ptmweave 0.2.1), and `--id-map` joins its output on `site_id`.
+- `--entity-kind ptm_site|protein|transcript`, recorded as `entity_kind`.
+- `observations.csv` `noise_sd`, on every used row (`metadata.json` → `noise_sd` counts those of series too small to smooth); `curves.csv` `extrapolated`; `metadata.json` `ref_time` and `identifiers`.
+- A long table may declare `value_type` and `time_unit` in columns, and mark `imputed` rows (which must be missing).
+- JSON Schemas in `schema/`; guides `bundle`, `chronosptm_input`; `docs/INTEGRATION.md`.
+
 ## [0.4.0] - 2026-12-21
 
 ### ⚠️ Breaking changes
