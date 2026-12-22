@@ -177,6 +177,9 @@ enum Cmd {
         /// NUTS chains.
         #[arg(long, default_value_t = 4)]
         num_chains: u64,
+        /// Largest NUTS tree depth (at most 2^depth leapfrog steps per draw).
+        #[arg(long, default_value_t = 8, value_parser = clap::value_parser!(u64).range(1..=20))]
+        max_tree_depth: u64,
         /// Posterior draws kept for curve averaging.
         #[arg(long, default_value_t = 100)]
         keep_draws: usize,
@@ -245,9 +248,8 @@ enum RankArg {
 
 #[cfg(feature = "bayes")]
 fn hierarchical_mode(
-    num_tune: u64,
-    num_draws: u64,
-    num_chains: u64,
+    (num_tune, num_draws, num_chains): (u64, u64, u64),
+    maxdepth: u64,
     keep_draws: usize,
     seed: u64,
 ) -> BoxResult<HyperMode> {
@@ -255,14 +257,14 @@ fn hierarchical_mode(
         num_tune,
         num_draws,
         num_chains,
+        maxdepth,
         keep_draws,
         seed,
-        ..Default::default()
     }))
 }
 
 #[cfg(not(feature = "bayes"))]
-fn hierarchical_mode(_: u64, _: u64, _: u64, _: usize, _: u64) -> BoxResult<HyperMode> {
+fn hierarchical_mode(_: (u64, u64, u64), _: u64, _: usize, _: u64) -> BoxResult<HyperMode> {
     Err("--hierarchical needs ptmcurve built with the `bayes` feature".into())
 }
 
@@ -411,6 +413,7 @@ fn run_cmd(cmd: Cmd, reporter: &progress::Reporter) -> BoxResult<()> {
             num_tune,
             num_draws,
             num_chains,
+            max_tree_depth,
             keep_draws,
             no_plot,
         } => {
@@ -483,9 +486,12 @@ fn run_cmd(cmd: Cmd, reporter: &progress::Reporter) -> BoxResult<()> {
                         noise_var: v[2],
                         kernel,
                     }),
-                    (None, true) => {
-                        hierarchical_mode(num_tune, num_draws, num_chains, keep_draws, seed)?
-                    }
+                    (None, true) => hierarchical_mode(
+                        (num_tune, num_draws, num_chains),
+                        max_tree_depth,
+                        keep_draws,
+                        seed,
+                    )?,
                     (None, false) => HyperMode::default(),
                 },
                 n_samples: samples,

@@ -9,8 +9,13 @@
 - `ingest::CanonicalRow` has a new field `protein_group`; `ingest::Normalised` and `ingest::Ingested` have a new field `ptm`.
 - `ptmcurve convert` writes two more columns, `protein_group` and `ptm`.
 
+### 🐛 Fixes
+
+- `--hierarchical` could hang for some seeds (also in 0.4.0): a trial point with an infinite variance made the Cholesky jitter loop endless. It is now an error at that point, which the sampler records as a divergence.
+
 ### 🚀 Features
 
+- `--max-tree-depth` for `--hierarchical` (default 8, as before).
 - Canonical identifiers in `series.csv` and `observations.csv` (`ptm_id`, `protein`, `gene`, `residue`, `position`, `ptm`), resolved without network access; unresolved sites counted by reason. `--id-map`, `--min-localization-prob` (default 0.75); module `identifiers`, `bundle::write_bundle_with_ids`.
 - `ptmcurve entities` writes the entity table for `ptmweave map` (ptmweave 0.2.0), and `--id-map` reads its output.
 - `--entity-kind ptm_site|protein|transcript`, recorded as `entity_kind`.
