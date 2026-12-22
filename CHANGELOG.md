@@ -11,7 +11,8 @@
 
 ### 🐛 Fixes
 
-- `--hierarchical` could hang for some seeds (also in 0.4.0): a trial point with an infinite variance made the Cholesky jitter loop endless. It is now an error at that point, which the sampler records as a divergence.
+- **`--hierarchical` can hang in 0.4.0: the run never ends. 0.5.0 fixes it.** A trial point of the sampler with an infinite variance made the Cholesky jitter loop endless; it is now an error at that point, which the sampler records as a divergence. Which seeds hang depends on the data. On the four invented series of four points in `tests/hierarchical_hang.rs` (100 tuning steps, 100 draws, 2 chains), 0.4.0 did not finish within 30 s for seeds 0 (the default), 2, 3, 7, 8, 12, 14, 16 and 19 of 0–19; 0.5.0 finished all twenty. On 0.4.0, stop such a run and try another `--seed`.
+- `--ref-time` with `--no-stats` is now recorded in `metadata.json` (it was written as `null`, which means each series' earliest time).
 
 ### 🚀 Features
 

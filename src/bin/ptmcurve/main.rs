@@ -509,7 +509,10 @@ fn run_cmd(cmd: Cmd, reporter: &progress::Reporter) -> BoxResult<()> {
             let res = smooth_with_progress(&ds, &opts, reporter)?;
             reporter.finish();
             let stats_opts = if no_stats {
-                ptmcurve::stats::StatsOptions::disabled()
+                ptmcurve::stats::StatsOptions {
+                    ref_time,
+                    ..ptmcurve::stats::StatsOptions::disabled()
+                }
             } else {
                 ptmcurve::stats::StatsOptions {
                     enabled: true,

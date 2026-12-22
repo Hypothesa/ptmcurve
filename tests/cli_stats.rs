@@ -160,3 +160,32 @@ fn closed_form_scale_disables_statistics() {
     );
     assert!(!dir.join("stats.csv").exists());
 }
+
+#[test]
+fn ref_time_is_recorded_without_statistics() {
+    // consumers read `statistics.ref_time` (null: the earliest time), so a
+    // given `--ref-time` must not be lost when the statistics are off
+    let d = std::env::temp_dir().join(format!("ptmcurve-reftime-{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    let input = d.join("in.csv");
+    let mut text = String::from("site_id,condition,replicate,time,value\n");
+    for (i, t) in [0.0, 5.0, 15.0].iter().enumerate() {
+        text.push_str(&format!("a,c,r1,{t},{i}\nb,c,r1,{t},{}\n", i * 2));
+    }
+    std::fs::write(&input, text).unwrap();
+    let out = d.join("b");
+    let status = std::process::Command::new(env!("CARGO_BIN_EXE_ptmcurve"))
+        .args(["smooth", "-q", "--no-plot", "--no-stats", "--ref-time", "5"])
+        .args(["--time-unit", "min", "--value-type", "log2-fc", "--input"])
+        .arg(&input)
+        .arg("--out")
+        .arg(&out)
+        .status()
+        .unwrap();
+    assert!(status.success());
+    let m: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(out.join("metadata.json")).unwrap()).unwrap();
+    assert_eq!(m["statistics"]["ref_time"], 5.0);
+    assert_eq!(m["ref_time"], 5.0);
+    std::fs::remove_dir_all(&d).ok();
+}
