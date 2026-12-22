@@ -90,19 +90,20 @@ Limits:
 
 ### Canonical ids from ptmweave
 
-[ptmweave](https://github.com/bibymaths/ptmweave) (0.2.0 or later) resolves
+[ptmweave](https://github.com/bibymaths/ptmweave) (0.2.1 or later) resolves
 entry names, gene symbols and isoforms, and checks residues against the
 sequence:
 
 ```console
 ptmcurve entities --input data.csv --out entities.csv
-ptmweave map entities.csv -o idmap.csv
+ptmweave map entities.csv --key site_id -o idmap.csv
 ptmcurve smooth --input data.csv --id-map idmap.csv --out bundle/
 ```
 
-`entities` writes one row per site in a fixed order, and `--id-map` matches the
-result row by row, refusing it if a row's `input` does not describe the site.
-Use the same input for both. `status` other than `ok` leaves `ptm_id` empty
+`entities` writes one row per site with its `site_id`, which `--key` carries
+through `map`. `--id-map` joins on it, needs every site of the data exactly
+once, and refuses a row whose `input` does not describe its site. Use the same
+input for both commands. `status` other than `ok` leaves `ptm_id` empty
 (`isoform`, `ambiguous_gene`, `residue_mismatch`; `unknown_to_resolver` when
 ptmweave does not know a site ptmcurve could have written). Sites rejected for
 a protein group or low localisation stay rejected: ptmweave is not told about

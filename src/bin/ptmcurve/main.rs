@@ -69,8 +69,9 @@ enum Cmd {
         #[arg(long)]
         out: PathBuf,
     },
-    /// Write the entity table for `ptmweave map` (protein, gene, residue,
-    /// position, ptm; one row per site). Give its output to `smooth --id-map`.
+    /// Write the entity table for `ptmweave map --key site_id` (site_id,
+    /// protein, gene, residue, position, ptm; one row per site). Give the
+    /// result to `smooth --id-map`.
     Entities {
         /// The same input as for `smooth`.
         #[arg(long)]
@@ -97,7 +98,7 @@ enum Cmd {
         /// What site_id names: ptm_site (default), protein or transcript.
         #[arg(long, default_value = "ptm_site", value_parser = parse_entity_kind)]
         entity_kind: EntityKind,
-        /// Canonical ids: what `ptmweave map` wrote for `ptmcurve entities` of
+        /// Canonical ids: what `ptmweave map --key site_id` wrote for `ptmcurve entities` of
         /// this input, or a CSV/TSV with site_id and any of ptm_id, protein,
         /// gene, residue, position, ptm, reason.
         #[arg(long)]

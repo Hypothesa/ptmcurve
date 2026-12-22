@@ -135,11 +135,12 @@ pub struct Identifiers {
 /// A row of the entity table `ptmweave map` reads ([`ENTITY_COLUMNS`]).
 type Entity = [Option<String>; 5];
 
-/// Columns of the entity table written for `ptmweave map`.
-pub const ENTITY_COLUMNS: [&str; 5] = ["protein", "gene", "residue", "position", "ptm"];
+/// Columns of the entity table written for `ptmweave map --key site_id`.
+pub const ENTITY_COLUMNS: [&str; 6] = ["site_id", "protein", "gene", "residue", "position", "ptm"];
 
-/// Columns of the table `ptmweave map` (0.2.0) writes.
-const PTMWEAVE_COLUMNS: [&str; 10] = [
+/// Columns of the table `ptmweave map --key site_id` (0.2.1) writes.
+const PTMWEAVE_COLUMNS: [&str; 11] = [
+    "site_id",
     "input_row",
     "input",
     "id",
@@ -709,22 +710,23 @@ impl Identifiers {
         [protein, gene, residue, position, ptm]
     }
 
-    /// Write the entity table for `ptmweave map`: [`ENTITY_COLUMNS`], one row
-    /// per `site_id` in sorted order. [`Self::apply_id_map`] reads the result
-    /// for the same data.
+    /// Write the entity table for `ptmweave map --key site_id`:
+    /// [`ENTITY_COLUMNS`], one row per `site_id`. [`Self::apply_id_map`] reads
+    /// the result for the same data.
     pub fn write_entities(&self, path: impl AsRef<Path>, site_ids: &BTreeSet<&str>) -> Result<()> {
         let mut w = csv::Writer::from_path(path)?;
         w.write_record(ENTITY_COLUMNS)?;
         for site in site_ids {
-            w.write_record(self.entity(site).map(Option::unwrap_or_default))?;
+            let entity = self.entity(site).map(Option::unwrap_or_default);
+            w.write_record(std::iter::once(*site).chain(entity.iter().map(String::as_str)))?;
         }
         w.flush()?;
         Ok(())
     }
 
-    /// Apply the table `ptmweave map` wrote for [`Self::write_entities`] of
-    /// this data. Rows are matched by position and checked against their
-    /// `input` label. ptmweave sees neither protein groups nor localisation
+    /// Apply the table `ptmweave map --key site_id` wrote for
+    /// [`Self::write_entities`] of this data. Rows are joined on `site_id`,
+    /// and each row's `input` must still describe that site. ptmweave sees neither protein groups nor localisation
     /// probabilities, so sites rejected for those stay rejected.
     fn apply_ptmweave(
         &mut self,
@@ -744,23 +746,28 @@ impl Identifiers {
             t.col(n)
                 .ok_or_else(|| err(format!("not a `ptmweave map` table: no {n} column")))
         };
-        let (c_row, c_input, c_id, c_status) =
-            (col("input_row")?, col("input")?, col("id")?, col("status")?);
+        let c_site =
+            t.col("site_id").ok_or_else(|| {
+                err("no site_id column: run `ptmweave map --key site_id` (ptmweave 0.2.1 or later) \
+                 on the table from `ptmcurve entities`"
+                .into())
+            })?;
+        let (c_input, c_id, c_status) = (col("input")?, col("id")?, col("status")?);
         let (c_acc, c_gene) = (col("accession")?, col("gene")?);
-        if t.rows.len() != site_ids.len() {
-            return Err(err(format!(
-                "{} rows for {} sites: make it from `ptmcurve entities` of the same input",
-                t.rows.len(),
-                site_ids.len()
-            )));
-        }
-        for (i, (row, site)) in t.rows.iter().zip(site_ids).enumerate() {
+        let mut seen = BTreeSet::new();
+        for row in &t.rows {
+            let key = row[c_site].trim();
+            let Some(&site) = site_ids.get(key) else {
+                return Err(err(format!("site_id {key:?} is not in the data")));
+            };
+            if !seen.insert(site) {
+                return Err(err(format!("site_id {key:?} appears twice")));
+            }
             let want = label(&self.entity(site));
-            if row[c_row].trim() != (i + 1).to_string() || row[c_input].trim() != want {
+            if row[c_input].trim() != want {
                 return Err(err(format!(
-                    "row {} is {:?}, expected {want:?} (site_id {site:?}): \
+                    "site_id {key:?} is described as {:?}, expected {want:?}: \
                      make it from `ptmcurve entities` of the same input",
-                    i + 1,
                     row[c_input]
                 )));
             }
@@ -798,7 +805,7 @@ impl Identifiers {
                 "unknown" => Some(previous.unresolved.unwrap_or(Unresolved::UnknownToResolver)),
                 other => return Err(err(format!("unknown status {other:?}"))),
             };
-            let no_localisation = identity.ptm_id.is_some() && !self.localised.contains(*site);
+            let no_localisation = identity.ptm_id.is_some() && !self.localised.contains(site);
             self.entries.insert(
                 site.to_string(),
                 Entry {
@@ -807,6 +814,13 @@ impl Identifiers {
                     source: Source::IdMap,
                 },
             );
+        }
+        if let Some(missing) = site_ids.iter().find(|s| !seen.contains(*s)) {
+            return Err(err(format!(
+                "{} of {} sites are missing, e.g. site_id {missing:?}",
+                site_ids.len() - seen.len(),
+                site_ids.len()
+            )));
         }
         Ok(())
     }
@@ -824,7 +838,7 @@ impl Identifiers {
         let t = read_raw(path)?;
         let file = path.display().to_string();
         let err = |m: String| Error::InvalidInput(format!("{file}: {m}"));
-        if t.has("input_row") {
+        if t.has("input_row") || t.has("status") {
             self.apply_ptmweave(&t, site_ids, &file)?;
             return self.record_id_map(path);
         }

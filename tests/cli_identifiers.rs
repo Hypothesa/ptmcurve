@@ -312,8 +312,8 @@ fn a_protein_group_from_a_reader_gets_no_ptm_id() {
     assert!(n > 0);
 }
 
-/// `ptmweave/in.csv` is invented; `idmap.csv` is what ptmweave 0.2.0 wrote for
-/// `entities.csv` with `ptmweave map --mapping map.tsv --offline`.
+/// `ptmweave/in.csv` is invented; `idmap.csv` is what ptmweave 0.2.1 wrote for
+/// `entities.csv` with `ptmweave map --key site_id --mapping map.tsv --offline`.
 #[test]
 fn ptmweave_map_output_is_an_id_map() {
     let f = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/ptmweave");
@@ -366,16 +366,38 @@ fn ptmweave_map_output_is_an_id_map() {
     );
     assert_eq!(m["identifiers"]["n_resolved_without_localization_prob"], 4);
 
-    // a table made for other data is refused
+    // rows are joined on site_id, so their order does not matter
     let text = std::fs::read_to_string(f.join("idmap.csv")).unwrap();
+    let (head, rows) = text.split_once('\n').unwrap();
+    let rows: Vec<&str> = rows.lines().collect();
+    let table_of = |rows: &[&str]| format!("{head}\n{}\n", rows.join("\n"));
+    let map = d.join("other.csv");
+    let reversed: Vec<&str> = rows.iter().rev().copied().collect();
+    std::fs::write(&map, table_of(&reversed)).unwrap();
+    run(&map).unwrap();
+    let again = metadata(&d.join("b"));
+    assert_eq!(
+        again["identifiers"]["unresolved"],
+        m["identifiers"]["unresolved"]
+    );
+
+    // a table made for other data is refused
     for (bad, why) in [
         (text.replace("P53_HUMAN S20", "P53_HUMAN S21"), "expected"),
+        (table_of(&rows[1..]), "sites are missing"),
         (
-            text.lines().take(5).map(|l| format!("{l}\n")).collect(),
-            "rows for",
+            table_of(&[rows.as_slice(), &rows[..1]].concat()),
+            "appears twice",
+        ),
+        (text.replacen("\nentry,", "\nother,", 1), "not in the data"),
+        // without `--key`, the table has no site_id column
+        (
+            text.lines()
+                .map(|l| format!("{}\n", l.split_once(',').unwrap().1))
+                .collect(),
+            "--key site_id",
         ),
     ] {
-        let map = d.join("bad.csv");
         std::fs::write(&map, bad).unwrap();
         let e = run(&map).unwrap_err();
         assert!(e.contains(why), "{why}: {e}");
