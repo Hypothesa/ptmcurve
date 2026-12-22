@@ -3,7 +3,9 @@
 Proposals for other repositories. Nothing there was changed, and these are not
 agreed. The source of truth for the shared contracts is phoskintime's
 `docs/ecosystem/CONTRACTS.md`; ptmcurve was checked against it, and against
-`phoskintime/study/`, at commit `e77ba1c` (2026-12-22).
+`phoskintime/study/`, at commit `e77ba1c` (2026-12-22). On the same day
+phoskintime's working tree held uncommitted changes to the contract and the
+reader that settle mismatch 1; they are noted there.
 
 ## ptmcurve against CONTRACTS.md
 
@@ -23,7 +25,9 @@ Mismatches:
    `site_id` and refuses a bundle whose `site_id`s are not canonical, which is
    every bundle made from a FragPipe or MaxQuant file. Today such a bundle is
    readable only if the long table given to ptmcurve already uses canonical ids
-   as `site_id`. See P-7.
+   as `site_id`. See P-7. The uncommitted reader takes `ptm_id` for format 3,
+   leaves out and lists rows without one, and refuses two `site_id`s that share
+   a `ptm_id` (multiplicity variants).
 2. **A used row can have no `noise_sd`.** A series that is not smoothed (for
    example one observation) keeps `used = true` with an empty `noise_sd`. Under
    `noise = "data"` a row without an sd is an error. See P-8.
@@ -39,10 +43,8 @@ the key column of 0.2.1.
 
 ## phoskintime
 
-* **P-7.** In `read_ptmcurve`, take the id from `ptm_id` when the column exists
-  and is filled, as section 1 says; leave out and list the rows with an empty
-  `ptm_id`. Decide what several `site_id`s with one `ptm_id` mean (ptmcurve
-  counts them as `n_ptm_ids_shared`).
+* **P-7.** Take the id from `ptm_id`, as section 1 says (done in the
+  uncommitted changes; commit them before relying on format 3 bundles).
 * **P-8.** Under `noise = "data"`, leave out and list rows without `noise_sd`
   instead of stopping.
 
@@ -62,6 +64,7 @@ the key column of 0.2.1.
   This needs isoform sequences: the cached UniProt table has only canonical
   ones. ptmcurve would still leave such a site unresolved until the new status
   is adopted here (it accepts only `ok`, and only the 0.2.1 columns).
+  phoskintime's uncommitted contract refuses any new status until it adds it.
 
   Measured on the 9,901 isoform sites of PXD054441 (FragPipe, `-N` other than
   `-1`; UniProt 2026_04 canonical and isoform sequences; each isoform sequence
