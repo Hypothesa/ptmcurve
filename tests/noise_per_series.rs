@@ -1,9 +1,6 @@
 //! `--noise per_series` (opt-in, [`NoiseMode::PerSeries`]): a noise factor per
 //! series, shrunk to the pooled level. The default stays the pooled model.
 
-use std::path::{Path, PathBuf};
-use std::process::Command;
-
 use ptmcurve::data::{Dataset, DatasetMeta, Observation, ValueType, Warp};
 use ptmcurve::gp::GpPosterior;
 use ptmcurve::smooth::{NoiseMode, ScaleMode, SmoothOptions, smooth};
@@ -117,116 +114,125 @@ fn unavailable_with_known_sigma_and_closed_form() {
     assert!(e.to_string().contains("cannot be combined"), "{e}");
 }
 
-fn tmp(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("ptmcurve_noise_{name}_{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&d);
-    std::fs::create_dir_all(&d).unwrap();
-    d
-}
+/// The command line (feature `cli`).
+#[cfg(feature = "cli")]
+mod cli {
+    use super::*;
+    use std::path::{Path, PathBuf};
+    use std::process::Command;
 
-fn write_table(dir: &Path) -> PathBuf {
-    let p = dir.join("in.csv");
-    let mut w = csv::Writer::from_path(&p).unwrap();
-    w.write_record(["site_id", "condition", "replicate", "time", "value"])
-        .unwrap();
-    for o in observations(false) {
-        w.write_record([
-            o.site_id,
-            o.condition,
-            o.replicate,
-            o.time.to_string(),
-            o.value.to_string(),
-        ])
-        .unwrap();
+    fn tmp(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("ptmcurve_noise_{name}_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
     }
-    w.flush().unwrap();
-    p
-}
 
-fn cli_smooth(input: &Path, out: &Path, extra: &[&str]) {
-    let o = Command::new(env!("CARGO_BIN_EXE_ptmcurve"))
-        .args([
-            "smooth",
-            "-q",
-            "--value-type",
-            "log2-intensity",
-            "--time-unit",
-            "min",
-            "--input",
-        ])
-        .arg(input)
-        .arg("--out")
-        .arg(out)
-        .args(extra)
-        .output()
-        .unwrap();
-    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
-}
-
-fn header(p: &Path) -> Vec<String> {
-    let mut r = csv::Reader::from_path(p).unwrap();
-    r.headers().unwrap().iter().map(String::from).collect()
-}
-
-#[test]
-fn cli_writes_the_factor_only_when_asked() {
-    let d = tmp("cli");
-    let input = write_table(&d);
-    cli_smooth(&input, &d.join("pooled"), &[]);
-    cli_smooth(&input, &d.join("per"), &["--noise", "per_series"]);
-
-    let mp: serde_json::Value =
-        serde_json::from_reader(std::fs::File::open(d.join("pooled/metadata.json")).unwrap())
+    fn write_table(dir: &Path) -> PathBuf {
+        let p = dir.join("in.csv");
+        let mut w = csv::Writer::from_path(&p).unwrap();
+        w.write_record(["site_id", "condition", "replicate", "time", "value"])
             .unwrap();
-    let m: serde_json::Value =
-        serde_json::from_reader(std::fs::File::open(d.join("per/metadata.json")).unwrap()).unwrap();
-    // default: no trace of the option, same format version
-    assert!(mp.get("noise").is_none());
-    assert!(mp["options"].get("noise").is_none());
-    assert!(!header(&d.join("pooled/series.csv")).contains(&"noise_factor".to_string()));
-    assert!(d.join("pooled/stats.csv").exists());
-    // opt-in: marked in metadata.json, a series.csv column, no statistics
-    assert_eq!(m["format_version"], mp["format_version"]);
-    assert_eq!(m["noise"]["mode"], "per_series");
-    assert_eq!(m["options"]["noise"], "per_series");
-    assert!(m["noise"]["prior"]["scale"].as_f64().unwrap() > 0.0);
-    assert_eq!(m["statistics"]["status"], "disabled");
-    assert!(!d.join("per/stats.csv").exists());
-    let h = header(&d.join("per/series.csv"));
-    let pos = |c: &str| h.iter().position(|x| x == c).unwrap();
-    assert_eq!(pos("noise_factor") + 1, pos("ptm_id"));
-
-    // noise_sd = pooled noise_sd × sqrt(factor), row by row
-    let factors: std::collections::HashMap<String, f64> =
-        csv::Reader::from_path(d.join("per/series.csv"))
-            .unwrap()
-            .records()
-            .map(|r| {
-                let r = r.unwrap();
-                (r[0].to_string(), r[pos("noise_factor")].parse().unwrap())
-            })
-            .collect();
-    let read = |p: &Path| -> Vec<(String, f64)> {
-        let mut rd = csv::Reader::from_path(p).unwrap();
-        let h = rd.headers().unwrap().clone();
-        let c = h.iter().position(|x| x == "noise_sd").unwrap();
-        rd.records()
-            .map(|r| {
-                let r = r.unwrap();
-                (r[0].to_string(), r[c].parse().unwrap())
-            })
-            .collect()
-    };
-    for ((site, a), (_, b)) in read(&d.join("pooled/observations.csv"))
-        .into_iter()
-        .zip(read(&d.join("per/observations.csv")))
-    {
-        assert!(
-            (b - a * factors[&site].sqrt()).abs() < 1e-12,
-            "{site}: {a} {b}"
-        );
+        for o in observations(false) {
+            w.write_record([
+                o.site_id,
+                o.condition,
+                o.replicate,
+                o.time.to_string(),
+                o.value.to_string(),
+            ])
+            .unwrap();
+        }
+        w.flush().unwrap();
+        p
     }
-    // the figures reproduce the per-series curves (plot checks this) and have no slider
-    let html = std::fs::read_to_string(d.join("per/figures/curves.html")).unwrap();
-    assert!(html.contains("noise per series (opt-in)"));
+
+    fn cli_smooth(input: &Path, out: &Path, extra: &[&str]) {
+        let o = Command::new(env!("CARGO_BIN_EXE_ptmcurve"))
+            .args([
+                "smooth",
+                "-q",
+                "--value-type",
+                "log2-intensity",
+                "--time-unit",
+                "min",
+                "--input",
+            ])
+            .arg(input)
+            .arg("--out")
+            .arg(out)
+            .args(extra)
+            .output()
+            .unwrap();
+        assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    }
+
+    fn header(p: &Path) -> Vec<String> {
+        let mut r = csv::Reader::from_path(p).unwrap();
+        r.headers().unwrap().iter().map(String::from).collect()
+    }
+
+    #[test]
+    fn cli_writes_the_factor_only_when_asked() {
+        let d = tmp("cli");
+        let input = write_table(&d);
+        cli_smooth(&input, &d.join("pooled"), &[]);
+        cli_smooth(&input, &d.join("per"), &["--noise", "per_series"]);
+
+        let mp: serde_json::Value =
+            serde_json::from_reader(std::fs::File::open(d.join("pooled/metadata.json")).unwrap())
+                .unwrap();
+        let m: serde_json::Value =
+            serde_json::from_reader(std::fs::File::open(d.join("per/metadata.json")).unwrap())
+                .unwrap();
+        // default: no trace of the option, same format version
+        assert!(mp.get("noise").is_none());
+        assert!(mp["options"].get("noise").is_none());
+        assert!(!header(&d.join("pooled/series.csv")).contains(&"noise_factor".to_string()));
+        assert!(d.join("pooled/stats.csv").exists());
+        // opt-in: marked in metadata.json, a series.csv column, no statistics
+        assert_eq!(m["format_version"], mp["format_version"]);
+        assert_eq!(m["noise"]["mode"], "per_series");
+        assert_eq!(m["options"]["noise"], "per_series");
+        assert!(m["noise"]["prior"]["scale"].as_f64().unwrap() > 0.0);
+        assert_eq!(m["statistics"]["status"], "disabled");
+        assert!(!d.join("per/stats.csv").exists());
+        let h = header(&d.join("per/series.csv"));
+        let pos = |c: &str| h.iter().position(|x| x == c).unwrap();
+        assert_eq!(pos("noise_factor") + 1, pos("ptm_id"));
+
+        // noise_sd = pooled noise_sd × sqrt(factor), row by row
+        let factors: std::collections::HashMap<String, f64> =
+            csv::Reader::from_path(d.join("per/series.csv"))
+                .unwrap()
+                .records()
+                .map(|r| {
+                    let r = r.unwrap();
+                    (r[0].to_string(), r[pos("noise_factor")].parse().unwrap())
+                })
+                .collect();
+        let read = |p: &Path| -> Vec<(String, f64)> {
+            let mut rd = csv::Reader::from_path(p).unwrap();
+            let h = rd.headers().unwrap().clone();
+            let c = h.iter().position(|x| x == "noise_sd").unwrap();
+            rd.records()
+                .map(|r| {
+                    let r = r.unwrap();
+                    (r[0].to_string(), r[c].parse().unwrap())
+                })
+                .collect()
+        };
+        for ((site, a), (_, b)) in read(&d.join("pooled/observations.csv"))
+            .into_iter()
+            .zip(read(&d.join("per/observations.csv")))
+        {
+            assert!(
+                (b - a * factors[&site].sqrt()).abs() < 1e-12,
+                "{site}: {a} {b}"
+            );
+        }
+        // the figures reproduce the per-series curves (plot checks this) and have no slider
+        let html = std::fs::read_to_string(d.join("per/figures/curves.html")).unwrap();
+        assert!(html.contains("noise per series (opt-in)"));
+    }
 }
