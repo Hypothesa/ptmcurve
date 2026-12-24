@@ -45,9 +45,10 @@ tech_replicate, …]` (unknown columns are refused), passed to `ptmcurve smooth 
 and `--time-unit`. The automatic file readers recognise phospho site
 reports; with them you supply only the experimental design.
 
-> **Status:** 0.5.0: bundle format 3 (canonical identifiers, the noise each
-> value carried, extrapolation flags, JSON schemas); see the
-> [changelog](CHANGELOG.md). 0.3.0 was the first release of the Rust crate;
+> **Status:** 0.5.1: Python bindings (`import ptmcurve`, see
+> [Use it from Python](docs/python.md)); bundle format 3 since 0.5.0
+> (canonical identifiers, the noise each value carried, extrapolation flags,
+> JSON schemas); see the [changelog](CHANGELOG.md). 0.3.0 was the first release of the Rust crate;
 > it replaced the Python package (≤ 0.2). See
 > [deviations](https://bibymaths.github.io/ptmcurve/api/ptmcurve/guide/deviations/index.html)
 > for what changed and which bugs were fixed.
@@ -119,9 +120,9 @@ before interpreting curves from sparse data.
 ## Install
 
 ```sh
-cargo install --git https://github.com/bibymaths/ptmcurve --tag v0.5.0 --features cli
+cargo install --git https://github.com/bibymaths/ptmcurve --tag v0.5.1 --features cli
 # with the hierarchical NUTS mode:
-cargo install --git https://github.com/bibymaths/ptmcurve --tag v0.5.0 --features cli,bayes
+cargo install --git https://github.com/bibymaths/ptmcurve --tag v0.5.1 --features cli,bayes
 ```
 
 Pure Rust, with no C or LAPACK dependencies. The command needs Rust 1.92 or

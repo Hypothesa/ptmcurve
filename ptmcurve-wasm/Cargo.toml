@@ -11,4 +11,4 @@ description = "WebAssembly build of the ptmcurve GP posterior for the HTML viewe
 crate-type = ["cdylib"]
 
 [dependencies]
-ptmcurve = { version = "0.5.0", path = "..", default-features = false }
+ptmcurve = { version = "0.5.1", path = "..", default-features = false }
