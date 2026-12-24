@@ -298,6 +298,11 @@ trigger the uniformity warning, and the LLR histograms rise towards p = 1 as
 well as p = 0. Both are consistent with the pooled noise model not fitting
 every series; this has not been investigated further.
 
+**Investigated (#19, 2026-12-24):** [LLR_PVALUES.md](LLR_PVALUES.md). The
+spread of noise variances between series is enough to cause both effects: a
+null simulation with no signal and the d0 of PXD043370 reproduces the U shape
+and the warning.
+
 ## Decision on d0 (2026-12-22) and next experiment
 
 0.5.0 keeps one pooled noise variance per dataset (option A).
