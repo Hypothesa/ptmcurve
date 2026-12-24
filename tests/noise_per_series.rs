@@ -114,6 +114,51 @@ fn unavailable_with_known_sigma_and_closed_form() {
     assert!(e.to_string().contains("cannot be combined"), "{e}");
 }
 
+#[test]
+fn known_sigma_on_a_series_too_small_to_smooth_is_also_refused() {
+    let mut obs = observations(false);
+    // a series observed at one time only, with sigma: not smoothed, but its
+    // noise_sd would carry the factor
+    for r in 0..3 {
+        obs.push(Observation {
+            site_id: "lonely".into(),
+            condition: "A".into(),
+            replicate: r.to_string(),
+            time: 10.0,
+            value: 20.0 + r as f64 * 0.1,
+            sigma: Some(0.2),
+            tech_replicate: None,
+        });
+    }
+    let meta = DatasetMeta {
+        dataset_id: "noise".into(),
+        time_unit: "min".into(),
+        value_type: ValueType::Log2Intensity,
+        warp: Warp::Identity,
+    };
+    let ds = Dataset::new(meta, obs).unwrap();
+    let e = smooth(
+        &ds,
+        &SmoothOptions {
+            noise: NoiseMode::PerSeries,
+            ..Default::default()
+        },
+    )
+    .unwrap_err();
+    assert!(e.to_string().contains("known per-observation sigma"), "{e}");
+    // the shape comparison runs under per_series noise too
+    let res = smooth(
+        &dataset(false),
+        &SmoothOptions {
+            noise: NoiseMode::PerSeries,
+            shapes: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert!(res.series.iter().all(|s| s.shapes.is_some()));
+}
+
 /// The command line (feature `cli`).
 #[cfg(feature = "cli")]
 mod cli {
@@ -234,5 +279,16 @@ mod cli {
         // the figures reproduce the per-series curves (plot checks this) and have no slider
         let html = std::fs::read_to_string(d.join("per/figures/curves.html")).unwrap();
         assert!(html.contains("noise per series (opt-in)"));
+        // no slider: the WebAssembly posterior is not embedded
+        let wasm = html
+            .split(r#"<script type="application/octet-stream" id="wasm">"#)
+            .nth(1)
+            .map(|rest| rest.split("</script>").next().unwrap_or(""));
+        assert_eq!(wasm, Some(""), "per_series figure embeds the slider");
+        let pooled = std::fs::read_to_string(d.join("pooled/figures/curves.html")).unwrap();
+        assert!(
+            !pooled.contains(r#"id="wasm"></script>"#),
+            "the default figure has the slider"
+        );
     }
 }

@@ -1,0 +1,6 @@
+case | KS-free summary: hist of p_llr (10 bins, % ) | share p<0.05 | warnings
+equal_fixed | 10.4 9.6 9.8 10.5 9.7 10.3 9.7 9.9 9.9 10.2 | 0.0507 | [] | hyper 0.5583 sf2 0.2913 l 122 | quietest 10%: p>0.9 0.095 p<0.1 0.110 | noisiest 10%: p>0.9 0.099 p<0.1 0.097
+spread_fixed | 11.7 3.9 3.5 4.3 4.7 5.8 7.2 10.1 15.4 33.5 | 0.0907 | ['p-values above 0.5 are not close to uniform (a bin is 133 % '] | hyper 0.5583 sf2 0.2913 l 122 | quietest 10%: p>0.9 0.853 p<0.1 0.000 | noisiest 10%: p>0.9 0.011 p<0.1 0.725
+spread_fitted | 4.6 3.0 4.0 5.0 6.0 8.9 11.7 14.0 16.9 25.8 | 0.0329 | ['p-values above 0.5 are not close to uniform (a bin is 67 % o'] | hyper 1.0254 sf2 0.4532 l 2830 | quietest 10%: p>0.9 0.504 p<0.1 0.000 | noisiest 10%: p>0.9 0.041 p<0.1 0.345
+spread_mean1_fixed | 5.8 2.1 1.9 2.6 3.0 4.1 5.4 8.3 14.4 52.5 | 0.0453 | ['p-values above 0.5 are not close to uniform (a bin is 210 % '] | hyper 0.5583 sf2 0.2913 l 122 | quietest 10%: p>0.9 0.977 p<0.1 0.000 | noisiest 10%: p>0.9 0.036 p<0.1 0.497
+spread_median1_fixed | 24.3 6.7 6.0 6.6 6.7 6.8 7.9 8.7 11.0 15.3 | 0.1948 | ['p-values above 0.5 are not close to uniform (a bin is 53 % o'] | hyper 0.5583 sf2 0.2913 l 122 | quietest 10%: p>0.9 0.524 p<0.1 0.000 | noisiest 10%: p>0.9 0.004 p<0.1 0.868

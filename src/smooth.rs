@@ -350,7 +350,11 @@ pub fn smooth_with_progress(
                 "per_series noise is not available in hierarchical mode".into(),
             ));
         }
-        if data.iter().any(|d| d.obs_var.iter().any(|&v| v > 0.0)) {
+        // every series, smoothable or not: noise_sd is written for all of them
+        if series
+            .iter()
+            .any(|s| s.data.obs_var.iter().any(|&v| v > 0.0))
+        {
             return Err(Error::InvalidInput(
                 "per_series noise scales the fitted noise terms, but the input has known \
                  per-observation sigma: use the pooled noise"
@@ -506,6 +510,18 @@ pub fn smooth_with_progress(
             r.signal_var = s2;
             r.noise_factor = factor;
             if let (Some(so), false) = (&shape_opts, r.not_smoothable) {
+                // per_series noise: the shape fits get the series' noise too
+                let scaled;
+                let so = match factor {
+                    Some(f) => {
+                        scaled = crate::shapes::ShapeOptions {
+                            noise_var: so.noise_var * f,
+                            ..so.clone()
+                        };
+                        &scaled
+                    }
+                    None => so,
+                };
                 r.shapes = Some(crate::shapes::fit_shapes(
                     &s.times,
                     &s.data.y,

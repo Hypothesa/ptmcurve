@@ -11,7 +11,9 @@ Without the new option, the output, command line and file formats are unchanged 
 
 ### ⚠️ API
 
-- New public fields: `SmoothOptions::noise`, `SeriesResult::noise_factor` and `SmoothResult::noise_prior`. Code that builds these structs with a struct literal and no `..Default::default()` needs the new fields.
+- New public fields: `SmoothOptions::noise`, `SeriesResult::noise_factor` and `SmoothResult::noise_prior`. Code that builds these structs with a struct literal and no `..Default::default()` needs the new fields. Under Cargo's semver rules this makes the next release 0.6.0, not 0.5.2.
+- The Python package's own log lines now use the target `ptmcurve`, like the binary's (they used `_ptmcurve`). Only a `RUST_LOG` directive naming `_ptmcurve` notices.
+- `metadata.schema.json` and `series.schema.json` describe the opt-in `noise` and `noise_factor`.
 
 ### 📚 Investigations
 

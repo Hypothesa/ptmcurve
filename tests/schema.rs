@@ -5,8 +5,8 @@
 
 use std::path::{Path, PathBuf};
 
-use ptmcurve::data::{Dataset, DatasetMeta, ValueType, Warp};
-use ptmcurve::smooth::{ScaleMode, SmoothOptions, smooth};
+use ptmcurve::data::{Dataset, DatasetMeta, Observation, ValueType, Warp};
+use ptmcurve::smooth::{NoiseMode, ScaleMode, SmoothOptions, smooth};
 use serde_json::{Map, Value};
 
 const TABLES: [&str; 8] = [
@@ -197,9 +197,15 @@ fn every_table_and_the_metadata_validate() {
         },
     )
     .unwrap();
-    for scale in [ScaleMode::Ml, ScaleMode::ClosedForm] {
+    for (scale, noise) in [
+        (ScaleMode::Ml, NoiseMode::Pooled),
+        (ScaleMode::ClosedForm, NoiseMode::Pooled),
+        // one replicate per time: no prior, every factor 1
+        (ScaleMode::Ml, NoiseMode::PerSeries),
+    ] {
         let opts = SmoothOptions {
             scale,
+            noise,
             n_samples: 2,
             keep_covariance: true,
             shapes: true,
@@ -207,7 +213,7 @@ fn every_table_and_the_metadata_validate() {
         };
         let res = smooth(&ds, &opts).unwrap();
         let st = ptmcurve::stats::compute(&ds, &res, &Default::default()).unwrap();
-        let dir = tmp(&format!("{scale:?}"));
+        let dir = tmp(&format!("{scale:?}-{noise:?}"));
         ptmcurve::bundle::write_bundle_with_stats(&dir, &ds, &res, None, &st).unwrap();
         check_metadata(&dir);
         for t in TABLES {
@@ -219,6 +225,52 @@ fn every_table_and_the_metadata_validate() {
         }
         let _ = std::fs::remove_dir_all(&dir);
     }
+}
+
+/// `--noise per_series` with a fitted prior: `metadata.json` → `noise` and
+/// `series.csv` `noise_factor` validate.
+#[test]
+fn a_per_series_noise_bundle_validates() {
+    let mut obs = vec![];
+    for s in 0..12 {
+        for (i, t) in [0.0, 10.0, 30.0].into_iter().enumerate() {
+            for r in 0..3 {
+                let wobble = (((s * 7 + i * 3 + r * 5) % 11) as f64 - 5.0) / 10.0;
+                obs.push(Observation {
+                    site_id: format!("s{s}"),
+                    condition: "A".into(),
+                    replicate: r.to_string(),
+                    time: t,
+                    value: 20.0 + t / 30.0 + wobble * (1.0 + (s % 3) as f64),
+                    sigma: None,
+                    tech_replicate: None,
+                });
+            }
+        }
+    }
+    let meta = DatasetMeta {
+        dataset_id: "d".into(),
+        time_unit: "min".into(),
+        value_type: ValueType::Log2Intensity,
+        warp: Warp::Identity,
+    };
+    let ds = Dataset::new(meta, obs).unwrap();
+    let opts = SmoothOptions {
+        noise: NoiseMode::PerSeries,
+        ..Default::default()
+    };
+    let res = smooth(&ds, &opts).unwrap();
+    assert!(res.noise_prior.is_some());
+    let st = ptmcurve::stats::compute(&ds, &res, &Default::default()).unwrap();
+    let dir = tmp("per-series-prior");
+    ptmcurve::bundle::write_bundle_with_stats(&dir, &ds, &res, None, &st).unwrap();
+    let m = check_metadata(&dir);
+    assert_eq!(m["noise"]["mode"], "per_series");
+    assert!(m["noise"]["prior"]["scale"].is_number());
+    for t in ["curves", "series", "observations"] {
+        assert!(check_table(&dir, t) > 0, "{t}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]

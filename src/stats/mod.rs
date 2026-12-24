@@ -190,7 +190,8 @@ impl Stats {
 /// was smoothed from.
 ///
 /// Disabled (not an error) when `opts.enabled` is false, under
-/// [`ScaleMode::ClosedForm`] ([`CLOSED_FORM_STATS_DISABLED`]) and in
+/// [`ScaleMode::ClosedForm`] ([`CLOSED_FORM_STATS_DISABLED`]), under
+/// [`NoiseMode::PerSeries`] ([`PER_SERIES_NOISE_STATS_DISABLED`]) and in
 /// hierarchical mode ([`HIERARCHICAL_STATS_DISABLED`]).
 pub fn compute(ds: &Dataset, res: &SmoothResult, opts: &StatsOptions) -> Result<Stats> {
     let started = Instant::now();

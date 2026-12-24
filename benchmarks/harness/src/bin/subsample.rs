@@ -204,6 +204,9 @@ fn unit_mean_var(m: &[(f64, Option<String>, f64)], r: ReplicateNoise, noise: f64
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let a = Args::parse();
+    if a.noise == NoiseMode::PerSeries && a.scale == ScaleMode::ClosedForm {
+        return Err("--noise per_series and --scale closed_form cannot be combined (as in ptmcurve::smooth)".into());
+    }
     let started = std::time::Instant::now();
     let mut per_series_rows: Vec<String> = Vec::new();
     let warp = a

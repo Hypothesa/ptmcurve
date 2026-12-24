@@ -21,6 +21,9 @@ cases = {
     "equal_fixed": (np.ones(N), ["--fixed-hyper", "122.5,0.2913,0.5583"]),
     "spread_fixed": (lam_spread, ["--fixed-hyper", "122.5,0.2913,0.5583"]),
     "spread_fitted": (lam_spread, []),
+    # the same spread without a level shift against the fixed pooled noise
+    "spread_mean1_fixed": (lam_spread / lam_spread.mean(), ["--fixed-hyper", "122.5,0.2913,0.5583"]),
+    "spread_median1_fixed": (lam_spread / np.median(lam_spread), ["--fixed-hyper", "122.5,0.2913,0.5583"]),
 }
 print("case | KS-free summary: hist of p_llr (10 bins, % ) | share p<0.05 | warnings")
 for name, (lam, extra) in cases.items():

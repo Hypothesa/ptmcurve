@@ -376,6 +376,53 @@
           "minimum": 0
         }
       }
+    },
+    "noise": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "prior"
+      ],
+      "description": "Only under --noise per_series (opt-in); absent means the pooled noise of the default. With it, series.csv has noise_factor, noise_sd and curves sd include the factor, and the statistics are disabled.",
+      "properties": {
+        "mode": {
+          "const": "per_series"
+        },
+        "prior": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "d0",
+            "scale",
+            "n_used",
+            "n_zero_var"
+          ],
+          "description": "Scaled inverse chi-square prior of the per-series noise factors (Smyth's moment estimates); null when fewer than two series have replicate spread (every factor is 1).",
+          "properties": {
+            "d0": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "description": "prior degrees of freedom; \"inf\" = no spread beyond sampling variation"
+            },
+            "scale": {
+              "type": "number",
+              "description": "prior scale of the factor (1 = the pooled noise)"
+            },
+            "n_used": {
+              "type": "integer"
+            },
+            "n_zero_var": {
+              "type": "integer"
+            }
+          }
+        }
+      }
     }
   }
 }
