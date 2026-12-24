@@ -142,8 +142,8 @@ every noise term of series \\(g\\) by a factor \\(\tilde\lambda_g\\)
 
 Caveats:
 
-* **Opt-in, not the default.** Whether it should become the default is the
-  owner's decision. Held-out coverage against the default, on the three
+* **Opt-in, not the default.** Pooled noise stays the default (owner's
+  decision, 2026-12-24). Held-out coverage against the default, on the three
   datasets with replicate spread, is in `benchmarks/reports/NOISE.md`.
   The bands are 10–21 % narrower, and 50 % coverage moves to nominal. But
   the 90 % band under-covers at k = 2 (0.82–0.84), and over all k it is

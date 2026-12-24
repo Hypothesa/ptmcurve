@@ -20,8 +20,8 @@ with replicate spread, the per-series noise narrows the bands by 10–21 %:
   |coverage − 0.9|.
 - **RMSE:** changes by −0.3 % to +0.4 %.
 
-The option stays **opt-in** (`--noise per_series`); the default is
-unchanged. Making it the default is the owner's decision.
+**Decision (owner, 2026-12-24): pooled noise stays the default.**
+`--noise per_series` stays opt-in.
 
 Protocol: [RESULTS.md](RESULTS.md) (pooled refit on the k training times of
 each subset, held-out interior times scored per biological unit, 50 % and

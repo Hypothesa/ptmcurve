@@ -319,4 +319,5 @@ The closed-form per-series scale (`--scale closed_form`) is not adopted.
 **Result of B (2026-12-24):** [NOISE.md](NOISE.md). Opt-in as
 `--noise per_series`, not the default. It narrows the bands, which moves
 50 % coverage to nominal everywhere. But the 90 % band is too narrow at
-k = 2, and worse over all k on all three datasets. C was not tried.
+k = 2, and worse over all k on all three datasets. C was not tried. Owner's decision (2026-12-24): pooled noise
+stays the default; per_series stays opt-in.
