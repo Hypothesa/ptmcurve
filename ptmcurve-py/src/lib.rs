@@ -552,7 +552,7 @@ fn run_smooth(
         if hierarchical && !no_plot {
             tracing::info!("no figures for a hierarchical bundle");
         } else if !no_plot {
-            draw(&out)?;
+            draw(&out, None, &ptmcurve::plot::PlotOptions::default())?;
         }
         Ok(())
     });
@@ -562,11 +562,15 @@ fn run_smooth(
     result
 }
 
-/// The binary's `draw(bundle, None, &PlotOptions::default(), ..)`: `<bundle>/figures/curves.{svg,pdf,html}`.
-fn draw(bundle: &Path) -> BoxResult<()> {
-    let opts = ptmcurve::plot::PlotOptions::default();
-    let stem = bundle.join("figures").join("curves");
-    let r = ptmcurve::plot::plot_bundle(bundle, &stem, &opts)?;
+/// The binary's `draw`: draws `bundle` to `out` (default `<bundle>/figures/curves`), logs what was written and
+/// returns the SVG, PDF and HTML paths.
+fn draw(
+    bundle: &Path,
+    out: Option<&Path>,
+    opts: &ptmcurve::plot::PlotOptions,
+) -> BoxResult<(PathBuf, PathBuf, PathBuf)> {
+    let stem = out.map_or_else(|| bundle.join("figures").join("curves"), Path::to_path_buf);
+    let r = ptmcurve::plot::plot_bundle(bundle, &stem, opts)?;
     if opts.sites.is_empty() {
         tracing::info!(
             eligible = r.eligible,
@@ -582,7 +586,89 @@ fn draw(bundle: &Path) -> BoxResult<()> {
         r.pdf.display(),
         r.html.display()
     );
-    Ok(())
+    Ok((r.svg, r.pdf, r.html))
+}
+
+/// `ptmcurve plot BUNDLE [--out OUT] ...`, every option with the binary's default. Returns (svg, pdf, html).
+#[pyfunction]
+#[pyo3(signature = (
+    bundle, out=None, *, sites=Vec::new(), top=12, rank="change", min_times=2, conditions=Vec::new(), columns=3,
+    length_scales=Vec::new(), log_time=None, linear_time=false, slider=true,
+))]
+#[allow(clippy::too_many_arguments)]
+fn run_plot(
+    py: Python<'_>,
+    bundle: PathBuf,
+    out: Option<PathBuf>,
+    sites: Vec<String>,
+    top: usize,
+    rank: &str,
+    min_times: usize,
+    conditions: Vec<String>,
+    columns: usize,
+    length_scales: Vec<f64>,
+    log_time: Option<f64>,
+    linear_time: bool,
+    slider: bool,
+) -> PyResult<(PathBuf, PathBuf, PathBuf)> {
+    use ptmcurve::plot::{PlotOptions, Rank, TimeAxis};
+    let rank = match rank {
+        "change" => Rank::Change,
+        "bend" => Rank::Bend,
+        r => {
+            return Err(value_err(format!(
+                "invalid rank {r:?} (possible values: change, bend)"
+            )));
+        }
+    };
+    if log_time.is_some() && linear_time {
+        return Err(value_err(
+            "log_time and linear_time cannot be used together".into(),
+        ));
+    }
+    let opts = PlotOptions {
+        sites,
+        top,
+        rank,
+        min_times,
+        conditions,
+        columns,
+        length_scales,
+        slider,
+        time_axis: match (log_time, linear_time) {
+            (Some(off), _) => TimeAxis::Log(off),
+            (None, true) => TimeAxis::Linear,
+            (None, false) => TimeAxis::Auto,
+        },
+    };
+    run(py, move || draw(&bundle, out.as_deref(), &opts))
+}
+
+/// `ptmcurve inspect FILE [--design D]`: the report the binary prints, as JSON text.
+#[pyfunction]
+#[pyo3(signature = (file, design=None))]
+fn run_inspect(py: Python<'_>, file: PathBuf, design: Option<PathBuf>) -> PyResult<String> {
+    run(py, move || {
+        let ing = ingest::read(&file)?;
+        let design = design::resolve(&ing.samples, &file, design.as_deref());
+        let n_missing = ing.rows.iter().filter(|r| r.value.is_nan()).count();
+        let report = serde_json::json!({
+            "detected": ing.source,
+            "value_type": ing.value_type,
+            "n_sites": ing.n_sites,
+            "n_samples": ing.samples.len(),
+            "samples": ing.samples,
+            "n_values": ing.rows.len(),
+            "n_missing_values": n_missing,
+            "rows_dropped": ing.dropped,
+            "notes": ing.notes,
+            "design": match &design {
+                Ok(d) => serde_json::to_value(d)?,
+                Err(e) => serde_json::json!({ "error": e.to_string() }),
+            },
+        });
+        Ok(serde_json::to_string(&report)?)
+    })
 }
 
 #[pymodule]
@@ -599,5 +685,7 @@ fn _ptmcurve(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(run_convert, m)?)?;
     m.add_function(wrap_pyfunction!(run_entities, m)?)?;
     m.add_function(wrap_pyfunction!(run_smooth, m)?)?;
+    m.add_function(wrap_pyfunction!(run_plot, m)?)?;
+    m.add_function(wrap_pyfunction!(run_inspect, m)?)?;
     Ok(())
 }

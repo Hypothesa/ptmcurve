@@ -122,3 +122,55 @@ def test_smooth_errors_carry_the_cli_message(cli, long_table, tmp_path):
     with pytest.raises(ptmcurve.PtmcurveError) as e:
         ptmcurve.smooth(long_table, tmp_path / "py")
     assert str(e.value) == message
+
+
+def test_inspect_matches_cli(cli, maxquant, design_table, tmp_path):
+    for extra, kwargs in (([], {}), (["--design", design_table], {"design": design_table})):
+        r = run_cli(cli, "inspect", maxquant, *extra, cwd=tmp_path)
+        assert r.returncode == 0, r.stderr
+        assert ptmcurve.inspect(maxquant, **kwargs) == json.loads(r.stdout)
+
+
+def test_inspect_reports_a_missing_design_as_the_cli_does(cli, tmp_path):
+    p = tmp_path / "Phospho (STY)Sites.txt"
+    header = ["Proteins", "Positions within proteins", "Leading proteins", "Localization prob", "Amino acid",
+              "Phospho (STY) Probabilities", "Intensity", "Intensity ES2_1", "Intensity ES2_2", "Reverse",
+              "Potential contaminant"]
+    p.write_text("\t".join(header) + "\nP1\t3\tP1\t0.9\tS\tAAS(0.9)K\t1\t2\t4\t\t\n")
+    # sample names without times: the design cannot be inferred
+    r = run_cli(cli, "inspect", p, cwd=tmp_path)
+    assert r.returncode == 0, r.stderr
+    got = ptmcurve.inspect(p)
+    assert got == json.loads(r.stdout)
+    assert "error" in got["design"]
+
+
+@pytest.mark.parametrize(
+    ("cli_args", "kwargs"),
+    [
+        ([], {}),
+        (
+            ["--top", "3", "--rank", "bend", "--columns", "2", "--no-slider", "--linear-time"],
+            {"top": 3, "rank": "bend", "columns": 2, "slider": False, "linear_time": True},
+        ),
+        (
+            ["--sites", "S0,S1", "--conditions", "ctrl", "--length-scales", "5,50", "--log-time", "1"],
+            {"sites": ["S0", "S1"], "conditions": ["ctrl"], "length_scales": [5, 50], "log_time": 1},
+        ),
+    ],
+)
+def test_plot_matches_cli(cli, long_table, tmp_path, cli_args, kwargs):
+    b = ptmcurve.smooth(long_table, tmp_path / "b", "log2-intensity", "min", no_plot=True)
+    r = run_cli(cli, "plot", b.folder, "--out", tmp_path / "cli" / "fig", *cli_args, cwd=tmp_path)
+    assert r.returncode == 0, r.stderr
+    got = ptmcurve.plot(b, tmp_path / "py" / "fig", **kwargs)
+    assert got == {k: tmp_path / "py" / f"fig.{k}" for k in ("svg", "pdf", "html")}
+    for k, path in got.items():
+        assert path.read_bytes() == (tmp_path / "cli" / f"fig.{k}").read_bytes(), k
+
+
+def test_plot_default_stem_is_the_bundle_figures(long_table, tmp_path):
+    b = ptmcurve.smooth(long_table, tmp_path / "b", "log2-intensity", "min", no_plot=True)
+    got = ptmcurve.plot(tmp_path / "b")
+    assert got["html"] == tmp_path / "b" / "figures" / "curves.html"
+    assert b.page() == got["html"]

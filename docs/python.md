@@ -50,7 +50,9 @@ assert again.observations.shape[0] == 8
 | `ptmcurve.convert(file, out, design=None)` | `ptmcurve convert FILE --out OUT` | `Converted(path, dropped, notes, design)`: the CSV's `Path`, rows dropped by reason, the reader's notes, and with `design=` the design resolved as `ptmcurve inspect --design` reports it |
 | `ptmcurve.entities(input, out, entity_kind="ptm_site")` | `ptmcurve entities --input INPUT --out OUT` | the CSV's `Path` |
 | `ptmcurve.smooth(input, out, value_type=None, time_unit=None, id_map=None, **options)` | `ptmcurve smooth --input INPUT --out OUT ...` | `Bundle(out)` |
-| `ptmcurve.Bundle(folder)` | — | `.curves`, `.series`, `.observations`, `.stats`, `.contrasts` (DataFrames; `stats` and `contrasts` are `None` without statistics), `.metadata` (dict) |
+| `ptmcurve.plot(bundle, out=None, sites=None, top=12, rank="change", ...)` | `ptmcurve plot BUNDLE [--out OUT] ...` | `{"svg": Path, "pdf": Path, "html": Path}` |
+| `ptmcurve.inspect(file, design=None)` | `ptmcurve inspect FILE [--design D]` | the report the command prints, as a dict |
+| `ptmcurve.Bundle(folder)` | — | `.curves`, `.series`, `.observations`, `.stats`, `.contrasts`, `.shapes`, `.samples`, `.covariance` (DataFrames; `stats` and `contrasts` are `None` without statistics, the last three unless `smooth` was asked for them), `.metadata` (dict), `.page()` (`figures/curves.html`, the page with the length-scale slider) |
 
 Every option of `smooth` is the command's option with `-` written `_`, and
 the same default: `design=`, `entity_kind=`, `min_localization_prob=`,
@@ -61,6 +63,9 @@ the same default: `design=`, `entity_kind=`, `min_localization_prob=`,
 `num_chains=`, `max_tree_depth=`, `keep_draws=`, `no_plot=True`. `ptmcurve
 smooth --help` describes them. `progress=` takes a callable that gets
 `{"stage", "done", "total", "non_converged"}` while the curves are fitted.
+The options of `plot` are the command's in the same way: `min_times=`,
+`conditions=[...]`, `columns=`, `length_scales=[...]`, `log_time=OFFSET`,
+`linear_time=True`, `slider=False` (`--no-slider`).
 
 Messages go to the `logging` logger `"ptmcurve"` with the command line's text;
 `RUST_LOG` sets the filter as for the binary. An error raises

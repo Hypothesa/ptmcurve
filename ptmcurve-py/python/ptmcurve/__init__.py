@@ -6,8 +6,11 @@
 * :func:`smooth` is ``ptmcurve smooth``: the same options with the same defaults (``--no-stats`` is
   ``no_stats=True``, ``--fixed-hyper L,SF2,SN2`` is ``fixed_hyper=(L, SF2, SN2)``, and so on). It returns the
   :class:`Bundle` it wrote.
-* :class:`Bundle` reads a bundle folder: ``curves``, ``series``, ``observations``, ``stats``, ``contrasts`` as pandas
-  DataFrames and ``metadata`` as a dict.
+* :func:`plot` is ``ptmcurve plot``: SVG, PDF and an HTML page with a live length-scale slider.
+* :func:`inspect` is ``ptmcurve inspect``: what is in a quantified file, as a dict.
+* :class:`Bundle` reads a bundle folder: ``curves``, ``series``, ``observations``, ``stats``, ``contrasts``,
+  ``shapes``, ``samples``, ``covariance`` as pandas DataFrames, ``metadata`` as a dict, and ``page()`` the
+  interactive HTML.
 
 The work runs in Rust with the GIL released and calls the core crate's functions as the command line does, so a
 bundle written here is the bundle ``ptmcurve smooth`` writes for the same input and options. Messages go to the
@@ -40,6 +43,8 @@ __all__ = [
     "__version__",
     "convert",
     "entities",
+    "inspect",
+    "plot",
     "smooth",
 ]
 
@@ -51,7 +56,6 @@ _TEXT_COLUMNS = (
     "condition",
     "replicate",
     "tech_replicate",
-    "sample",
     "ptm_id",
     "protein",
     "gene",
@@ -184,13 +188,65 @@ def smooth(
     return Bundle(out)
 
 
+def plot(
+    bundle: StrPath | Bundle,
+    out: StrPath | None = None,
+    *,
+    sites: Sequence[str] | None = None,
+    top: int = 12,
+    rank: str = "change",
+    min_times: int = 2,
+    conditions: Sequence[str] | None = None,
+    columns: int = 3,
+    length_scales: Sequence[float] | None = None,
+    log_time: float | None = None,
+    linear_time: bool = False,
+    slider: bool = True,
+) -> dict[str, Path]:
+    """``ptmcurve plot BUNDLE [--out OUT] ...``; returns ``{"svg": Path, "pdf": Path, "html": Path}``.
+
+    ``out`` is the output stem (``<out>.svg``, ``.pdf``, ``.html``; default ``<bundle>/figures/curves``). The
+    keywords are the command's options with the same defaults: ``sites`` (default: the best ``top`` sites by
+    ``rank``, ``"change"`` or ``"bend"``), ``min_times``, ``conditions`` (default: all), ``columns``,
+    ``length_scales``, ``log_time`` (the command's ``--log-time OFFSET``: draw time as log10(time + OFFSET)),
+    ``linear_time`` (``--linear-time``; by default time is drawn on a log axis only for a log-warped bundle) and
+    ``slider`` (``False`` is ``--no-slider``).
+    """
+    folder = bundle.folder if isinstance(bundle, Bundle) else Path(bundle)
+    svg, pdf, html = _ptmcurve.run_plot(
+        _os.fspath(folder),
+        None if out is None else _os.fspath(out),
+        sites=list(sites or []),
+        top=top,
+        rank=rank,
+        min_times=min_times,
+        conditions=list(conditions or []),
+        columns=columns,
+        length_scales=[float(x) for x in (length_scales or [])],
+        log_time=log_time,
+        linear_time=linear_time,
+        slider=slider,
+    )
+    return {"svg": Path(svg), "pdf": Path(pdf), "html": Path(html)}
+
+
+def inspect(file: StrPath, design: StrPath | None = None) -> dict[str, Any]:
+    """``ptmcurve inspect FILE [--design DESIGN]``: the report the command prints, as a dict.
+
+    Keys: ``detected`` (tool, variant, file, SHA-256), ``value_type``, ``n_sites``, ``n_samples``, ``samples``,
+    ``n_values``, ``n_missing_values``, ``rows_dropped`` (by reason), ``notes`` and ``design`` (the resolved design,
+    or ``{"error": ...}`` saying what is missing, as the command reports it).
+    """
+    return _json.loads(_ptmcurve.run_inspect(_os.fspath(file), None if design is None else _os.fspath(design)))
+
+
 class Bundle:
     """A bundle folder written by ``ptmcurve smooth``, its tables read as pandas DataFrames.
 
     Each table is read once, when first used, from the CSV of the same name (``docs/bundle.md`` explains the
     columns): an empty field is missing (NaN), ``inf`` is infinite, ``true``/``false`` are booleans, and id and label
     columns stay text. ``stats`` and ``contrasts`` are ``None`` when the bundle has none (statistics off, or a mode
-    without them).
+    without them); ``shapes``, ``samples`` and ``covariance`` are ``None`` unless ``smooth`` was asked for them.
     """
 
     def __init__(self, folder: StrPath) -> None:
@@ -248,3 +304,31 @@ class Bundle:
         """``metadata.json``: provenance, hyperparameters, options and the statistics' settings."""
         with (self.folder / "metadata.json").open() as f:
             return _json.load(f)
+
+    @cached_property
+    def shapes(self) -> pd.DataFrame | None:
+        """``shapes.csv`` (``smooth(shapes=True)``): the parametric comparison with weights ``w_constant``,
+        ``w_saturating``, ``w_transient``; ``None`` otherwise."""
+        return self._table("shapes")
+
+    @cached_property
+    def samples(self) -> pd.DataFrame | None:
+        """``samples.csv`` (``smooth(samples=N)``): posterior curve samples, long (site_id, condition, sample, time,
+        value); ``None`` otherwise."""
+        return self._table("samples")
+
+    @cached_property
+    def covariance(self) -> pd.DataFrame | None:
+        """``covariance.csv`` (``smooth(covariance=True)``): the posterior covariance of each curve, long (site_id,
+        condition, time_i, time_j, cov; i <= j); ``None`` otherwise."""
+        return self._table("covariance")
+
+    def page(self) -> Path:
+        """``figures/curves.html``, the interactive page ``smooth`` writes (with the live length-scale slider)."""
+        p = self.folder / "figures" / "curves.html"
+        if not p.is_file():
+            raise PtmcurveError(
+                f"{self.folder}: no figures/curves.html: the bundle was written with no_plot=True (--no-plot) or in "
+                "hierarchical mode; ptmcurve.plot(bundle) draws a page for a non-hierarchical bundle"
+            )
+        return p

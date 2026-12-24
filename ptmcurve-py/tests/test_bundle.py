@@ -114,3 +114,42 @@ def test_bad_arguments_raise_value_error(long_table, tmp_path, kwargs, match):
     with pytest.raises(ValueError, match=match):
         ptmcurve.smooth(long_table, tmp_path / "x", **kwargs)
     assert not (tmp_path / "x").exists()
+
+
+@pytest.fixture(scope="module")
+def full(tmp_path_factory):
+    from conftest import FIXTURES
+
+    d = tmp_path_factory.mktemp("full")
+    src = FIXTURES / "bundle_v030_input.csv"
+    return ptmcurve.smooth(src, d / "b", "log2-intensity", "min", samples=3, covariance=True, shapes=True)
+
+
+@pytest.mark.parametrize("name", ["shapes", "samples", "covariance"])
+def test_optional_tables_hold_the_csv(full, bundles, name):
+    table = getattr(full, name)
+    rows = _rows(full.folder / f"{name}.csv")
+    assert list(table.columns) == list(rows[0])
+    assert len(table) == len(rows)
+    for i in (0, len(rows) // 2, len(rows) - 1):
+        for col, cell in rows[i].items():
+            assert _same(cell, table.iloc[i][col]), (name, i, col, cell)
+    assert getattr(bundles[0], name) is None
+
+
+def test_shapes_weights(full):
+    assert {"w_constant", "w_saturating", "w_transient"} <= set(full.shapes.columns)
+
+
+def test_page_is_the_html_smooth_wrote(full, bundles):
+    assert full.page() == full.folder / "figures" / "curves.html"
+    assert full.page().read_text().lstrip().lower().startswith("<!doctype html")
+    with pytest.raises(ptmcurve.PtmcurveError, match="no_plot"):
+        bundles[0].page()
+
+
+def test_plot_argument_errors(full):
+    with pytest.raises(ValueError, match="invalid rank"):
+        ptmcurve.plot(full, rank="size")
+    with pytest.raises(ValueError, match="cannot be used together"):
+        ptmcurve.plot(full, log_time=1.0, linear_time=True)
