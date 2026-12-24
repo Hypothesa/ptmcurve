@@ -42,6 +42,8 @@ on:
       - "README.md"              # packaged; checked by the package job
       - ".github/workflows/ci.yml"
   workflow_dispatch:
+  # release.yml runs it again on the tag before building and publishing the Python wheels.
+  workflow_call:
 
 permissions:
   contents: read
