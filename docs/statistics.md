@@ -199,7 +199,8 @@ A series with one observed time has one `contrasts.csv` row and its
 
 Statistics are written for the kernel chosen with `--kernel`; the program
 never loops over kernels. They are disabled, with the reason recorded, under
-`--scale closed_form` ("statistics not validated for closed_form scale")
+`--scale closed_form` ("statistics not validated for closed_form scale"),
+under `--noise per_series` ("statistics not validated for per_series noise")
 and in hierarchical mode (no single pooled set of hyperparameters).
 
 In the library, `bundle::write_bundle` and `write_bundle_with_input` compute

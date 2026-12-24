@@ -272,6 +272,8 @@ struct Bundle {
     scale: ScaleMode,
     /// Per-series signal variance under the closed_form scale (series.csv).
     series_scale: BTreeMap<SeriesKey, f64>,
+    /// Per-series noise factor under per_series noise (series.csv), else empty.
+    noise_factor: BTreeMap<SeriesKey, f64>,
     curves: BTreeMap<SeriesKey, Vec<Pt>>,
 }
 
@@ -311,6 +313,30 @@ fn read_bundle(dir: &Path) -> BoxResult<Bundle> {
             let v = num(&r[cv])?;
             if v.is_finite() {
                 series_scale.insert(
+                    SeriesKey {
+                        site_id: r[cs].to_string(),
+                        condition: r[cc].to_string(),
+                    },
+                    v,
+                );
+            }
+        }
+    }
+    let mut noise_factor = BTreeMap::new();
+    if m["noise"]["mode"] == "per_series" {
+        let mut rd = csv::Reader::from_path(dir.join("series.csv"))?;
+        let h = rd.headers()?.clone();
+        let col = |name: &str| {
+            h.iter()
+                .position(|c| c == name)
+                .ok_or_else(|| format!("series.csv has no column {name}"))
+        };
+        let (cs, cc, cv) = (col("site_id")?, col("condition")?, col("noise_factor")?);
+        for r in rd.records() {
+            let r = r?;
+            let v = num(&r[cv])?;
+            if v.is_finite() {
+                noise_factor.insert(
                     SeriesKey {
                         site_id: r[cs].to_string(),
                         condition: r[cc].to_string(),
@@ -405,6 +431,7 @@ fn read_bundle(dir: &Path) -> BoxResult<Bundle> {
         prior,
         scale,
         series_scale,
+        noise_factor,
         curves,
     })
 }
@@ -417,6 +444,10 @@ fn series_hyper(b: &Bundle, k: &SeriesKey, l: f64) -> BoxResult<(Hyper, Replicat
         length_scale: l,
         ..b.hyper
     };
+    if let Some(&f) = b.noise_factor.get(k) {
+        // per_series noise: the series' factor on every noise term
+        return Ok(crate::noise::scaled(h, b.rep, f));
+    }
     if b.scale == ScaleMode::Ml {
         return Ok((h, b.rep));
     }
@@ -696,6 +727,9 @@ fn run(dir: &Path, out: &Path, opts: &PlotOptions) -> BoxResult<PlotReport> {
     // Kernel, fitted length-scale and series count are shown next to the
     // title on the page.
     let title = match b.scale {
+        ScaleMode::Ml if !b.noise_factor.is_empty() => {
+            format!("{}: noise per series (opt-in)", b.meta.dataset_id)
+        }
         ScaleMode::Ml => b.meta.dataset_id.clone(),
         ScaleMode::ClosedForm => format!(
             "{}: closed-form scale per series (experimental)",
@@ -740,7 +774,8 @@ fn run(dir: &Path, out: &Path, opts: &PlotOptions) -> BoxResult<PlotReport> {
 
     // The slider's pooled profile and refit assume the pooled scale; a
     // closed_form bundle gets the static figure only.
-    let slider = opts.slider && !multi && b.scale == ScaleMode::Ml;
+    // So does a per_series noise bundle.
+    let slider = opts.slider && !multi && b.scale == ScaleMode::Ml && b.noise_factor.is_empty();
     let prof = if slider {
         Some(profile(&b, &series)?)
     } else {

@@ -1,16 +1,16 @@
 //! Command-line interface (feature `cli`).
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 mod progress;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use ptmcurve::data::{Dataset, DatasetMeta, ValueType, Warp};
-use ptmcurve::gp::{Hyper, MeanModel};
-use ptmcurve::identifiers::{EntityKind, Identifiers};
+use ptmcurve::data::ValueType;
+use ptmcurve::gp::MeanModel;
+use ptmcurve::identifiers::EntityKind;
 use ptmcurve::kernel::KernelKind;
-use ptmcurve::smooth::{HyperMode, ScaleMode, SmoothOptions, smooth_with_progress};
-use ptmcurve::{design, ingest};
+use ptmcurve::pipeline;
+use ptmcurve::smooth::{NoiseMode, ScaleMode};
 
 type BoxResult<T> = Result<T, Box<dyn std::error::Error>>;
 
@@ -164,6 +164,13 @@ enum Cmd {
         /// degrees of freedom at 2-3 points, no shrinkage; not with known sigma).
         #[arg(long, value_enum, default_value = "ml")]
         scale: ScaleArg,
+        /// Noise model: pooled (default: one noise level per dataset) or
+        /// per_series (OPT-IN: each series' noise terms scaled by a factor from
+        /// its own replicate spread, shrunk to the pooled level; signal variance
+        /// and length-scale stay pooled; no statistics; not with known sigma,
+        /// closed_form or --hierarchical).
+        #[arg(long, value_enum, default_value = "pooled")]
+        noise: NoiseArg,
         /// Fixed hyperparameters "length_scale,signal_var,noise_var" (skips the pooled fit).
         #[arg(long, value_name = "L,SF2,SN2", value_parser = parse_hyper3)]
         fixed_hyper: Option<[f64; 3]>,
@@ -241,77 +248,20 @@ enum ScaleArg {
 }
 
 #[derive(Clone, Copy, ValueEnum)]
+enum NoiseArg {
+    /// One pooled noise level per dataset (default).
+    Pooled,
+    /// Opt-in: a noise factor per series, shrunk to the pooled level.
+    #[value(name = "per_series")]
+    PerSeries,
+}
+
+#[derive(Clone, Copy, ValueEnum)]
 enum RankArg {
     /// Largest change from the first time point, beyond one posterior SD.
     Change,
     /// Largest departure from a straight line between the end points, beyond one SD.
     Bend,
-}
-
-#[cfg(feature = "bayes")]
-fn hierarchical_mode(
-    (num_tune, num_draws, num_chains): (u64, u64, u64),
-    maxdepth: u64,
-    keep_draws: usize,
-    seed: u64,
-) -> BoxResult<HyperMode> {
-    Ok(HyperMode::Hierarchical(ptmcurve::bayes::BayesOptions {
-        num_tune,
-        num_draws,
-        num_chains,
-        maxdepth,
-        keep_draws,
-        seed,
-    }))
-}
-
-#[cfg(not(feature = "bayes"))]
-fn hierarchical_mode(_: (u64, u64, u64), _: u64, _: usize, _: u64) -> BoxResult<HyperMode> {
-    Err("--hierarchical needs ptmcurve built with the `bayes` feature".into())
-}
-
-fn is_plain_long_table(path: &Path) -> BoxResult<bool> {
-    let t = ingest::read_raw(path)?;
-    Ok(["site_id", "condition", "replicate", "time", "value"]
-        .iter()
-        .all(|c| t.has(c)))
-}
-
-/// The single value of a long table's `column`, if it has one.
-fn declared(path: &Path, column: &str) -> BoxResult<Option<String>> {
-    let t = ingest::read_raw(path)?;
-    let Some(c) = t.col(column) else {
-        return Ok(None);
-    };
-    let mut values = t.rows.iter().map(|r| r[c].trim());
-    let first = values.next().unwrap_or("");
-    if first.is_empty() || values.any(|v| v != first) {
-        return Err(format!("column {column:?} must hold one non-empty value").into());
-    }
-    Ok(Some(first.to_string()))
-}
-
-fn inspect(file: &Path, design_path: Option<&Path>) -> BoxResult<()> {
-    let ing = ingest::read(file)?;
-    let design = design::resolve(&ing.samples, file, design_path);
-    let n_missing = ing.rows.iter().filter(|r| r.value.is_nan()).count();
-    let report = serde_json::json!({
-        "detected": ing.source,
-        "value_type": ing.value_type,
-        "n_sites": ing.n_sites,
-        "n_samples": ing.samples.len(),
-        "samples": ing.samples,
-        "n_values": ing.rows.len(),
-        "n_missing_values": n_missing,
-        "rows_dropped": ing.dropped,
-        "notes": ing.notes,
-        "design": match &design {
-            Ok(d) => serde_json::to_value(d)?,
-            Err(e) => serde_json::json!({ "error": e.to_string() }),
-        },
-    });
-    println!("{}", serde_json::to_string_pretty(&report)?);
-    Ok(())
 }
 
 fn main() -> std::process::ExitCode {
@@ -344,48 +294,19 @@ fn run() -> BoxResult<()> {
 
 fn run_cmd(cmd: Cmd, reporter: &progress::Reporter) -> BoxResult<()> {
     match cmd {
-        Cmd::Inspect { file, design } => inspect(&file, design.design.as_deref())?,
+        Cmd::Inspect { file, design } => {
+            let report = pipeline::inspect(&file, design.design.as_deref())?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+        }
         Cmd::Convert { file, out } => {
-            let spin = reporter.spinner(&format!("reading {}", file.display()));
-            let ing = ingest::read(&file)?;
-            if let Some(s) = spin {
-                s.finish_and_clear();
-            }
-            ingest::write_canonical(&out, &ing)?;
-            let mut p = out.clone().into_os_string();
-            p.push(".provenance.json");
-            serde_json::to_writer_pretty(std::fs::File::create(&p)?, &ing)?;
-            tracing::info!(
-                tool = ing.source.tool,
-                sites = ing.n_sites,
-                samples = ing.samples.len(),
-                "wrote {}",
-                out.display()
-            );
+            pipeline::convert(&file, &out, reporter)?;
         }
         Cmd::Entities {
             input,
             entity_kind,
             out,
         } => {
-            let min = ptmcurve::identifiers::DEFAULT_MIN_LOCALIZATION;
-            let (ids, sites): (Identifiers, Vec<String>) = if is_plain_long_table(&input)? {
-                let t = ingest::read_raw(&input)?;
-                let c = t.col("site_id").ok_or("no site_id column")?;
-                (
-                    Identifiers::from_long_table(&input, entity_kind, min)?,
-                    t.rows.iter().map(|r| r[c].trim().to_string()).collect(),
-                )
-            } else {
-                let ing = ingest::read(&input)?;
-                (
-                    Identifiers::from_ingested(&ing, entity_kind, min)?,
-                    ing.rows.iter().map(|r| r.site_id.clone()).collect(),
-                )
-            };
-            let sites = sites.iter().map(String::as_str).collect();
-            ids.write_entities(&out, &sites)?;
-            tracing::info!(sites = sites.len(), "wrote {}", out.display());
+            pipeline::entities(&input, entity_kind, &out)?;
         }
         Cmd::Smooth {
             input,
@@ -412,6 +333,7 @@ fn run_cmd(cmd: Cmd, reporter: &progress::Reporter) -> BoxResult<()> {
             hierarchical,
             kernel,
             scale,
+            noise,
             num_tune,
             num_draws,
             num_chains,
@@ -419,163 +341,55 @@ fn run_cmd(cmd: Cmd, reporter: &progress::Reporter) -> BoxResult<()> {
             keep_draws,
             no_plot,
         } => {
-            let warp = log_warp_offset.map_or(Warp::Identity, |offset| Warp::Log { offset });
-            let (ds, input_prov, mut ids) = if is_plain_long_table(&input)? {
-                let value_type = match value_type {
-                    Some(vt) => match vt {
-                        VT::Log2Intensity => ValueType::Log2Intensity,
-                        VT::Log2Ratio => ValueType::Log2Ratio,
-                        VT::Log2Fc => ValueType::Log2Fc,
-                    },
-                    None => {
-                        let name = declared(&input, "value_type")?.ok_or(
-                            "a plain long table needs --value-type or a value_type column",
-                        )?;
-                        serde_json::from_value(serde_json::Value::from(name.clone()))
-                            .map_err(|_| format!("unknown value_type {name:?}"))?
-                    }
-                };
-                let time_unit = match time_unit {
-                    Some(u) => u,
-                    None => declared(&input, "time_unit")?
-                        .ok_or("a plain long table needs --time-unit or a time_unit column")?,
-                };
-                let meta = DatasetMeta {
-                    dataset_id,
-                    time_unit,
-                    value_type,
-                    warp,
-                };
-                let prov = serde_json::json!({
-                    "source": { "tool": "long table", "file": input.display().to_string(),
-                                "sha256": ingest::sha256_file(&input)? },
-                });
-                // the table is read in its own unit (a time_unit column must
-                // agree with it), then converted
-                let mut prov = prov;
-                if meta.time_unit != "min" {
-                    prov["source"]["time_unit"] = serde_json::Value::from(meta.time_unit.as_str());
-                }
-                let ds = Dataset::read_table(&input, meta)?.into_minutes()?;
-                let ids = Identifiers::from_long_table(&input, entity_kind, min_localization_prob)?;
-                (ds, prov, ids)
-            } else {
-                if value_type.is_some() || time_unit.is_some() {
-                    return Err("--value-type/--time-unit apply only to a plain long table; for tool output they come from the file and the design".into());
-                }
-                let spin = reporter.spinner(&format!("reading {}", input.display()));
-                let ing = ingest::read(&input)?;
-                if let Some(s) = spin {
-                    s.finish_and_clear();
-                }
-                let d = design::resolve(&ing.samples, &input, design.design.as_deref())?;
-                tracing::info!(tool = ing.source.tool, variant = ing.source.variant, design = ?d.source, "ingested");
-                (
-                    ingest::to_dataset(&ing, &d, &dataset_id, warp)?,
-                    ingest::input_provenance(&ing, &d),
-                    Identifiers::from_ingested(&ing, entity_kind, min_localization_prob)?,
-                )
-            };
-            if let Some(map) = &id_map {
-                let sites = ds.observations.iter().map(|o| o.site_id.as_str()).collect();
-                ids.apply_id_map(map, &sites)?;
-            }
-            let opts = SmoothOptions {
-                grid,
-                extrapolate,
+            let req = pipeline::SmoothRequest {
+                input,
+                out,
+                design: design.design,
+                entity_kind,
+                id_map,
+                min_localization_prob,
+                value_type: value_type.map(|vt| match vt {
+                    VT::Log2Intensity => ValueType::Log2Intensity,
+                    VT::Log2Ratio => ValueType::Log2Ratio,
+                    VT::Log2Fc => ValueType::Log2Fc,
+                }),
+                time_unit,
+                dataset_id,
+                log_warp_offset,
                 mean_model: mean_model.map(|m| match m {
                     MM::Zero => MeanModel::Zero,
                     MM::Constant => MeanModel::Constant,
                 }),
-                hyper: match (fixed_hyper, hierarchical) {
-                    (Some(v), _) => HyperMode::Fixed(Hyper {
-                        length_scale: v[0],
-                        signal_var: v[1],
-                        noise_var: v[2],
-                        kernel,
-                    }),
-                    (None, true) => hierarchical_mode(
-                        (num_tune, num_draws, num_chains),
-                        max_tree_depth,
-                        keep_draws,
-                        seed,
-                    )?,
-                    (None, false) => HyperMode::default(),
-                },
-                n_samples: samples,
-                keep_covariance: covariance,
-                seed,
+                grid,
+                extrapolate,
+                samples,
+                covariance,
                 shapes,
+                seed,
+                no_stats,
+                ref_time,
+                stats_nsim,
                 kernel,
                 scale: match scale {
                     ScaleArg::Ml => ScaleMode::Ml,
                     ScaleArg::ClosedForm => ScaleMode::ClosedForm,
                 },
-                ..Default::default()
+                noise: match noise {
+                    NoiseArg::Pooled => NoiseMode::Pooled,
+                    NoiseArg::PerSeries => NoiseMode::PerSeries,
+                },
+                fixed_hyper,
+                hierarchical,
+                nuts: pipeline::NutsSettings {
+                    num_tune,
+                    num_draws,
+                    num_chains,
+                    max_tree_depth,
+                    keep_draws,
+                },
+                figures: !no_plot,
             };
-            let res = smooth_with_progress(&ds, &opts, reporter)?;
-            reporter.finish();
-            let stats_opts = if no_stats {
-                ptmcurve::stats::StatsOptions {
-                    ref_time,
-                    ..ptmcurve::stats::StatsOptions::disabled()
-                }
-            } else {
-                ptmcurve::stats::StatsOptions {
-                    enabled: true,
-                    n_sim: stats_nsim,
-                    seed,
-                    ref_time,
-                }
-            };
-            let spin = (!no_stats)
-                .then(|| reporter.spinner("statistics"))
-                .flatten();
-            let stats = ptmcurve::stats::compute(&ds, &res, &stats_opts)?;
-            if let Some(s) = spin {
-                s.finish_and_clear();
-            }
-            match &stats.status {
-                ptmcurve::stats::StatsStatus::Enabled => tracing::info!(
-                    patterns = stats.n_patterns,
-                    seconds = stats.runtime_s,
-                    "statistics"
-                ),
-                ptmcurve::stats::StatsStatus::Disabled { reason } => {
-                    tracing::info!("statistics off: {reason}")
-                }
-            }
-            for d in &stats.diagnostics {
-                if let Some(w) = &d.warning {
-                    tracing::warn!(test = d.test, condition = d.condition, "{w}");
-                }
-            }
-            ptmcurve::bundle::write_bundle_with_ids(
-                &out,
-                &ds,
-                &res,
-                Some(&input_prov),
-                &stats,
-                &ids,
-            )?;
-            tracing::info!(
-                series = res.series.len(),
-                not_smoothable = res.series.iter().filter(|s| s.not_smoothable).count(),
-                constrained = res.series.iter().filter(|s| s.constrained).count(),
-                hyper = ?res.hyper,
-                "wrote bundle to {}",
-                out.display()
-            );
-            if hierarchical && !no_plot {
-                tracing::info!("no figures for a hierarchical bundle");
-            } else if !no_plot {
-                draw(
-                    &out,
-                    None,
-                    &ptmcurve::plot::PlotOptions::default(),
-                    reporter,
-                )?;
-            }
+            pipeline::smooth(&req, reporter)?;
         }
         Cmd::Plot {
             bundle,
@@ -610,41 +424,9 @@ fn run_cmd(cmd: Cmd, reporter: &progress::Reporter) -> BoxResult<()> {
                     (None, false) => TimeAxis::Auto,
                 },
             };
-            draw(&bundle, out.as_deref(), &opts, reporter)?;
+            pipeline::draw(&bundle, out.as_deref(), &opts, reporter)?;
         }
     }
-    Ok(())
-}
-
-/// Draws `bundle` to `out` (default `<bundle>/figures/curves`) and logs what was written.
-fn draw(
-    bundle: &Path,
-    out: Option<&Path>,
-    opts: &ptmcurve::plot::PlotOptions,
-    reporter: &progress::Reporter,
-) -> BoxResult<()> {
-    let stem = out.map_or_else(|| bundle.join("figures").join("curves"), Path::to_path_buf);
-    let spin = reporter.spinner("drawing figures");
-    let r = ptmcurve::plot::plot_bundle(bundle, &stem, opts);
-    if let Some(s) = spin {
-        s.finish_and_clear();
-    }
-    let r = r?;
-    if opts.sites.is_empty() {
-        tracing::info!(
-            eligible = r.eligible,
-            drawn = r.sites.len(),
-            "ranked sites by {:?}",
-            opts.rank
-        );
-    }
-    tracing::info!(
-        max_difference = format!("{:.2e}", r.max_difference),
-        "wrote {}, {} and {}",
-        r.svg.display(),
-        r.pdf.display(),
-        r.html.display()
-    );
     Ok(())
 }
 

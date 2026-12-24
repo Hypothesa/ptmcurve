@@ -82,6 +82,19 @@ impl Reporter {
     }
 }
 
+impl ptmcurve::pipeline::Observer for Reporter {
+    fn step(&self, what: &str) -> ptmcurve::pipeline::Step {
+        match self.spinner(what) {
+            Some(s) => ptmcurve::pipeline::Step::new(move || s.finish_and_clear()),
+            None => ptmcurve::pipeline::Step::default(),
+        }
+    }
+
+    fn smoothed(&self) {
+        self.finish();
+    }
+}
+
 impl Progress for Reporter {
     fn update(&self, u: &ProgressUpdate) {
         match self {

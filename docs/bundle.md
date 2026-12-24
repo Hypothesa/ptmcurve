@@ -25,7 +25,9 @@ noise_sd² = noise_var            (metadata.json → hyper.noise_var, fitted to 
 
 So it is never smaller than the fitted noise SD, and never equal to `sigma`
 alone. Under `--scale closed_form` the fitted terms are scaled by the series'
-`signal_var / hyper.signal_var`. Under `--hierarchical`, `noise_var` is the
+`signal_var / hyper.signal_var`. Under `--noise per_series` (opt-in) they are
+scaled by the series' `noise_factor` (`series.csv`; `metadata.json` →
+`noise.mode` = `per_series`). Under `--hierarchical`, `noise_var` is the
 mean of the noise variance over the retained posterior draws, which is not
 `hyper.noise_var` (the exponential of the mean log).
 

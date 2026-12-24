@@ -119,6 +119,45 @@ flat-prior baseline adds \\(-\tfrac12\log a = +\tfrac12\log s^2 + \text{const}\\
 * The bundle's `series.csv` gains a `signal_var` column; the HTML figure
   has no length-scale slider (its pooled profile assumes the `ml` scale).
 
+## Opt-in: a noise variance per series (`--noise per_series`)
+
+The default (`--noise pooled`) gives every series the pooled noise terms
+\\(\sigma_n^2, \sigma_b^2, \sigma_e^2\\). The residual variances of real
+series differ far more than that allows (Smyth's \\(d_0\\) = 2.3–3.3 on the
+benchmark datasets, [`guide::statistics`](crate::guide::statistics)).
+`--noise per_series` keeps \\(\ell\\) and \\(\sigma_f^2\\) pooled, and multiplies
+every noise term of series \\(g\\) by a factor \\(\tilde\lambda_g\\)
+([`crate::noise`]):
+
+* \\(r_g = s_g^2 / v_g\\), where \\(s_g^2\\) is the variance of the
+  biological-unit means around their time means (on
+  \\(d_g = \sum_t (b_t - 1)\\) degrees of freedom, as for the moderated
+  statistics), and \\(v_g\\) is its exact expectation under the pooled noise
+  model for that series' design;
+* \\(\lambda_g\\) gets a scaled inverse \\(\chi^2\\) prior. Its \\(d_0\\) and scale
+  \\(\lambda_0^2\\) are Smyth's moment estimates over the \\(r_g\\), and
+  \\(\tilde\lambda_g = (d_0\lambda_0^2 + d_g r_g)/(d_0 + d_g)\\). A series without
+  replicate spread gets \\(\lambda_0^2\\). With fewer than two series with
+  replicate spread (the fold-change datasets), every factor is 1.
+
+Caveats:
+
+* **Opt-in, not the default.** Whether it should become the default is the
+  owner's decision. Held-out coverage against the default is in
+  `benchmarks/reports/NOISE.md`.
+* The pooled hyperparameters are not refitted with the factors.
+* **No statistics** ("statistics not validated for per_series noise"): the
+  null references of the LLR are per design pattern under the pooled noise.
+  Why that matters is in `benchmarks/reports/LLR_PVALUES.md`.
+* **Not with known per-observation SDs** (`sigma`), the closed_form scale
+  or hierarchical mode: each is an error, never a silent fallback.
+* The bundle's format version stays 3. `series.csv` gains a `noise_factor`
+  column, `observations.csv` `noise_sd` includes the factor, and
+  `metadata.json` gains `noise` (`mode: per_series` and the prior) and
+  `options.noise`. The HTML figure has no length-scale slider. `curves.csv`
+  `sd` changes with the factor. A reader that relies on the pooled noise
+  should check `metadata.json` → `noise`.
+
 # 4. Optional comparison: parametric shapes
 
 Three families, linear given a time constant: constant, saturating and
