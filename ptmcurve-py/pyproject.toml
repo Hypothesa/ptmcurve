@@ -1,0 +1,30 @@
+[build-system]
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
+
+[project]
+name = "ptmcurve"
+requires-python = ">=3.11"
+# The bundle's tables are returned as DataFrames.
+dependencies = ["pandas>=2"]
+classifiers = [
+    "Programming Language :: Rust",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Typing :: Typed",
+]
+license = { text = "BSD-3-Clause" }
+authors = [{ name = "Abhinav Mishra" }]
+description = "Smooth curves with calibrated uncertainty for sparse PTM time series"
+readme = "../README.md"
+dynamic = ["version"]
+
+[project.optional-dependencies]
+# The test suite (ptmcurve-py/tests). The parity tests also need the `ptmcurve` binary (cargo build --features cli),
+# found through PTMCURVE_BIN or ../target/{debug,release}/ptmcurve; without it they are skipped.
+test = ["pytest>=8", "pandas>=2"]
+
+[tool.maturin]
+module-name = "ptmcurve._ptmcurve"
+python-source = "python"
+features = ["pyo3/extension-module"]

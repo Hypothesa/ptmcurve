@@ -1,0 +1,30 @@
+[package]
+name = "ptmcurve-py"
+version = "0.5.0"
+edition = "2024"
+# The `plot` feature (figures in every bundle, as `ptmcurve smooth` writes them) needs Rust 1.92.
+rust-version = "1.92"
+license = "BSD-3-Clause"
+authors = ["Abhinav Mishra"]
+description = "Python bindings for ptmcurve"
+repository = "https://github.com/bibymaths/ptmcurve"
+publish = false
+
+[lib]
+# The compiled half of the `ptmcurve` Python package is `ptmcurve._ptmcurve` (a mixed layout: `python/ptmcurve/`
+# holds the Python half). The name differs from the core crate's, which is `ptmcurve`.
+name = "_ptmcurve"
+crate-type = ["cdylib"]
+doc = false
+
+[dependencies]
+# The core as `cargo install --features cli` builds it (default features plus `plot`), without the binary's clap and
+# indicatif. `--features bayes` adds the hierarchical mode, as for the binary.
+ptmcurve = { path = "..", features = ["plot"] }
+pyo3 = { version = "0.30.1", features = ["abi3-py311"] }
+serde_json = "1.0.157"
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
+
+[features]
+bayes = ["ptmcurve/bayes"]

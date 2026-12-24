@@ -40,3 +40,9 @@ sessions*/
 .claude/settings.local.json
 .env
 .envrc
+
+# Python bindings: the built extension and caches
+ptmcurve-py/python/ptmcurve/*.so
+ptmcurve-py/python/ptmcurve/*.pyd
+__pycache__/
+.pytest_cache/
