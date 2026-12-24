@@ -1,5 +1,22 @@
 # Changelog
 
+## [Unreleased]
+
+Without the new option, the output, command line and file formats are unchanged from 0.5.1: a golden run of every subcommand writes byte-identical files and logs. The bundle format stays 3.
+
+### 🚀 Features
+
+- `ptmcurve::pipeline`: the steps of `inspect`, `convert`, `entities`, `smooth` and `plot` as library functions (`SmoothRequest` with the command's defaults, `Observer` for progress). The binary and the Python package both call them, so they cannot drift apart (#22).
+- `--noise per_series` (opt-in; Python `smooth(..., noise="per_series")`). Each series' noise terms are scaled by a factor from its own replicate spread, shrunk to the pooled level with Smyth's d0 and scale; the signal variance and length-scale stay pooled (module `ptmcurve::noise`). Under it, `series.csv` gains `noise_factor`, `noise_sd` and `curves.csv` `sd` include the factor, `metadata.json` gains `noise` and `options.noise`, and the statistics are disabled. The default stays pooled. Held-out coverage is in `benchmarks/reports/NOISE.md`: 50 % coverage improves, 90 % coverage is worse at k = 2 (#18).
+
+### ⚠️ API
+
+- New public fields: `SmoothOptions::noise`, `SeriesResult::noise_factor` and `SmoothResult::noise_prior`. Code that builds these structs with a struct literal and no `..Default::default()` needs the new fields.
+
+### 📚 Investigations
+
+- The LLR p-value histograms that rise towards 1 and trigger the uniformity warning are explained by the spread of noise variances between series under one pooled noise level. A null simulation reproduces them (`benchmarks/reports/LLR_PVALUES.md`, #19).
+
 ## [0.5.1] - 2026-12-24
 
 The crate's code, output and command line are unchanged from 0.5.0.

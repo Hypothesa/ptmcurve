@@ -143,8 +143,11 @@ every noise term of series \\(g\\) by a factor \\(\tilde\lambda_g\\)
 Caveats:
 
 * **Opt-in, not the default.** Whether it should become the default is the
-  owner's decision. Held-out coverage against the default is in
-  `benchmarks/reports/NOISE.md`.
+  owner's decision. Held-out coverage against the default, on the three
+  datasets with replicate spread, is in `benchmarks/reports/NOISE.md`.
+  The bands are 10–21 % narrower, and 50 % coverage moves to nominal. But
+  the 90 % band under-covers at k = 2 (0.82–0.84), and over all k it is
+  further from 0.90 than the default on every dataset. RMSE is unchanged.
 * The pooled hyperparameters are not refitted with the factors.
 * **No statistics** ("statistics not validated for per_series noise"): the
   null references of the LLR are per design pattern under the pooled noise.
