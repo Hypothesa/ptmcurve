@@ -98,6 +98,8 @@ pub mod identifiers;
 pub mod ingest;
 pub mod kernel;
 mod linalg;
+pub mod noise;
+pub mod pipeline;
 #[cfg(feature = "plot")]
 pub mod plot;
 pub mod progress;

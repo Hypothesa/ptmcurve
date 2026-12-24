@@ -1,0 +1,2136 @@
+{
+  "coverage_assessable": true,
+  "dataset": "PXD054441",
+  "input": {
+    "design": {
+      "notes": [
+        "sample \"220724kw_SMaherNLfTRK_Phos13_S3-A2_1_10733\" excluded: not in the authors' design (Table S2 lists the re-runs 10780-10783 instead); deposited in STY_79.9663.tsv and Phosphoproteome_combined_protein.tsv",
+        "sample \"220724kw_SMaherNLfTRK_Phos1_S3-A1_1_10706\" excluded: not in the authors' design (Table S2 lists the re-runs 10780-10783 instead); deposited in STY_79.9663.tsv and Phosphoproteome_combined_protein.tsv",
+        "sample \"220724kw_SMaherNLfTRK_Phos1_S3-A2_1_10729\" excluded: not in the authors' design (Table S2 lists the re-runs 10780-10783 instead); deposited in STY_79.9663.tsv and Phosphoproteome_combined_protein.tsv",
+        "sample \"220724kw_SMaherNLfTRK_Phos1_S4-A1_1_10705\" excluded: not in the authors' design (Table S2 lists the re-runs 10780-10783 instead); deposited in STY_79.9663.tsv and Phosphoproteome_combined_protein.tsv"
+      ],
+      "samples": [
+        {
+          "condition": "NBLS/NTRK1+NGF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNBLsTRK_Phos10_S1-C11_1_10651",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "NBLS/NTRK1+NGF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNBLsTRK_Phos10_S1-C12_1_10652",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "NBLS/NTRK1+NGF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNBLsTRK_Phos11_S1-D1_1_10653",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "NBLS/NTRK1+NGF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNBLsTRK_Phos11_S1-D2_1_10654",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "NBLS/NTRK1+NGF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNBLsTRK_Phos12_S1-D3_1_10655",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "NBLS/NTRK1+NGF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNBLsTRK_Phos12_S1-D4_1_10656",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "NBLS/NTRK2+BDNF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNBLsTRK_Phos13_S3-A1_1_10657",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "NBLS/NTRK2+BDNF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNBLsTRK_Phos13_S3-A2_1_10658",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "NBLS/NTRK2+BDNF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNBLsTRK_Phos14_S3-A3_1_10659",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "NBLS/NTRK2+BDNF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNBLsTRK_Phos14_S3-A4_1_10660",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "NBLS/NTRK2+BDNF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNBLsTRK_Phos15_S3-A5_1_10661",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "NBLS/NTRK2+BDNF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNBLsTRK_Phos15_S3-A6_1_10662",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "NBLS/NTRK2+BDNF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNBLsTRK_Phos16_S3-A7_1_10663",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "NBLS/NTRK2+BDNF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNBLsTRK_Phos16_S3-A8_1_10664",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "NBLS/NTRK2+BDNF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNBLsTRK_Phos17_S3-A10_1_10666",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "NBLS/NTRK2+BDNF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNBLsTRK_Phos17_S3-A9_1_10665",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "NBLS/NTRK2+BDNF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNBLsTRK_Phos18_S3-A11_1_10667",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "NBLS/NTRK2+BDNF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNBLsTRK_Phos18_S3-A12_1_10668",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "NBLS/NTRK2+BDNF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNBLsTRK_Phos19_S3-B1_1_10669",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "NBLS/NTRK2+BDNF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNBLsTRK_Phos19_S3-B2_1_10670",
+          "tech_replicate": "2",
+          "time": 45.0
+        },
+        {
+          "condition": "NBLS/NTRK1+NGF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNBLsTRK_Phos1_S1-B5_1_10633",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "NBLS/NTRK1+NGF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNBLsTRK_Phos1_S1-B6_1_10634",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "NBLS/NTRK2+BDNF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNBLsTRK_Phos20_S3-B3_1_10671",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "NBLS/NTRK2+BDNF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNBLsTRK_Phos20_S3-B4_1_10672",
+          "tech_replicate": "2",
+          "time": 45.0
+        },
+        {
+          "condition": "NBLS/NTRK2+BDNF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNBLsTRK_Phos21_S3-B5_1_10673",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "NBLS/NTRK2+BDNF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNBLsTRK_Phos21_S3-B6_1_10674",
+          "tech_replicate": "2",
+          "time": 45.0
+        },
+        {
+          "condition": "NBLS/NTRK2+BDNF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNBLsTRK_Phos22_S3-B7_1_10675",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "NBLS/NTRK2+BDNF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNBLsTRK_Phos22_S3-B8_1_10676",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "NBLS/NTRK2+BDNF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNBLsTRK_Phos23_S3-B10_1_10678",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "NBLS/NTRK2+BDNF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNBLsTRK_Phos23_S3-B9_1_10677",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "NBLS/NTRK2+BDNF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNBLsTRK_Phos24_S3-B11_1_10679",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "NBLS/NTRK2+BDNF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNBLsTRK_Phos24_S3-B12_1_10680",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "NBLS/NTRK3+NT-3",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNBLsTRK_Phos25_S1-A1_1_10681",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "NBLS/NTRK3+NT-3",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNBLsTRK_Phos25_S1-A2_1_10682",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "NBLS/NTRK3+NT-3",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNBLsTRK_Phos26_S1-A3_1_10683",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "NBLS/NTRK3+NT-3",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNBLsTRK_Phos26_S1-A4_1_10684",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "NBLS/NTRK3+NT-3",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNBLsTRK_Phos27_S1-A5_1_10685",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "NBLS/NTRK3+NT-3",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNBLsTRK_Phos27_S1-A6_1_10686",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "NBLS/NTRK3+NT-3",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNBLsTRK_Phos28_S1-A7_1_10687",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "NBLS/NTRK3+NT-3",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNBLsTRK_Phos28_S1-A8_1_10688",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "NBLS/NTRK3+NT-3",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNBLsTRK_Phos29_S1-A10_1_10690",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "NBLS/NTRK3+NT-3",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNBLsTRK_Phos29_S1-A9_1_10689",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "NBLS/NTRK1+NGF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNBLsTRK_Phos2_S1-B7_1_10635",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "NBLS/NTRK1+NGF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNBLsTRK_Phos2_S1-B8_1_10636",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "NBLS/NTRK3+NT-3",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNBLsTRK_Phos30_S1-A11_1_10691",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "NBLS/NTRK3+NT-3",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNBLsTRK_Phos30_S1-A12_1_10692",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "NBLS/NTRK3+NT-3",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNBLsTRK_Phos31_S1-B1_1_10693",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "NBLS/NTRK3+NT-3",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNBLsTRK_Phos31_S1-B2_1_10694",
+          "tech_replicate": "2",
+          "time": 45.0
+        },
+        {
+          "condition": "NBLS/NTRK3+NT-3",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNBLsTRK_Phos32_S1-B3_1_10695",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "NBLS/NTRK3+NT-3",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNBLsTRK_Phos32_S1-B4_1_10696",
+          "tech_replicate": "2",
+          "time": 45.0
+        },
+        {
+          "condition": "NBLS/NTRK3+NT-3",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNBLsTRK_Phos33_S1-B5_1_10697",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "NBLS/NTRK3+NT-3",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNBLsTRK_Phos33_S1-B6_1_10698",
+          "tech_replicate": "2",
+          "time": 45.0
+        },
+        {
+          "condition": "NBLS/NTRK3+NT-3",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNBLsTRK_Phos34_S1-B7_1_10699",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "NBLS/NTRK3+NT-3",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNBLsTRK_Phos34_S1-B8_1_10700",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "NBLS/NTRK3+NT-3",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNBLsTRK_Phos35_S1-B10_1_10702",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "NBLS/NTRK3+NT-3",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNBLsTRK_Phos35_S1-B9_1_10701",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "NBLS/NTRK3+NT-3",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNBLsTRK_Phos36_S1-B11_1_10703",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "NBLS/NTRK3+NT-3",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNBLsTRK_Phos36_S1-B12_1_10704",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "NBLS/NTRK1+NGF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNBLsTRK_Phos3_S1-B10_1_10638",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "NBLS/NTRK1+NGF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNBLsTRK_Phos3_S1-B9_1_10637",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "NBLS/NTRK1+NGF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNBLsTRK_Phos4_S1-B11_1_10639",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "NBLS/NTRK1+NGF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNBLsTRK_Phos4_S1-B12_1_10640",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "NBLS/NTRK1+NGF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNBLsTRK_Phos5_S1-C1_1_10641",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "NBLS/NTRK1+NGF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNBLsTRK_Phos5_S1-C2_1_10642",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "NBLS/NTRK1+NGF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNBLsTRK_Phos6_S1-C3_1_10643",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "NBLS/NTRK1+NGF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNBLsTRK_Phos6_S1-C4_1_10644",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "NBLS/NTRK1+NGF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNBLsTRK_Phos7_S1-C5_1_10645",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "NBLS/NTRK1+NGF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNBLsTRK_Phos7_S1-C6_1_10646",
+          "tech_replicate": "2",
+          "time": 45.0
+        },
+        {
+          "condition": "NBLS/NTRK1+NGF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNBLsTRK_Phos8_S1-C7_1_10647",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "NBLS/NTRK1+NGF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNBLsTRK_Phos8_S1-C8_1_10648",
+          "tech_replicate": "2",
+          "time": 45.0
+        },
+        {
+          "condition": "NBLS/NTRK1+NGF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNBLsTRK_Phos9_S1-C10_1_10650",
+          "tech_replicate": "2",
+          "time": 45.0
+        },
+        {
+          "condition": "NBLS/NTRK1+NGF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNBLsTRK_Phos9_S1-C9_1_10649",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "NLF/NTRK1+NGF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNLfTRK_Phos10_S3-B7_1_10723",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "NLF/NTRK1+NGF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNLfTRK_Phos10_S3-B8_1_10724",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "NLF/NTRK1+NGF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNLfTRK_Phos11_S3-B10_1_10726",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "NLF/NTRK1+NGF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNLfTRK_Phos11_S3-B9_1_10725",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "NLF/NTRK1+NGF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNLfTRK_Phos12_S3-B11_1_10727",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "NLF/NTRK1+NGF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNLfTRK_Phos12_S3-B12_1_10728",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "",
+          "exclude": "not in the authors' design (Table S2 lists the re-runs 10780-10783 instead); deposited in STY_79.9663.tsv and Phosphoproteome_combined_protein.tsv",
+          "replicate": "",
+          "sample": "220724kw_SMaherNLfTRK_Phos13_S3-A2_1_10733",
+          "time": 0.0
+        },
+        {
+          "condition": "NLF/NTRK2+BDNF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNLfTRK_Phos13_S4-A3_1_10782",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "NLF/NTRK2+BDNF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNLfTRK_Phos13_S4-A4_1_10783",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "NLF/NTRK2+BDNF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNLfTRK_Phos14_S3-A3_1_10734",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "NLF/NTRK2+BDNF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNLfTRK_Phos14_S3-A4_1_10735",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "NLF/NTRK2+BDNF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNLfTRK_Phos15_S3-A5_1_10736",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "NLF/NTRK2+BDNF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNLfTRK_Phos15_S3-A6_1_10737",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "NLF/NTRK2+BDNF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNLfTRK_Phos16_S3-A7_1_10738",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "NLF/NTRK2+BDNF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNLfTRK_Phos16_S3-A8_1_10739",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "NLF/NTRK2+BDNF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNLfTRK_Phos17_S3-A10_1_10741",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "NLF/NTRK2+BDNF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNLfTRK_Phos17_S3-A9_1_10740",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "NLF/NTRK2+BDNF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNLfTRK_Phos18_S3-A11_1_10742",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "NLF/NTRK2+BDNF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNLfTRK_Phos18_S3-A12_1_10743",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "NLF/NTRK2+BDNF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNLfTRK_Phos19_S3-B1_1_10744",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "NLF/NTRK2+BDNF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNLfTRK_Phos19_S3-B2_1_10745",
+          "tech_replicate": "2",
+          "time": 45.0
+        },
+        {
+          "condition": "",
+          "exclude": "not in the authors' design (Table S2 lists the re-runs 10780-10783 instead); deposited in STY_79.9663.tsv and Phosphoproteome_combined_protein.tsv",
+          "replicate": "",
+          "sample": "220724kw_SMaherNLfTRK_Phos1_S3-A1_1_10706",
+          "time": 0.0
+        },
+        {
+          "condition": "",
+          "exclude": "not in the authors' design (Table S2 lists the re-runs 10780-10783 instead); deposited in STY_79.9663.tsv and Phosphoproteome_combined_protein.tsv",
+          "replicate": "",
+          "sample": "220724kw_SMaherNLfTRK_Phos1_S3-A2_1_10729",
+          "time": 0.0
+        },
+        {
+          "condition": "",
+          "exclude": "not in the authors' design (Table S2 lists the re-runs 10780-10783 instead); deposited in STY_79.9663.tsv and Phosphoproteome_combined_protein.tsv",
+          "replicate": "",
+          "sample": "220724kw_SMaherNLfTRK_Phos1_S4-A1_1_10705",
+          "time": 0.0
+        },
+        {
+          "condition": "NLF/NTRK1+NGF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNLfTRK_Phos1_S4-A1_1_10780",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "NLF/NTRK1+NGF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNLfTRK_Phos1_S4-A2_1_10781",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "NLF/NTRK2+BDNF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNLfTRK_Phos20_S3-B3_1_10746",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "NLF/NTRK2+BDNF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNLfTRK_Phos20_S3-B4_1_10747",
+          "tech_replicate": "2",
+          "time": 45.0
+        },
+        {
+          "condition": "NLF/NTRK2+BDNF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNLfTRK_Phos21_S3-B5_1_10748",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "NLF/NTRK2+BDNF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNLfTRK_Phos21_S3-B6_1_10749",
+          "tech_replicate": "2",
+          "time": 45.0
+        },
+        {
+          "condition": "NLF/NTRK2+BDNF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNLfTRK_Phos22_S3-B7_1_10750",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "NLF/NTRK2+BDNF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNLfTRK_Phos22_S3-B8_1_10751",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "NLF/NTRK2+BDNF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNLfTRK_Phos23_S3-B10_1_10753",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "NLF/NTRK2+BDNF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNLfTRK_Phos23_S3-B9_1_10752",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "NLF/NTRK2+BDNF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNLfTRK_Phos24_S3-B11_1_10754",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "NLF/NTRK2+BDNF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNLfTRK_Phos24_S3-B12_1_10755",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "NLF/NTRK3+NT-3",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNLfTRK_Phos25_S3-C1_1_10756",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "NLF/NTRK3+NT-3",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNLfTRK_Phos25_S3-C2_1_10757",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "NLF/NTRK3+NT-3",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNLfTRK_Phos26_S3-C3_1_10758",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "NLF/NTRK3+NT-3",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNLfTRK_Phos26_S3-C4_1_10759",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "NLF/NTRK3+NT-3",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNLfTRK_Phos27_S3-C5_1_10760",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "NLF/NTRK3+NT-3",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNLfTRK_Phos27_S3-C6_1_10761",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "NLF/NTRK3+NT-3",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNLfTRK_Phos28_S3-C7_1_10762",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "NLF/NTRK3+NT-3",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNLfTRK_Phos28_S3-C8_1_10763",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "NLF/NTRK3+NT-3",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNLfTRK_Phos29_S3-C10_1_10765",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "NLF/NTRK3+NT-3",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNLfTRK_Phos29_S3-C9_1_10764",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "NLF/NTRK1+NGF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNLfTRK_Phos2_S3-A3_1_10707",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "NLF/NTRK1+NGF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNLfTRK_Phos2_S3-A4_1_10708",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "NLF/NTRK3+NT-3",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNLfTRK_Phos30_S3-C11_1_10766",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "NLF/NTRK3+NT-3",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNLfTRK_Phos30_S3-C12_1_10767",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "NLF/NTRK3+NT-3",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNLfTRK_Phos31_S3-D1_1_10768",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "NLF/NTRK3+NT-3",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNLfTRK_Phos31_S3-D2_1_10769",
+          "tech_replicate": "2",
+          "time": 45.0
+        },
+        {
+          "condition": "NLF/NTRK3+NT-3",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNLfTRK_Phos32_S3-D3_1_10770",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "NLF/NTRK3+NT-3",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNLfTRK_Phos32_S3-D4_1_10771",
+          "tech_replicate": "2",
+          "time": 45.0
+        },
+        {
+          "condition": "NLF/NTRK3+NT-3",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNLfTRK_Phos33_S3-D5_1_10772",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "NLF/NTRK3+NT-3",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNLfTRK_Phos33_S3-D6_1_10773",
+          "tech_replicate": "2",
+          "time": 45.0
+        },
+        {
+          "condition": "NLF/NTRK3+NT-3",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNLfTRK_Phos34_S3-D7_1_10774",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "NLF/NTRK3+NT-3",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNLfTRK_Phos34_S3-D8_1_10775",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "NLF/NTRK3+NT-3",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNLfTRK_Phos35_S3-D10_1_10777",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "NLF/NTRK3+NT-3",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNLfTRK_Phos35_S3-D9_1_10776",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "NLF/NTRK3+NT-3",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNLfTRK_Phos36_S3-D11_1_10778",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "NLF/NTRK3+NT-3",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNLfTRK_Phos36_S3-D12_1_10779",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "NLF/NTRK1+NGF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNLfTRK_Phos3_S3-A5_1_10709",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "NLF/NTRK1+NGF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNLfTRK_Phos3_S3-A6_1_10710",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "NLF/NTRK1+NGF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNLfTRK_Phos4_S3-A7_1_10711",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "NLF/NTRK1+NGF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNLfTRK_Phos4_S3-A8_1_10712",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "NLF/NTRK1+NGF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNLfTRK_Phos5_S3-A10_1_10714",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "NLF/NTRK1+NGF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNLfTRK_Phos5_S3-A9_1_10713",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "NLF/NTRK1+NGF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNLfTRK_Phos6_S3-A11_1_10715",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "NLF/NTRK1+NGF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNLfTRK_Phos6_S3-A12_1_10716",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "NLF/NTRK1+NGF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNLfTRK_Phos7_S3-B1_1_10717",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "NLF/NTRK1+NGF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherNLfTRK_Phos7_S3-B2_1_10718",
+          "tech_replicate": "2",
+          "time": 45.0
+        },
+        {
+          "condition": "NLF/NTRK1+NGF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNLfTRK_Phos8_S3-B3_1_10719",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "NLF/NTRK1+NGF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherNLfTRK_Phos8_S3-B4_1_10720",
+          "tech_replicate": "2",
+          "time": 45.0
+        },
+        {
+          "condition": "NLF/NTRK1+NGF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNLfTRK_Phos9_S3-B5_1_10721",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "NLF/NTRK1+NGF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherNLfTRK_Phos9_S3-B6_1_10722",
+          "tech_replicate": "2",
+          "time": 45.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK1+NGF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherSYSyTRK_Phos10_S4-B7_1_10579",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK1+NGF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherSYSyTRK_Phos10_S4-B8_1_10580",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK1+NGF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherSYSyTRK_Phos11_S4-B10_1_10582",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK1+NGF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherSYSyTRK_Phos11_S4-B9_1_10581",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK1+NGF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherSYSyTRK_Phos12_S4-B11_1_10583",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK1+NGF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherSYSyTRK_Phos12_S4-B12_1_10584",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK2+BDNF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherSYSyTRK_Phos13_S4-A1_1_10585",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK2+BDNF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherSYSyTRK_Phos13_S4-A2_1_10586",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK2+BDNF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherSYSyTRK_Phos14_S4-A3_1_10587",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK2+BDNF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherSYSyTRK_Phos14_S4-A4_1_10588",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK2+BDNF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherSYSyTRK_Phos15_S4-A5_1_10589",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK2+BDNF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherSYSyTRK_Phos15_S4-A6_1_10590",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK2+BDNF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherSYSyTRK_Phos16_S4-A7_1_10591",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK2+BDNF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherSYSyTRK_Phos16_S4-A8_1_10592",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK2+BDNF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherSYSyTRK_Phos17_S4-A10_1_10594",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK2+BDNF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherSYSyTRK_Phos17_S4-A9_1_10593",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK2+BDNF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherSYSyTRK_Phos18_S4-A11_1_10595",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK2+BDNF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherSYSyTRK_Phos18_S4-A12_1_10596",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK2+BDNF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherSYSyTRK_Phos19_S4-B1_1_10597",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK2+BDNF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherSYSyTRK_Phos19_S4-B2_1_10598",
+          "tech_replicate": "2",
+          "time": 45.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK1+NGF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherSYSyTRK_Phos1_S4-A1_1_10561",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK1+NGF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherSYSyTRK_Phos1_S4-A2_1_10562",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK2+BDNF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherSYSyTRK_Phos20_S4-B3_1_10599",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK2+BDNF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherSYSyTRK_Phos20_S4-B4_1_10600",
+          "tech_replicate": "2",
+          "time": 45.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK2+BDNF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherSYSyTRK_Phos21_S4-B5_1_10601",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK2+BDNF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherSYSyTRK_Phos21_S4-B6_1_10602",
+          "tech_replicate": "2",
+          "time": 45.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK2+BDNF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherSYSyTRK_Phos22_S4-B7_1_10603",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK2+BDNF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherSYSyTRK_Phos22_S4-B8_1_10604",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK2+BDNF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherSYSyTRK_Phos23_S4-B10_1_10606",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK2+BDNF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherSYSyTRK_Phos23_S4-B9_1_10605",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK2+BDNF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherSYSyTRK_Phos24_S4-B11_1_10607",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK2+BDNF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherSYSyTRK_Phos24_S4-B12_1_10608",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK3+NT-3",
+          "replicate": "1",
+          "sample": "220724kw_SMaherSYSyTRK_Phos25_S4-C1_1_10609",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK3+NT-3",
+          "replicate": "1",
+          "sample": "220724kw_SMaherSYSyTRK_Phos25_S4-C2_1_10610",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK3+NT-3",
+          "replicate": "2",
+          "sample": "220724kw_SMaherSYSyTRK_Phos26_S4-C3_1_10611",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK3+NT-3",
+          "replicate": "2",
+          "sample": "220724kw_SMaherSYSyTRK_Phos26_S4-C4_1_10612",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK3+NT-3",
+          "replicate": "3",
+          "sample": "220724kw_SMaherSYSyTRK_Phos27_S4-C5_1_10613",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK3+NT-3",
+          "replicate": "3",
+          "sample": "220724kw_SMaherSYSyTRK_Phos27_S4-C6_1_10614",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK3+NT-3",
+          "replicate": "1",
+          "sample": "220724kw_SMaherSYSyTRK_Phos28_S4-C7_1_10615",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK3+NT-3",
+          "replicate": "1",
+          "sample": "220724kw_SMaherSYSyTRK_Phos28_S4-C8_1_10616",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK3+NT-3",
+          "replicate": "2",
+          "sample": "220724kw_SMaherSYSyTRK_Phos29_S1-A1_1_10617",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK3+NT-3",
+          "replicate": "2",
+          "sample": "220724kw_SMaherSYSyTRK_Phos29_S1-A2_1_10618",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK1+NGF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherSYSyTRK_Phos2_S4-A3_1_10563",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK1+NGF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherSYSyTRK_Phos2_S4-A4_1_10564",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK3+NT-3",
+          "replicate": "3",
+          "sample": "220724kw_SMaherSYSyTRK_Phos30_S1-A3_1_10619",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK3+NT-3",
+          "replicate": "3",
+          "sample": "220724kw_SMaherSYSyTRK_Phos30_S1-A4_1_10620",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK3+NT-3",
+          "replicate": "1",
+          "sample": "220724kw_SMaherSYSyTRK_Phos31_S1-A5_1_10621",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK3+NT-3",
+          "replicate": "1",
+          "sample": "220724kw_SMaherSYSyTRK_Phos31_S1-A6_1_10622",
+          "tech_replicate": "2",
+          "time": 45.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK3+NT-3",
+          "replicate": "2",
+          "sample": "220724kw_SMaherSYSyTRK_Phos32_S1-A7_1_10623",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK3+NT-3",
+          "replicate": "2",
+          "sample": "220724kw_SMaherSYSyTRK_Phos32_S1-A8_1_10624",
+          "tech_replicate": "2",
+          "time": 45.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK3+NT-3",
+          "replicate": "3",
+          "sample": "220724kw_SMaherSYSyTRK_Phos33_S1-A10_1_10626",
+          "tech_replicate": "2",
+          "time": 45.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK3+NT-3",
+          "replicate": "3",
+          "sample": "220724kw_SMaherSYSyTRK_Phos33_S1-A9_1_10625",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK3+NT-3",
+          "replicate": "1",
+          "sample": "220724kw_SMaherSYSyTRK_Phos34_S1-A11_1_10627",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK3+NT-3",
+          "replicate": "1",
+          "sample": "220724kw_SMaherSYSyTRK_Phos34_S1-A12_1_10628",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK3+NT-3",
+          "replicate": "2",
+          "sample": "220724kw_SMaherSYSyTRK_Phos35_S1-B1_1_10629",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK3+NT-3",
+          "replicate": "2",
+          "sample": "220724kw_SMaherSYSyTRK_Phos35_S1-B2_1_10630",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK3+NT-3",
+          "replicate": "3",
+          "sample": "220724kw_SMaherSYSyTRK_Phos36_S1-B3_1_10631",
+          "tech_replicate": "1",
+          "time": 1440.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK3+NT-3",
+          "replicate": "3",
+          "sample": "220724kw_SMaherSYSyTRK_Phos36_S1-B4_1_10632",
+          "tech_replicate": "2",
+          "time": 1440.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK1+NGF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherSYSyTRK_Phos3_S4-A5_1_10565",
+          "tech_replicate": "1",
+          "time": 0.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK1+NGF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherSYSyTRK_Phos3_S4-A6_1_10566",
+          "tech_replicate": "2",
+          "time": 0.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK1+NGF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherSYSyTRK_Phos4_S4-A7_1_10567",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK1+NGF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherSYSyTRK_Phos4_S4-A8_1_10568",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK1+NGF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherSYSyTRK_Phos5_S4-A10_1_10570",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK1+NGF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherSYSyTRK_Phos5_S4-A9_1_10569",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK1+NGF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherSYSyTRK_Phos6_S4-A11_1_10571",
+          "tech_replicate": "1",
+          "time": 10.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK1+NGF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherSYSyTRK_Phos6_S4-A12_1_10572",
+          "tech_replicate": "2",
+          "time": 10.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK1+NGF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherSYSyTRK_Phos7_S4-B1_1_10573",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK1+NGF",
+          "replicate": "1",
+          "sample": "220724kw_SMaherSYSyTRK_Phos7_S4-B2_1_10574",
+          "tech_replicate": "2",
+          "time": 45.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK1+NGF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherSYSyTRK_Phos8_S4-B3_1_10575",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK1+NGF",
+          "replicate": "2",
+          "sample": "220724kw_SMaherSYSyTRK_Phos8_S4-B4_1_10576",
+          "tech_replicate": "2",
+          "time": 45.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK1+NGF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherSYSyTRK_Phos9_S4-B5_1_10577",
+          "tech_replicate": "1",
+          "time": 45.0
+        },
+        {
+          "condition": "SH-SY5Y/NTRK1+NGF",
+          "replicate": "3",
+          "sample": "220724kw_SMaherSYSyTRK_Phos9_S4-B6_1_10578",
+          "tech_replicate": "2",
+          "time": 45.0
+        }
+      ],
+      "source": {
+        "kind": "table",
+        "path": "benchmarks/designs/PXD054441_phospho.csv"
+      },
+      "time_unit": "min"
+    },
+    "excluded_samples": [
+      {
+        "reason": "not in the authors' design (Table S2 lists the re-runs 10780-10783 instead); deposited in STY_79.9663.tsv and Phosphoproteome_combined_protein.tsv",
+        "sample": "220724kw_SMaherNLfTRK_Phos13_S3-A2_1_10733"
+      },
+      {
+        "reason": "not in the authors' design (Table S2 lists the re-runs 10780-10783 instead); deposited in STY_79.9663.tsv and Phosphoproteome_combined_protein.tsv",
+        "sample": "220724kw_SMaherNLfTRK_Phos1_S3-A1_1_10706"
+      },
+      {
+        "reason": "not in the authors' design (Table S2 lists the re-runs 10780-10783 instead); deposited in STY_79.9663.tsv and Phosphoproteome_combined_protein.tsv",
+        "sample": "220724kw_SMaherNLfTRK_Phos1_S3-A2_1_10729"
+      },
+      {
+        "reason": "not in the authors' design (Table S2 lists the re-runs 10780-10783 instead); deposited in STY_79.9663.tsv and Phosphoproteome_combined_protein.tsv",
+        "sample": "220724kw_SMaherNLfTRK_Phos1_S4-A1_1_10705"
+      }
+    ],
+    "n_sites": 25098,
+    "notes": [
+      "`<exp> MaxLFQ Intensity` columns present but not used; `<exp> Intensity` is used",
+      "FragPipe 0 intensities read as missing; values log2-transformed"
+    ],
+    "rows_dropped": {},
+    "samples": [
+      "220724kw_SMaherNBLsTRK_Phos10_S1-C11_1_10651",
+      "220724kw_SMaherNBLsTRK_Phos10_S1-C12_1_10652",
+      "220724kw_SMaherNBLsTRK_Phos11_S1-D1_1_10653",
+      "220724kw_SMaherNBLsTRK_Phos11_S1-D2_1_10654",
+      "220724kw_SMaherNBLsTRK_Phos12_S1-D3_1_10655",
+      "220724kw_SMaherNBLsTRK_Phos12_S1-D4_1_10656",
+      "220724kw_SMaherNBLsTRK_Phos13_S3-A1_1_10657",
+      "220724kw_SMaherNBLsTRK_Phos13_S3-A2_1_10658",
+      "220724kw_SMaherNBLsTRK_Phos14_S3-A3_1_10659",
+      "220724kw_SMaherNBLsTRK_Phos14_S3-A4_1_10660",
+      "220724kw_SMaherNBLsTRK_Phos15_S3-A5_1_10661",
+      "220724kw_SMaherNBLsTRK_Phos15_S3-A6_1_10662",
+      "220724kw_SMaherNBLsTRK_Phos16_S3-A7_1_10663",
+      "220724kw_SMaherNBLsTRK_Phos16_S3-A8_1_10664",
+      "220724kw_SMaherNBLsTRK_Phos17_S3-A10_1_10666",
+      "220724kw_SMaherNBLsTRK_Phos17_S3-A9_1_10665",
+      "220724kw_SMaherNBLsTRK_Phos18_S3-A11_1_10667",
+      "220724kw_SMaherNBLsTRK_Phos18_S3-A12_1_10668",
+      "220724kw_SMaherNBLsTRK_Phos19_S3-B1_1_10669",
+      "220724kw_SMaherNBLsTRK_Phos19_S3-B2_1_10670",
+      "220724kw_SMaherNBLsTRK_Phos1_S1-B5_1_10633",
+      "220724kw_SMaherNBLsTRK_Phos1_S1-B6_1_10634",
+      "220724kw_SMaherNBLsTRK_Phos20_S3-B3_1_10671",
+      "220724kw_SMaherNBLsTRK_Phos20_S3-B4_1_10672",
+      "220724kw_SMaherNBLsTRK_Phos21_S3-B5_1_10673",
+      "220724kw_SMaherNBLsTRK_Phos21_S3-B6_1_10674",
+      "220724kw_SMaherNBLsTRK_Phos22_S3-B7_1_10675",
+      "220724kw_SMaherNBLsTRK_Phos22_S3-B8_1_10676",
+      "220724kw_SMaherNBLsTRK_Phos23_S3-B10_1_10678",
+      "220724kw_SMaherNBLsTRK_Phos23_S3-B9_1_10677",
+      "220724kw_SMaherNBLsTRK_Phos24_S3-B11_1_10679",
+      "220724kw_SMaherNBLsTRK_Phos24_S3-B12_1_10680",
+      "220724kw_SMaherNBLsTRK_Phos25_S1-A1_1_10681",
+      "220724kw_SMaherNBLsTRK_Phos25_S1-A2_1_10682",
+      "220724kw_SMaherNBLsTRK_Phos26_S1-A3_1_10683",
+      "220724kw_SMaherNBLsTRK_Phos26_S1-A4_1_10684",
+      "220724kw_SMaherNBLsTRK_Phos27_S1-A5_1_10685",
+      "220724kw_SMaherNBLsTRK_Phos27_S1-A6_1_10686",
+      "220724kw_SMaherNBLsTRK_Phos28_S1-A7_1_10687",
+      "220724kw_SMaherNBLsTRK_Phos28_S1-A8_1_10688",
+      "220724kw_SMaherNBLsTRK_Phos29_S1-A10_1_10690",
+      "220724kw_SMaherNBLsTRK_Phos29_S1-A9_1_10689",
+      "220724kw_SMaherNBLsTRK_Phos2_S1-B7_1_10635",
+      "220724kw_SMaherNBLsTRK_Phos2_S1-B8_1_10636",
+      "220724kw_SMaherNBLsTRK_Phos30_S1-A11_1_10691",
+      "220724kw_SMaherNBLsTRK_Phos30_S1-A12_1_10692",
+      "220724kw_SMaherNBLsTRK_Phos31_S1-B1_1_10693",
+      "220724kw_SMaherNBLsTRK_Phos31_S1-B2_1_10694",
+      "220724kw_SMaherNBLsTRK_Phos32_S1-B3_1_10695",
+      "220724kw_SMaherNBLsTRK_Phos32_S1-B4_1_10696",
+      "220724kw_SMaherNBLsTRK_Phos33_S1-B5_1_10697",
+      "220724kw_SMaherNBLsTRK_Phos33_S1-B6_1_10698",
+      "220724kw_SMaherNBLsTRK_Phos34_S1-B7_1_10699",
+      "220724kw_SMaherNBLsTRK_Phos34_S1-B8_1_10700",
+      "220724kw_SMaherNBLsTRK_Phos35_S1-B10_1_10702",
+      "220724kw_SMaherNBLsTRK_Phos35_S1-B9_1_10701",
+      "220724kw_SMaherNBLsTRK_Phos36_S1-B11_1_10703",
+      "220724kw_SMaherNBLsTRK_Phos36_S1-B12_1_10704",
+      "220724kw_SMaherNBLsTRK_Phos3_S1-B10_1_10638",
+      "220724kw_SMaherNBLsTRK_Phos3_S1-B9_1_10637",
+      "220724kw_SMaherNBLsTRK_Phos4_S1-B11_1_10639",
+      "220724kw_SMaherNBLsTRK_Phos4_S1-B12_1_10640",
+      "220724kw_SMaherNBLsTRK_Phos5_S1-C1_1_10641",
+      "220724kw_SMaherNBLsTRK_Phos5_S1-C2_1_10642",
+      "220724kw_SMaherNBLsTRK_Phos6_S1-C3_1_10643",
+      "220724kw_SMaherNBLsTRK_Phos6_S1-C4_1_10644",
+      "220724kw_SMaherNBLsTRK_Phos7_S1-C5_1_10645",
+      "220724kw_SMaherNBLsTRK_Phos7_S1-C6_1_10646",
+      "220724kw_SMaherNBLsTRK_Phos8_S1-C7_1_10647",
+      "220724kw_SMaherNBLsTRK_Phos8_S1-C8_1_10648",
+      "220724kw_SMaherNBLsTRK_Phos9_S1-C10_1_10650",
+      "220724kw_SMaherNBLsTRK_Phos9_S1-C9_1_10649",
+      "220724kw_SMaherNLfTRK_Phos10_S3-B7_1_10723",
+      "220724kw_SMaherNLfTRK_Phos10_S3-B8_1_10724",
+      "220724kw_SMaherNLfTRK_Phos11_S3-B10_1_10726",
+      "220724kw_SMaherNLfTRK_Phos11_S3-B9_1_10725",
+      "220724kw_SMaherNLfTRK_Phos12_S3-B11_1_10727",
+      "220724kw_SMaherNLfTRK_Phos12_S3-B12_1_10728",
+      "220724kw_SMaherNLfTRK_Phos13_S3-A2_1_10733",
+      "220724kw_SMaherNLfTRK_Phos13_S4-A3_1_10782",
+      "220724kw_SMaherNLfTRK_Phos13_S4-A4_1_10783",
+      "220724kw_SMaherNLfTRK_Phos14_S3-A3_1_10734",
+      "220724kw_SMaherNLfTRK_Phos14_S3-A4_1_10735",
+      "220724kw_SMaherNLfTRK_Phos15_S3-A5_1_10736",
+      "220724kw_SMaherNLfTRK_Phos15_S3-A6_1_10737",
+      "220724kw_SMaherNLfTRK_Phos16_S3-A7_1_10738",
+      "220724kw_SMaherNLfTRK_Phos16_S3-A8_1_10739",
+      "220724kw_SMaherNLfTRK_Phos17_S3-A10_1_10741",
+      "220724kw_SMaherNLfTRK_Phos17_S3-A9_1_10740",
+      "220724kw_SMaherNLfTRK_Phos18_S3-A11_1_10742",
+      "220724kw_SMaherNLfTRK_Phos18_S3-A12_1_10743",
+      "220724kw_SMaherNLfTRK_Phos19_S3-B1_1_10744",
+      "220724kw_SMaherNLfTRK_Phos19_S3-B2_1_10745",
+      "220724kw_SMaherNLfTRK_Phos1_S3-A1_1_10706",
+      "220724kw_SMaherNLfTRK_Phos1_S3-A2_1_10729",
+      "220724kw_SMaherNLfTRK_Phos1_S4-A1_1_10705",
+      "220724kw_SMaherNLfTRK_Phos1_S4-A1_1_10780",
+      "220724kw_SMaherNLfTRK_Phos1_S4-A2_1_10781",
+      "220724kw_SMaherNLfTRK_Phos20_S3-B3_1_10746",
+      "220724kw_SMaherNLfTRK_Phos20_S3-B4_1_10747",
+      "220724kw_SMaherNLfTRK_Phos21_S3-B5_1_10748",
+      "220724kw_SMaherNLfTRK_Phos21_S3-B6_1_10749",
+      "220724kw_SMaherNLfTRK_Phos22_S3-B7_1_10750",
+      "220724kw_SMaherNLfTRK_Phos22_S3-B8_1_10751",
+      "220724kw_SMaherNLfTRK_Phos23_S3-B10_1_10753",
+      "220724kw_SMaherNLfTRK_Phos23_S3-B9_1_10752",
+      "220724kw_SMaherNLfTRK_Phos24_S3-B11_1_10754",
+      "220724kw_SMaherNLfTRK_Phos24_S3-B12_1_10755",
+      "220724kw_SMaherNLfTRK_Phos25_S3-C1_1_10756",
+      "220724kw_SMaherNLfTRK_Phos25_S3-C2_1_10757",
+      "220724kw_SMaherNLfTRK_Phos26_S3-C3_1_10758",
+      "220724kw_SMaherNLfTRK_Phos26_S3-C4_1_10759",
+      "220724kw_SMaherNLfTRK_Phos27_S3-C5_1_10760",
+      "220724kw_SMaherNLfTRK_Phos27_S3-C6_1_10761",
+      "220724kw_SMaherNLfTRK_Phos28_S3-C7_1_10762",
+      "220724kw_SMaherNLfTRK_Phos28_S3-C8_1_10763",
+      "220724kw_SMaherNLfTRK_Phos29_S3-C10_1_10765",
+      "220724kw_SMaherNLfTRK_Phos29_S3-C9_1_10764",
+      "220724kw_SMaherNLfTRK_Phos2_S3-A3_1_10707",
+      "220724kw_SMaherNLfTRK_Phos2_S3-A4_1_10708",
+      "220724kw_SMaherNLfTRK_Phos30_S3-C11_1_10766",
+      "220724kw_SMaherNLfTRK_Phos30_S3-C12_1_10767",
+      "220724kw_SMaherNLfTRK_Phos31_S3-D1_1_10768",
+      "220724kw_SMaherNLfTRK_Phos31_S3-D2_1_10769",
+      "220724kw_SMaherNLfTRK_Phos32_S3-D3_1_10770",
+      "220724kw_SMaherNLfTRK_Phos32_S3-D4_1_10771",
+      "220724kw_SMaherNLfTRK_Phos33_S3-D5_1_10772",
+      "220724kw_SMaherNLfTRK_Phos33_S3-D6_1_10773",
+      "220724kw_SMaherNLfTRK_Phos34_S3-D7_1_10774",
+      "220724kw_SMaherNLfTRK_Phos34_S3-D8_1_10775",
+      "220724kw_SMaherNLfTRK_Phos35_S3-D10_1_10777",
+      "220724kw_SMaherNLfTRK_Phos35_S3-D9_1_10776",
+      "220724kw_SMaherNLfTRK_Phos36_S3-D11_1_10778",
+      "220724kw_SMaherNLfTRK_Phos36_S3-D12_1_10779",
+      "220724kw_SMaherNLfTRK_Phos3_S3-A5_1_10709",
+      "220724kw_SMaherNLfTRK_Phos3_S3-A6_1_10710",
+      "220724kw_SMaherNLfTRK_Phos4_S3-A7_1_10711",
+      "220724kw_SMaherNLfTRK_Phos4_S3-A8_1_10712",
+      "220724kw_SMaherNLfTRK_Phos5_S3-A10_1_10714",
+      "220724kw_SMaherNLfTRK_Phos5_S3-A9_1_10713",
+      "220724kw_SMaherNLfTRK_Phos6_S3-A11_1_10715",
+      "220724kw_SMaherNLfTRK_Phos6_S3-A12_1_10716",
+      "220724kw_SMaherNLfTRK_Phos7_S3-B1_1_10717",
+      "220724kw_SMaherNLfTRK_Phos7_S3-B2_1_10718",
+      "220724kw_SMaherNLfTRK_Phos8_S3-B3_1_10719",
+      "220724kw_SMaherNLfTRK_Phos8_S3-B4_1_10720",
+      "220724kw_SMaherNLfTRK_Phos9_S3-B5_1_10721",
+      "220724kw_SMaherNLfTRK_Phos9_S3-B6_1_10722",
+      "220724kw_SMaherSYSyTRK_Phos10_S4-B7_1_10579",
+      "220724kw_SMaherSYSyTRK_Phos10_S4-B8_1_10580",
+      "220724kw_SMaherSYSyTRK_Phos11_S4-B10_1_10582",
+      "220724kw_SMaherSYSyTRK_Phos11_S4-B9_1_10581",
+      "220724kw_SMaherSYSyTRK_Phos12_S4-B11_1_10583",
+      "220724kw_SMaherSYSyTRK_Phos12_S4-B12_1_10584",
+      "220724kw_SMaherSYSyTRK_Phos13_S4-A1_1_10585",
+      "220724kw_SMaherSYSyTRK_Phos13_S4-A2_1_10586",
+      "220724kw_SMaherSYSyTRK_Phos14_S4-A3_1_10587",
+      "220724kw_SMaherSYSyTRK_Phos14_S4-A4_1_10588",
+      "220724kw_SMaherSYSyTRK_Phos15_S4-A5_1_10589",
+      "220724kw_SMaherSYSyTRK_Phos15_S4-A6_1_10590",
+      "220724kw_SMaherSYSyTRK_Phos16_S4-A7_1_10591",
+      "220724kw_SMaherSYSyTRK_Phos16_S4-A8_1_10592",
+      "220724kw_SMaherSYSyTRK_Phos17_S4-A10_1_10594",
+      "220724kw_SMaherSYSyTRK_Phos17_S4-A9_1_10593",
+      "220724kw_SMaherSYSyTRK_Phos18_S4-A11_1_10595",
+      "220724kw_SMaherSYSyTRK_Phos18_S4-A12_1_10596",
+      "220724kw_SMaherSYSyTRK_Phos19_S4-B1_1_10597",
+      "220724kw_SMaherSYSyTRK_Phos19_S4-B2_1_10598",
+      "220724kw_SMaherSYSyTRK_Phos1_S4-A1_1_10561",
+      "220724kw_SMaherSYSyTRK_Phos1_S4-A2_1_10562",
+      "220724kw_SMaherSYSyTRK_Phos20_S4-B3_1_10599",
+      "220724kw_SMaherSYSyTRK_Phos20_S4-B4_1_10600",
+      "220724kw_SMaherSYSyTRK_Phos21_S4-B5_1_10601",
+      "220724kw_SMaherSYSyTRK_Phos21_S4-B6_1_10602",
+      "220724kw_SMaherSYSyTRK_Phos22_S4-B7_1_10603",
+      "220724kw_SMaherSYSyTRK_Phos22_S4-B8_1_10604",
+      "220724kw_SMaherSYSyTRK_Phos23_S4-B10_1_10606",
+      "220724kw_SMaherSYSyTRK_Phos23_S4-B9_1_10605",
+      "220724kw_SMaherSYSyTRK_Phos24_S4-B11_1_10607",
+      "220724kw_SMaherSYSyTRK_Phos24_S4-B12_1_10608",
+      "220724kw_SMaherSYSyTRK_Phos25_S4-C1_1_10609",
+      "220724kw_SMaherSYSyTRK_Phos25_S4-C2_1_10610",
+      "220724kw_SMaherSYSyTRK_Phos26_S4-C3_1_10611",
+      "220724kw_SMaherSYSyTRK_Phos26_S4-C4_1_10612",
+      "220724kw_SMaherSYSyTRK_Phos27_S4-C5_1_10613",
+      "220724kw_SMaherSYSyTRK_Phos27_S4-C6_1_10614",
+      "220724kw_SMaherSYSyTRK_Phos28_S4-C7_1_10615",
+      "220724kw_SMaherSYSyTRK_Phos28_S4-C8_1_10616",
+      "220724kw_SMaherSYSyTRK_Phos29_S1-A1_1_10617",
+      "220724kw_SMaherSYSyTRK_Phos29_S1-A2_1_10618",
+      "220724kw_SMaherSYSyTRK_Phos2_S4-A3_1_10563",
+      "220724kw_SMaherSYSyTRK_Phos2_S4-A4_1_10564",
+      "220724kw_SMaherSYSyTRK_Phos30_S1-A3_1_10619",
+      "220724kw_SMaherSYSyTRK_Phos30_S1-A4_1_10620",
+      "220724kw_SMaherSYSyTRK_Phos31_S1-A5_1_10621",
+      "220724kw_SMaherSYSyTRK_Phos31_S1-A6_1_10622",
+      "220724kw_SMaherSYSyTRK_Phos32_S1-A7_1_10623",
+      "220724kw_SMaherSYSyTRK_Phos32_S1-A8_1_10624",
+      "220724kw_SMaherSYSyTRK_Phos33_S1-A10_1_10626",
+      "220724kw_SMaherSYSyTRK_Phos33_S1-A9_1_10625",
+      "220724kw_SMaherSYSyTRK_Phos34_S1-A11_1_10627",
+      "220724kw_SMaherSYSyTRK_Phos34_S1-A12_1_10628",
+      "220724kw_SMaherSYSyTRK_Phos35_S1-B1_1_10629",
+      "220724kw_SMaherSYSyTRK_Phos35_S1-B2_1_10630",
+      "220724kw_SMaherSYSyTRK_Phos36_S1-B3_1_10631",
+      "220724kw_SMaherSYSyTRK_Phos36_S1-B4_1_10632",
+      "220724kw_SMaherSYSyTRK_Phos3_S4-A5_1_10565",
+      "220724kw_SMaherSYSyTRK_Phos3_S4-A6_1_10566",
+      "220724kw_SMaherSYSyTRK_Phos4_S4-A7_1_10567",
+      "220724kw_SMaherSYSyTRK_Phos4_S4-A8_1_10568",
+      "220724kw_SMaherSYSyTRK_Phos5_S4-A10_1_10570",
+      "220724kw_SMaherSYSyTRK_Phos5_S4-A9_1_10569",
+      "220724kw_SMaherSYSyTRK_Phos6_S4-A11_1_10571",
+      "220724kw_SMaherSYSyTRK_Phos6_S4-A12_1_10572",
+      "220724kw_SMaherSYSyTRK_Phos7_S4-B1_1_10573",
+      "220724kw_SMaherSYSyTRK_Phos7_S4-B2_1_10574",
+      "220724kw_SMaherSYSyTRK_Phos8_S4-B3_1_10575",
+      "220724kw_SMaherSYSyTRK_Phos8_S4-B4_1_10576",
+      "220724kw_SMaherSYSyTRK_Phos9_S4-B5_1_10577",
+      "220724kw_SMaherSYSyTRK_Phos9_S4-B6_1_10578"
+    ],
+    "source": {
+      "file": "STY_79.9663.tsv",
+      "file_kind": "combined_site_<mod>.tsv (IonQuant)",
+      "format": "tsv",
+      "sha256": "8f5d8beb7fe6047fbfae5d4449fba3d57db9716e02eef376f45ea553f2d73b68",
+      "tool": "FragPipe",
+      "variant": "site table without `Protein ID` (FragPipe 18/19)",
+      "versions": "tested on a real file: PRIDE PXD054441 STY_79.9663.tsv (CC0; FragPipe 18/19.1 per Maher et al. 2024, version not recorded in the file)"
+    },
+    "value_type": "log2_intensity"
+  },
+  "n_series": 225882,
+  "options": {
+    "anchor": null,
+    "center_samples": false,
+    "eb_series": null,
+    "exclude_condition": [],
+    "k": [
+      2,
+      3
+    ],
+    "kernel": "matern52",
+    "max_iters": 200,
+    "mean_model": "constant",
+    "noise": "per_series",
+    "scale": "ml",
+    "seed": 1,
+    "warp": {
+      "kind": "log",
+      "offset": 10.0
+    }
+  },
+  "per_k": [
+    {
+      "k": 2,
+      "n_subsets": 3,
+      "n_subsets_fit_failed": 0,
+      "pooled": {
+        "coverage50": 0.48771608258578236,
+        "coverage90": 0.8418225784317283,
+        "mean_width50": 0.7353445207923237,
+        "mean_width90": 1.7932579431081221,
+        "n_series_scored": 191240,
+        "n_units": 633959,
+        "rmse_gp": 0.7291854163644385,
+        "rmse_linear": 0.791607650137736,
+        "rmse_pchip": 0.791607650137736
+      },
+      "subsets": [
+        {
+          "fit_status": {
+            "converged": true,
+            "eb_series": 67598,
+            "grad_norm": 5.76793161966596e-7,
+            "iterations": 134,
+            "line_searches": [
+              "more_thuente"
+            ],
+            "termination": "SolverConverged"
+          },
+          "held_out_times": [
+            10.0
+          ],
+          "hyper": {
+            "kernel": "matern52",
+            "length_scale": 0.8525109368766386,
+            "noise_var": 0.2024722612357978,
+            "signal_var": 0.1724937705795514
+          },
+          "noise_prior": {
+            "d0": 2.2052537169166264,
+            "n_used": 74915,
+            "n_zero_var": 0,
+            "scale": 0.32430685207538773
+          },
+          "replicate_levels": {
+            "bio": true,
+            "tech": false
+          },
+          "replicate_noise": {
+            "bio_var": 0.19398504916082182,
+            "tech_var": 0.0
+          },
+          "score": {
+            "coverage50": 0.5158336202309787,
+            "coverage90": 0.8682607743106632,
+            "mean_width50": 0.7466876435903482,
+            "mean_width90": 1.8209200041992242,
+            "n_series_scored": 62703,
+            "n_units": 159755,
+            "rmse_gp": 0.6994058636719948,
+            "rmse_linear": 0.741572950327872,
+            "rmse_pchip": 0.741572950327872
+          },
+          "train_times": [
+            0.0,
+            45.0
+          ]
+        },
+        {
+          "fit_status": {
+            "converged": true,
+            "eb_series": 66814,
+            "grad_norm": 9.26612882784863e-7,
+            "iterations": 144,
+            "line_searches": [
+              "more_thuente"
+            ],
+            "termination": "SolverConverged"
+          },
+          "held_out_times": [
+            10.0,
+            45.0
+          ],
+          "hyper": {
+            "kernel": "matern52",
+            "length_scale": 2.4880948388765174,
+            "noise_var": 0.20792669753886445,
+            "signal_var": 0.17466991087579478
+          },
+          "noise_prior": {
+            "d0": 2.2069593793405837,
+            "n_used": 74560,
+            "n_zero_var": 0,
+            "scale": 0.3263734930857293
+          },
+          "replicate_levels": {
+            "bio": true,
+            "tech": false
+          },
+          "replicate_noise": {
+            "bio_var": 0.22850895118664627,
+            "tech_var": 0.0
+          },
+          "score": {
+            "coverage50": 0.4701541237212338,
+            "coverage90": 0.8259790279137317,
+            "mean_width50": 0.7370074898231138,
+            "mean_width90": 1.7973133652120583,
+            "n_series_scored": 64464,
+            "n_units": 312606,
+            "rmse_gp": 0.7568588186985312,
+            "rmse_linear": 0.8360459733634915,
+            "rmse_pchip": 0.8360459733634915
+          },
+          "train_times": [
+            0.0,
+            1440.0
+          ]
+        },
+        {
+          "fit_status": {
+            "converged": true,
+            "eb_series": 70464,
+            "grad_norm": 2.7641910518143786e-7,
+            "iterations": 163,
+            "line_searches": [
+              "more_thuente"
+            ],
+            "termination": "SolverConverged"
+          },
+          "held_out_times": [
+            45.0
+          ],
+          "hyper": {
+            "kernel": "matern52",
+            "length_scale": 2.1419196424823816,
+            "noise_var": 0.19844167927000878,
+            "signal_var": 0.12027121233668817
+          },
+          "noise_prior": {
+            "d0": 2.2609513510388437,
+            "n_used": 75000,
+            "n_zero_var": 0,
+            "scale": 0.3364975819855652
+          },
+          "replicate_levels": {
+            "bio": true,
+            "tech": false
+          },
+          "replicate_noise": {
+            "bio_var": 0.23758961929574407,
+            "tech_var": 0.0
+          },
+          "score": {
+            "coverage50": 0.493892251141722,
+            "coverage90": 0.8463347318654934,
+            "mean_width50": 0.7209138058117076,
+            "mean_width90": 1.7580662832371328,
+            "n_series_scored": 64073,
+            "n_units": 161598,
+            "rmse_gp": 0.7030050915329465,
+            "rmse_linear": 0.7500397524489508,
+            "rmse_pchip": 0.7500397524489508
+          },
+          "train_times": [
+            10.0,
+            1440.0
+          ]
+        }
+      ]
+    },
+    {
+      "k": 3,
+      "n_subsets": 2,
+      "n_subsets_fit_failed": 0,
+      "pooled": {
+        "coverage50": 0.5906182210945208,
+        "coverage90": 0.9120503483169458,
+        "mean_width50": 0.8727711395192808,
+        "mean_width90": 2.1283952408758378,
+        "n_series_scored": 133094,
+        "n_units": 331451,
+        "rmse_gp": 0.6934062548114311,
+        "rmse_linear": 0.7515646761531115,
+        "rmse_pchip": 0.7485603297794619
+      },
+      "subsets": [
+        {
+          "fit_status": {
+            "converged": true,
+            "eb_series": 83490,
+            "grad_norm": 1.5977217582456964e-7,
+            "iterations": 71,
+            "line_searches": [
+              "more_thuente"
+            ],
+            "termination": "SolverConverged"
+          },
+          "held_out_times": [
+            45.0
+          ],
+          "hyper": {
+            "kernel": "matern52",
+            "length_scale": 0.542809097892636,
+            "noise_var": 0.20166846066287175,
+            "signal_var": 0.12535365602333573
+          },
+          "noise_prior": {
+            "d0": 2.307168997929366,
+            "n_used": 81614,
+            "n_zero_var": 0,
+            "scale": 0.3428574204062422
+          },
+          "replicate_levels": {
+            "bio": true,
+            "tech": false
+          },
+          "replicate_noise": {
+            "bio_var": 0.22514760211285761,
+            "tech_var": 0.0
+          },
+          "score": {
+            "coverage50": 0.5913798803763037,
+            "coverage90": 0.9065071684049172,
+            "mean_width50": 0.875700570100622,
+            "mean_width90": 2.1355391367100514,
+            "n_series_scored": 66998,
+            "n_units": 166355,
+            "rmse_gp": 0.7019561435898954,
+            "rmse_linear": 0.7565675542279129,
+            "rmse_pchip": 0.7598158962859212
+          },
+          "train_times": [
+            0.0,
+            10.0,
+            1440.0
+          ]
+        },
+        {
+          "fit_status": {
+            "converged": true,
+            "eb_series": 82409,
+            "grad_norm": 4.225822850194609e-7,
+            "iterations": 79,
+            "line_searches": [
+              "more_thuente"
+            ],
+            "termination": "SolverConverged"
+          },
+          "held_out_times": [
+            10.0
+          ],
+          "hyper": {
+            "kernel": "matern52",
+            "length_scale": 0.3543147539581073,
+            "noise_var": 0.2004732187916545,
+            "signal_var": 0.13630843032991743
+          },
+          "noise_prior": {
+            "d0": 2.272453713445523,
+            "n_used": 82282,
+            "n_zero_var": 0,
+            "scale": 0.3359081357794069
+          },
+          "replicate_levels": {
+            "bio": true,
+            "tech": false
+          },
+          "replicate_noise": {
+            "bio_var": 0.2135940480001305,
+            "tech_var": 0.0
+          },
+          "score": {
+            "coverage50": 0.5898507535009934,
+            "coverage90": 0.9176357997770994,
+            "mean_width50": 0.8698193694923932,
+            "mean_width90": 2.121196866648112,
+            "n_series_scored": 66096,
+            "n_units": 165096,
+            "rmse_gp": 0.6846831842846298,
+            "rmse_linear": 0.7464897344230055,
+            "rmse_pchip": 0.73704509310104
+          },
+          "train_times": [
+            0.0,
+            45.0,
+            1440.0
+          ]
+        }
+      ]
+    }
+  ],
+  "runtime_s": 74.32458223,
+  "times": [
+    0.0,
+    10.0,
+    45.0,
+    1440.0
+  ]
+}

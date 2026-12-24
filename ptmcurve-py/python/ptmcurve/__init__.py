@@ -132,6 +132,7 @@ def smooth(
     stats_nsim: int = DEFAULT_N_SIM,
     kernel: str = "matern52",
     scale: str = "ml",
+    noise: str = "pooled",
     fixed_hyper: tuple[float, float, float] | None = None,
     hierarchical: bool = False,
     num_tune: int = 500,
@@ -148,6 +149,10 @@ def smooth(
     ``no_stats=True``), with the same default; ``ptmcurve smooth --help`` describes them. ``value_type`` takes the
     command's values (``log2-intensity``, ``log2-ratio``, ``log2-fc``; underscores also work). ``id_map`` is what
     ``ptmweave map --key site_id`` wrote for :func:`entities` of this input.
+
+    ``noise="per_series"`` is opt-in (``--noise per_series``): a noise factor per series, shrunk to the pooled level;
+    the bundle then has ``series.noise_factor``, no statistics, and ``metadata["noise"]``. The default ``"pooled"``
+    writes the same bundle as before.
 
     ``progress``, if given, is called with ``{"stage", "done", "total", "non_converged"}`` while the curves are
     fitted (stages ``setup``, ``hyper_fit``, ``smooth``); an exception it raises is raised when the run ends.
@@ -175,6 +180,7 @@ def smooth(
         stats_nsim=stats_nsim,
         kernel=kernel,
         scale=scale,
+        noise=noise,
         fixed_hyper=None if fixed_hyper is None else tuple(float(v) for v in fixed_hyper),
         hierarchical=hierarchical,
         num_tune=num_tune,

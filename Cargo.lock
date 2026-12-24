@@ -1931,7 +1931,7 @@ dependencies = [
 
 [[package]]
 name = "ptmcurve"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "approx",
  "argmin",
@@ -1963,7 +1963,7 @@ dependencies = [
 
 [[package]]
 name = "ptmcurve-py"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "ptmcurve",
  "pyo3",

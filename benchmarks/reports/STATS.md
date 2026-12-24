@@ -298,6 +298,11 @@ trigger the uniformity warning, and the LLR histograms rise towards p = 1 as
 well as p = 0. Both are consistent with the pooled noise model not fitting
 every series; this has not been investigated further.
 
+**Investigated (#19, 2026-12-24):** [LLR_PVALUES.md](LLR_PVALUES.md). The
+spread of noise variances between series is enough to cause both effects: a
+null simulation with no signal and the d0 of PXD043370 reproduces the U shape
+and the warning.
+
 ## Decision on d0 (2026-12-22) and next experiment
 
 0.5.0 keeps one pooled noise variance per dataset (option A).
@@ -310,3 +315,9 @@ protocol of [RESULTS.md](RESULTS.md), against the default. Coverage can be
 assessed where there is replicate spread (PXD000293, PXD054441, PXD043370);
 the two fold-change datasets have no replicates, so B leaves them pooled.
 The closed-form per-series scale (`--scale closed_form`) is not adopted.
+
+**Result of B (2026-12-24):** [NOISE.md](NOISE.md). Opt-in as
+`--noise per_series`, not the default. It narrows the bands, which moves
+50 % coverage to nominal everywhere. But the 90 % band is too narrow at
+k = 2, and worse over all k on all three datasets. C was not tried. Owner's decision (2026-12-24): pooled noise
+stays the default; per_series stays opt-in.

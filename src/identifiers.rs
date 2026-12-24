@@ -273,12 +273,12 @@ fn is_accession(s: &str) -> bool {
     let block =
         |c: &[u8]| c[0].is_ascii_uppercase() && alnum(c[1]) && alnum(c[2]) && c[3].is_ascii_digit();
     match b.len() {
-        6 if matches!(b[0], b'O' | b'P' | b'Q') => {
+        6 if matches!(b[0], b'O'..=b'Q') => {
             b[1].is_ascii_digit() && b[2..5].iter().all(|&c| alnum(c)) && b[5].is_ascii_digit()
         }
         6 => b[0].is_ascii_uppercase() && b[1].is_ascii_digit() && block(&b[2..6]),
         10 => {
-            !matches!(b[0], b'O' | b'P' | b'Q')
+            !matches!(b[0], b'O'..=b'Q')
                 && b[0].is_ascii_uppercase()
                 && b[1].is_ascii_digit()
                 && block(&b[2..6])

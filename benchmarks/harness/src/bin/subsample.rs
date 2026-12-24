@@ -27,7 +27,7 @@ use ptmcurve::data::{Dataset, DatasetMeta, Observation, ValueType, Warp};
 use ptmcurve::gp::{GpPosterior, Hyper, MeanModel, ReplicateNoise, closed_form_signal_var};
 use ptmcurve::hyper::{fit_pooled_with_progress, initial_guess};
 use ptmcurve::kernel::KernelKind;
-use ptmcurve::smooth::ScaleMode;
+use ptmcurve::smooth::{NoiseMode, ScaleMode};
 use ptmcurve::{design, ingest};
 use ptmcurve_bench::progress::Bars;
 use ptmcurve_bench::{combinations, linear, pchip};
@@ -91,6 +91,10 @@ struct Args {
     /// Per-series scale: ml (pooled) or closed_form (experimental).
     #[arg(long, default_value = "ml", value_parser = parse_scale)]
     scale: ScaleMode,
+    /// Noise model: pooled (default) or per_series (opt-in; factors from the
+    /// training data of each subset, as ptmcurve::smooth computes them).
+    #[arg(long, default_value = "pooled", value_parser = parse_noise)]
+    noise: NoiseMode,
     /// Also write per-series score sums (TSV: k, site_id, condition,
     /// n_units, sq_gp, in50, in90, w50, w90; summed over the subsets of each k), for
     /// the paired bootstrap of `compare`.
@@ -104,6 +108,11 @@ struct Args {
 fn parse_scale(s: &str) -> Result<ScaleMode, String> {
     serde_json::from_value(serde_json::json!(s))
         .map_err(|_| format!("unknown scale {s:?}; valid: ml, closed_form"))
+}
+
+fn parse_noise(s: &str) -> Result<NoiseMode, String> {
+    serde_json::from_value(serde_json::json!(s))
+        .map_err(|_| format!("unknown noise {s:?}; valid: pooled, per_series"))
 }
 
 #[derive(Default, Clone, Serialize)]
@@ -195,6 +204,9 @@ fn unit_mean_var(m: &[(f64, Option<String>, f64)], r: ReplicateNoise, noise: f64
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let a = Args::parse();
+    if a.noise == NoiseMode::PerSeries && a.scale == ScaleMode::ClosedForm {
+        return Err("--noise per_series and --scale closed_form cannot be combined (as in ptmcurve::smooth)".into());
+    }
     let started = std::time::Instant::now();
     let mut per_series_rows: Vec<String> = Vec::new();
     let warp = a
@@ -339,6 +351,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     }
                 };
             let (h, r) = (fit.hyper, fit.replicate_noise);
+            // Per-series noise factors from the training data of this subset.
+            let (factors, noise_prior) = match a.noise {
+                NoiseMode::Pooled => (None, None),
+                NoiseMode::PerSeries => {
+                    let (f, p) = ptmcurve::noise::factors(&series, h, r);
+                    (Some(f), p)
+                }
+            };
             usable.sort();
             let scored: Vec<(usize, Score)> = usable
                 .par_iter()
@@ -387,6 +407,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 },
                             )
                         }
+                    };
+                    let (h, r) = match &factors {
+                        Some(f) => ptmcurve::noise::scaled(h, r, f[i]),
+                        None => (h, r),
                     };
                     let post = GpPosterior::fit_rep(&s.data, h, r, mean_model)
                         .map_err(|e| e.to_string())?;
@@ -443,6 +467,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 "hyper": h,
                 "replicate_noise": r,
                 "replicate_levels": fit.replicate_levels,
+                "noise_prior": noise_prior,
                 "fit_status": {
                     "converged": fit.converged,
                     "iterations": fit.iterations,
@@ -479,7 +504,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "k": a.k, "exclude_condition": a.exclude_condition, "anchor": a.anchor,
             "warp": warp, "center_samples": a.center_samples, "eb_series": a.eb_series,
             "max_iters": a.max_iters, "seed": a.seed, "mean_model": mean_model,
-            "kernel": a.kernel, "scale": a.scale,
+            "kernel": a.kernel, "scale": a.scale, "noise": a.noise,
         },
         "runtime_s": started.elapsed().as_secs_f64(),
         "times": times,

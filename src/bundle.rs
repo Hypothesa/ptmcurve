@@ -54,6 +54,14 @@
 //! Under `--scale closed_form` (experimental), `series.csv` also has a
 //! column `signal_var` (before `ptm_id`): that series' own closed-form signal variance.
 //!
+//! Under `--noise per_series` (opt-in), `series.csv` also has a column
+//! `noise_factor` (before `ptm_id`): the factor on that series' noise terms
+//! ([`crate::noise`]); `observations.csv` `noise_sd` includes it;
+//! `metadata.json` has `noise` (`mode`: `per_series`, `prior`: `d0`, `scale`,
+//! `n_used`, `n_zero_var`, or `null`), `options.noise` = `per_series`, and the
+//! statistics are disabled. Without the option none of this is written (the
+//! same format version, 3).
+//!
 //! ## Format versions
 //!
 //! | `format_version` | written by | change |
@@ -92,7 +100,7 @@ use crate::gp::{Hyper, MeanModel};
 use crate::hyper::HyperFit;
 use crate::hyper::HyperPrior;
 use crate::identifiers::{EntityKind, Identifiers, Identity};
-use crate::smooth::{ScaleMode, SmoothOptions, SmoothResult};
+use crate::smooth::{NoiseMode, ScaleMode, SmoothOptions, SmoothResult};
 use crate::stats::{Moderated, Stats, StatsOptions, StatsStatus};
 
 /// Bundle format version written by this crate. See the module docs for the
@@ -206,6 +214,9 @@ struct Metadata<'a> {
     ref_time: Option<f64>,
     identifiers: crate::identifiers::IdentifierSummary,
     noise_sd: NoiseMeta,
+    /// Only under per_series noise (absent = pooled).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    noise: Option<serde_json::Value>,
 }
 
 /// `metadata.json` → `noise_sd`: the used rows whose series was too small to
@@ -343,6 +354,11 @@ pub fn write_bundle_with_ids(
     if closed_form {
         header.push("signal_var");
     }
+    // Only under per_series noise: each series' factor on its noise terms.
+    let per_series = res.options.noise == NoiseMode::PerSeries;
+    if per_series {
+        header.push("noise_factor");
+    }
     header.extend(ID_HEADER);
     w.write_record(&header)?;
     for s in &res.series {
@@ -377,6 +393,9 @@ pub fn write_bundle_with_ids(
         ];
         if closed_form {
             row.push(s.signal_var.map(fmt).unwrap_or_default());
+        }
+        if per_series {
+            row.push(s.noise_factor.map(fmt).unwrap_or_default());
         }
         row.extend(id_cells(&ids.identity(&s.key.site_id)));
         w.write_record(&row)?;
@@ -538,6 +557,8 @@ pub fn write_bundle_with_ids(
         ref_time: stats.options.ref_time,
         identifiers: ids.summary(&site_ids),
         noise_sd: noise_meta(ds, res),
+        noise: (res.options.noise == NoiseMode::PerSeries)
+            .then(|| serde_json::json!({ "mode": "per_series", "prior": res.noise_prior })),
         statistics: StatsMeta {
             status: &stats.status,
             kernel: stats.kernel.name(),
@@ -613,6 +634,8 @@ fn noise_variances(ds: &Dataset, res: &SmoothResult) -> Vec<Option<f64>> {
         };
         // closed_form scales every noise term with the series' signal variance
         let scale = r.signal_var.map_or(1.0, |s2| s2 / res.hyper.signal_var);
+        // per_series noise scales every noise term with the series' factor
+        let scale = scale * r.noise_factor.unwrap_or(1.0);
         for &i in &series.rows {
             if ds.observations[i].value.is_finite() {
                 out[i] = Some((pooled + bio + tech) * scale);

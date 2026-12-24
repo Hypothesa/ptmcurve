@@ -79,6 +79,35 @@ pub enum ScaleMode {
     ClosedForm,
 }
 
+/// The noise model of each series.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NoiseMode {
+    /// One pooled noise level per dataset (the default): every series uses
+    /// the pooled \\(\sigma_n^2\\) and replicate variances.
+    #[default]
+    Pooled,
+    /// **Opt-in.** Each series' noise terms are the pooled ones times a factor
+    /// from its own replicate spread, shrunk to the pooled level with a
+    /// scaled inverse \\(\chi^2\\) prior ([`crate::noise`]); signal
+    /// variance and length-scale stay pooled. Not with known
+    /// per-observation variances, the closed_form scale or hierarchical mode.
+    /// The statistics are not computed ([`PER_SERIES_NOISE_STATS_DISABLED`]).
+    PerSeries,
+}
+
+impl NoiseMode {
+    /// Whether this is the default, [`NoiseMode::Pooled`].
+    pub fn is_pooled(&self) -> bool {
+        *self == NoiseMode::Pooled
+    }
+}
+
+/// Reason recorded when the statistics ([`crate::stats::compute`]) are
+/// disabled under [`NoiseMode::PerSeries`]: their null references assume
+/// the pooled noise.
+pub const PER_SERIES_NOISE_STATS_DISABLED: &str = "statistics not validated for per_series noise";
+
 /// Lower bound on the closed-form \\(s^2\\), relative to the pooled
 /// \\(\sigma_f^2\\): an exactly flat series has \\(Q = 0\\), and \\(K = 0\\) cannot be
 /// factored. The value used is reported per series (`signal_var`).
@@ -118,6 +147,10 @@ pub struct SmoothOptions {
     /// Per-series scale ([`ScaleMode`]); default [`ScaleMode::Ml`].
     #[serde(default)]
     pub scale: ScaleMode,
+    /// Noise model ([`NoiseMode`]); default [`NoiseMode::Pooled`] (then not
+    /// written to `metadata.json`, so default bundles are unchanged).
+    #[serde(default, skip_serializing_if = "NoiseMode::is_pooled")]
+    pub noise: NoiseMode,
 }
 
 impl Default for SmoothOptions {
@@ -134,6 +167,7 @@ impl Default for SmoothOptions {
             shapes: false,
             kernel: KernelKind::default(),
             scale: ScaleMode::default(),
+            noise: NoiseMode::default(),
         }
     }
 }
@@ -178,6 +212,10 @@ pub struct SeriesResult {
     /// Per-series signal variance \\(s^2\\) under [`ScaleMode::ClosedForm`]
     /// (`None` under [`ScaleMode::Ml`] and for series not smoothed).
     pub signal_var: Option<f64>,
+    /// Factor on every noise term of this series under
+    /// [`NoiseMode::PerSeries`] (`None` under [`NoiseMode::Pooled`]); set for
+    /// every series, smoothable or not.
+    pub noise_factor: Option<f64>,
     /// Posterior samples of the curve (`n_samples` × grid), if requested.
     pub samples: Option<Vec<Vec<f64>>>,
     /// Parametric model-averaged comparison on the same grid, if requested.
@@ -194,6 +232,9 @@ pub struct SmoothResult {
     pub hyper_fit: Option<HyperFit>,
     /// Nested replicate-noise variances used (pooled mode; zero otherwise).
     pub replicate_noise: ReplicateNoise,
+    /// Prior of the per-series noise factors under [`NoiseMode::PerSeries`]
+    /// (`None` otherwise, or when no series has replicate spread).
+    pub noise_prior: Option<crate::noise::NoisePrior>,
     /// Sampler details (hierarchical mode only).
     #[cfg(feature = "bayes")]
     pub bayes_fit: Option<crate::bayes::BayesFit>,
@@ -297,6 +338,30 @@ pub fn smooth_with_progress(
             ));
         }
     }
+    if opts.noise == NoiseMode::PerSeries {
+        if opts.scale == ScaleMode::ClosedForm {
+            return Err(Error::InvalidInput(
+                "per_series noise and the closed_form scale cannot be combined".into(),
+            ));
+        }
+        #[cfg(feature = "bayes")]
+        if matches!(opts.hyper, HyperMode::Hierarchical(_)) {
+            return Err(Error::InvalidInput(
+                "per_series noise is not available in hierarchical mode".into(),
+            ));
+        }
+        // every series, smoothable or not: noise_sd is written for all of them
+        if series
+            .iter()
+            .any(|s| s.data.obs_var.iter().any(|&v| v > 0.0))
+        {
+            return Err(Error::InvalidInput(
+                "per_series noise scales the fitted noise terms, but the input has known \
+                 per-observation sigma: use the pooled noise"
+                    .into(),
+            ));
+        }
+    }
     #[allow(unused_mut)]
     let mut bayes_fit: BayesFitOpt = None;
     let (hyper, hyper_fit) = match &opts.hyper {
@@ -351,6 +416,24 @@ pub fn smooth_with_progress(
         .as_ref()
         .map(|f| f.replicate_noise)
         .unwrap_or_default();
+    let (noise_factors, noise_prior) = match opts.noise {
+        NoiseMode::Pooled => (None, None),
+        NoiseMode::PerSeries => {
+            let (f, p) = crate::noise::factors(&series, hyper, rep);
+            match &p {
+                Some(p) => tracing::info!(
+                    d0 = p.d0,
+                    scale = p.scale,
+                    series = p.n_used,
+                    "per-series noise prior"
+                ),
+                None => tracing::info!(
+                    "per-series noise: fewer than two series with replicate spread; every series keeps the pooled noise"
+                ),
+            }
+            (Some(f), p)
+        }
+    };
     let grid = match &opts.grid {
         Some(g) => {
             if g.iter().any(|t| !t.is_finite()) {
@@ -407,6 +490,14 @@ pub fn smooth_with_progress(
                 }
                 _ => (hypers, rep, None),
             };
+            let factor = noise_factors.as_ref().map(|f| f[i]);
+            let (hypers, rep_s) = match factor {
+                Some(f) => {
+                    let (h, r) = crate::noise::scaled(hyper, rep, f);
+                    (vec![h], r)
+                }
+                None => (hypers, rep_s),
+            };
             let mut r = smooth_series(
                 s,
                 ds.meta.warp,
@@ -417,7 +508,20 @@ pub fn smooth_with_progress(
                 opts.seed.wrapping_add(i as u64),
             )?;
             r.signal_var = s2;
+            r.noise_factor = factor;
             if let (Some(so), false) = (&shape_opts, r.not_smoothable) {
+                // per_series noise: the shape fits get the series' noise too
+                let scaled;
+                let so = match factor {
+                    Some(f) => {
+                        scaled = crate::shapes::ShapeOptions {
+                            noise_var: so.noise_var * f,
+                            ..so.clone()
+                        };
+                        &scaled
+                    }
+                    None => so,
+                };
                 r.shapes = Some(crate::shapes::fit_shapes(
                     &s.times,
                     &s.data.y,
@@ -433,6 +537,7 @@ pub fn smooth_with_progress(
         hyper,
         hyper_fit,
         replicate_noise: rep,
+        noise_prior,
         #[cfg(feature = "bayes")]
         bayes_fit,
         mean_model,
@@ -520,6 +625,7 @@ fn smooth_series(
         interpolated: vec![],
         covariance: None,
         signal_var: None,
+        noise_factor: None,
         samples: None,
         shapes: None,
     };

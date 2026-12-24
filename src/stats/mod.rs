@@ -25,7 +25,9 @@ use serde::{Deserialize, Serialize};
 use crate::data::{Dataset, SeriesKey};
 use crate::error::{Error, Result};
 use crate::kernel::KernelKind;
-use crate::smooth::{CLOSED_FORM_STATS_DISABLED, ScaleMode, SmoothResult};
+use crate::smooth::{
+    CLOSED_FORM_STATS_DISABLED, NoiseMode, PER_SERIES_NOISE_STATS_DISABLED, ScaleMode, SmoothResult,
+};
 
 pub use contrast::ContrastStats;
 pub use llr::{LlrNull, LlrTest, llr_null, llr_test};
@@ -188,7 +190,8 @@ impl Stats {
 /// was smoothed from.
 ///
 /// Disabled (not an error) when `opts.enabled` is false, under
-/// [`ScaleMode::ClosedForm`] ([`CLOSED_FORM_STATS_DISABLED`]) and in
+/// [`ScaleMode::ClosedForm`] ([`CLOSED_FORM_STATS_DISABLED`]), under
+/// [`NoiseMode::PerSeries`] ([`PER_SERIES_NOISE_STATS_DISABLED`]) and in
 /// hierarchical mode ([`HIERARCHICAL_STATS_DISABLED`]).
 pub fn compute(ds: &Dataset, res: &SmoothResult, opts: &StatsOptions) -> Result<Stats> {
     let started = Instant::now();
@@ -197,6 +200,9 @@ pub fn compute(ds: &Dataset, res: &SmoothResult, opts: &StatsOptions) -> Result<
     }
     if res.options.scale == ScaleMode::ClosedForm {
         return Ok(Stats::disabled(opts, res, CLOSED_FORM_STATS_DISABLED));
+    }
+    if res.options.noise == NoiseMode::PerSeries {
+        return Ok(Stats::disabled(opts, res, PER_SERIES_NOISE_STATS_DISABLED));
     }
     #[cfg(feature = "bayes")]
     if matches!(res.options.hyper, crate::smooth::HyperMode::Hierarchical(_)) {

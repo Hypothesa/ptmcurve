@@ -102,6 +102,13 @@
         "null"
       ]
     },
+    "noise_factor": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Only under --noise per_series (opt-in): the factor on this series' noise terms (metadata.json noise)."
+    },
     "ptm_id": {
       "type": [
         "string",
@@ -158,6 +165,7 @@
     "fit_iterations",
     "fit_grad_norm",
     "signal_var",
+    "noise_factor",
     "ptm_id",
     "protein",
     "gene",

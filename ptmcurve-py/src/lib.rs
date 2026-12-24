@@ -1,27 +1,28 @@
 //! The compiled half of the `ptmcurve` Python package (`ptmcurve._ptmcurve`).
 //!
-//! This layer is thin on purpose. `convert`, `entities` and `smooth` call the core crate's functions in the order
-//! the `ptmcurve` binary calls them (`src/bin/ptmcurve/main.rs`, `run_cmd`), with the binary's defaults, and log the
-//! same lines. The core crate does not change; the parity tests (`ptmcurve-py/tests/test_parity.py`) run the binary
-//! and these functions on the same invented input and compare every file they write.
+//! This layer is thin on purpose. `inspect`, `convert`, `entities`, `smooth` and `plot` call the core crate's
+//! `ptmcurve::pipeline`, the same functions the `ptmcurve` binary calls, with the binary's defaults; this layer only
+//! checks the arguments clap checks for the binary. The parity tests (`ptmcurve-py/tests/test_parity.py`) run the
+//! binary and these functions on the same invented input and compare every file they write.
 //!
 //! Logging: the core and this layer log through `tracing`, as the binary does. A process-wide subscriber, formatted
 //! like the binary's lines without time, level and target, hands each line to the Python logger `ptmcurve` at the
 //! matching level. `RUST_LOG` still sets the filter (default `info`, as for the binary).
 
-use ptmcurve::data::{Dataset, DatasetMeta, ValueType, Warp};
-use ptmcurve::gp::{Hyper, MeanModel};
-use ptmcurve::identifiers::{EntityKind, Identifiers};
+use ptmcurve::data::ValueType;
+use ptmcurve::design;
+use ptmcurve::gp::MeanModel;
+use ptmcurve::identifiers::EntityKind;
 use ptmcurve::kernel::KernelKind;
+use ptmcurve::pipeline;
 use ptmcurve::progress::{Progress, ProgressUpdate, Stage};
-use ptmcurve::smooth::{HyperMode, ScaleMode, SmoothOptions, smooth_with_progress};
-use ptmcurve::{design, ingest};
+use ptmcurve::smooth::{NoiseMode, ScaleMode};
 use pyo3::create_exception;
 use pyo3::exceptions::{PyException, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -137,6 +138,8 @@ impl PyProgress {
     }
 }
 
+impl pipeline::Observer for PyProgress {}
+
 impl Progress for PyProgress {
     fn update(&self, u: &ProgressUpdate) {
         let Some(cb) = &self.callback else { return };
@@ -197,29 +200,6 @@ fn run<T: Send>(py: Python<'_>, f: impl FnOnce() -> BoxResult<T> + Send) -> PyRe
     r.map_err(PtmcurveError::new_err)
 }
 
-// The two helpers below are the binary's (`is_plain_long_table`, `declared`): the binary keeps them private.
-
-fn is_plain_long_table(path: &Path) -> BoxResult<bool> {
-    let t = ingest::read_raw(path)?;
-    Ok(["site_id", "condition", "replicate", "time", "value"]
-        .iter()
-        .all(|c| t.has(c)))
-}
-
-/// The single value of a long table's `column`, if it has one.
-fn declared(path: &Path, column: &str) -> BoxResult<Option<String>> {
-    let t = ingest::read_raw(path)?;
-    let Some(c) = t.col(column) else {
-        return Ok(None);
-    };
-    let mut values = t.rows.iter().map(|r| r[c].trim());
-    let first = values.next().unwrap_or("");
-    if first.is_empty() || values.any(|v| v != first) {
-        return Err(format!("column {column:?} must hold one non-empty value").into());
-    }
-    Ok(Some(first.to_string()))
-}
-
 fn value_err(msg: String) -> PyErr {
     PyValueError::new_err(msg)
 }
@@ -256,25 +236,14 @@ fn run_convert(
     design: Option<PathBuf>,
 ) -> PyResult<String> {
     run(py, move || {
-        let ing = ingest::read(&file)?;
-        ingest::write_canonical(&out, &ing)?;
-        let mut p = out.clone().into_os_string();
-        p.push(".provenance.json");
-        serde_json::to_writer_pretty(std::fs::File::create(&p)?, &ing)?;
-        tracing::info!(
-            tool = ing.source.tool,
-            sites = ing.n_sites,
-            samples = ing.samples.len(),
-            "wrote {}",
-            out.display()
-        );
+        let (ing, p) = pipeline::convert(&file, &out, &pipeline::Quiet)?;
         let design = match &design {
             Some(d) => serde_json::to_value(design::resolve(&ing.samples, &file, Some(d))?)?,
             None => serde_json::Value::Null,
         };
         let report = serde_json::json!({
             "path": out.display().to_string(),
-            "provenance": PathBuf::from(p).display().to_string(),
+            "provenance": p.display().to_string(),
             "detected": ing.source,
             "value_type": ing.value_type,
             "n_sites": ing.n_sites,
@@ -299,48 +268,8 @@ fn run_entities(
 ) -> PyResult<usize> {
     let entity_kind = parse_entity_kind(entity_kind)?;
     run(py, move || {
-        let min = ptmcurve::identifiers::DEFAULT_MIN_LOCALIZATION;
-        let (ids, sites): (Identifiers, Vec<String>) = if is_plain_long_table(&input)? {
-            let t = ingest::read_raw(&input)?;
-            let c = t.col("site_id").ok_or("no site_id column")?;
-            (
-                Identifiers::from_long_table(&input, entity_kind, min)?,
-                t.rows.iter().map(|r| r[c].trim().to_string()).collect(),
-            )
-        } else {
-            let ing = ingest::read(&input)?;
-            (
-                Identifiers::from_ingested(&ing, entity_kind, min)?,
-                ing.rows.iter().map(|r| r.site_id.clone()).collect(),
-            )
-        };
-        let sites = sites.iter().map(String::as_str).collect();
-        ids.write_entities(&out, &sites)?;
-        tracing::info!(sites = sites.len(), "wrote {}", out.display());
-        Ok(sites.len())
+        Ok(pipeline::entities(&input, entity_kind, &out)?)
     })
-}
-
-#[cfg(feature = "bayes")]
-fn hierarchical_mode(
-    (num_tune, num_draws, num_chains): (u64, u64, u64),
-    maxdepth: u64,
-    keep_draws: usize,
-    seed: u64,
-) -> BoxResult<HyperMode> {
-    Ok(HyperMode::Hierarchical(ptmcurve::bayes::BayesOptions {
-        num_tune,
-        num_draws,
-        num_chains,
-        maxdepth,
-        keep_draws,
-        seed,
-    }))
-}
-
-#[cfg(not(feature = "bayes"))]
-fn hierarchical_mode(_: (u64, u64, u64), _: u64, _: usize, _: u64) -> BoxResult<HyperMode> {
-    Err("--hierarchical needs ptmcurve built with the `bayes` feature".into())
 }
 
 /// `ptmcurve smooth --input INPUT --out OUT ...`, every option with the binary's default.
@@ -350,7 +279,7 @@ fn hierarchical_mode(_: (u64, u64, u64), _: u64, _: usize, _: u64) -> BoxResult<
     min_localization_prob=ptmcurve::identifiers::DEFAULT_MIN_LOCALIZATION,
     value_type=None, time_unit=None, dataset_id="unnamed".to_string(), log_warp_offset=None, mean_model=None,
     grid=None, extrapolate=false, samples=0, covariance=false, shapes=false, seed=0, no_stats=false,
-    ref_time=None, stats_nsim=ptmcurve::stats::DEFAULT_N_SIM, kernel="matern52", scale="ml", fixed_hyper=None,
+    ref_time=None, stats_nsim=ptmcurve::stats::DEFAULT_N_SIM, kernel="matern52", scale="ml", noise="pooled", fixed_hyper=None,
     hierarchical=false, num_tune=500, num_draws=500, num_chains=4, max_tree_depth=8, keep_draws=100,
     no_plot=false, progress=None,
 ))]
@@ -379,6 +308,7 @@ fn run_smooth(
     stats_nsim: usize,
     kernel: &str,
     scale: &str,
+    noise: &str,
     fixed_hyper: Option<(f64, f64, f64)>,
     hierarchical: bool,
     num_tune: u64,
@@ -414,6 +344,15 @@ fn run_smooth(
             )));
         }
     };
+    let noise = match noise {
+        "pooled" => NoiseMode::Pooled,
+        "per_series" => NoiseMode::PerSeries,
+        n => {
+            return Err(value_err(format!(
+                "invalid noise {n:?} (possible values: pooled, per_series)"
+            )));
+        }
+    };
     if let Some((a, b, c)) = fixed_hyper
         && ![a, b, c].iter().all(|x| x.is_finite() && *x > 0.0)
     {
@@ -433,160 +372,46 @@ fn run_smooth(
     }
     let reporter = PyProgress::new(progress);
     let rep = &reporter;
-    let result = run(py, move || {
-        let warp = log_warp_offset.map_or(Warp::Identity, |offset| Warp::Log { offset });
-        let (ds, input_prov, mut ids) = if is_plain_long_table(&input)? {
-            let value_type = match value_type {
-                Some(vt) => vt,
-                None => {
-                    let name = declared(&input, "value_type")?
-                        .ok_or("a plain long table needs --value-type or a value_type column")?;
-                    serde_json::from_value(serde_json::Value::from(name.clone()))
-                        .map_err(|_| format!("unknown value_type {name:?}"))?
-                }
-            };
-            let time_unit = match time_unit {
-                Some(u) => u,
-                None => declared(&input, "time_unit")?
-                    .ok_or("a plain long table needs --time-unit or a time_unit column")?,
-            };
-            let meta = DatasetMeta {
-                dataset_id,
-                time_unit,
-                value_type,
-                warp,
-            };
-            let mut prov = serde_json::json!({
-                "source": { "tool": "long table", "file": input.display().to_string(),
-                            "sha256": ingest::sha256_file(&input)? },
-            });
-            if meta.time_unit != "min" {
-                prov["source"]["time_unit"] = serde_json::Value::from(meta.time_unit.as_str());
-            }
-            let ds = Dataset::read_table(&input, meta)?.into_minutes()?;
-            let ids = Identifiers::from_long_table(&input, entity_kind, min_localization_prob)?;
-            (ds, prov, ids)
-        } else {
-            if value_type.is_some() || time_unit.is_some() {
-                return Err("--value-type/--time-unit apply only to a plain long table; for tool output they come from the file and the design".into());
-            }
-            let ing = ingest::read(&input)?;
-            let d = design::resolve(&ing.samples, &input, design.as_deref())?;
-            tracing::info!(tool = ing.source.tool, variant = ing.source.variant, design = ?d.source, "ingested");
-            (
-                ingest::to_dataset(&ing, &d, &dataset_id, warp)?,
-                ingest::input_provenance(&ing, &d),
-                Identifiers::from_ingested(&ing, entity_kind, min_localization_prob)?,
-            )
-        };
-        if let Some(map) = &id_map {
-            let sites = ds.observations.iter().map(|o| o.site_id.as_str()).collect();
-            ids.apply_id_map(map, &sites)?;
-        }
-        let opts = SmoothOptions {
-            grid,
-            extrapolate,
-            mean_model,
-            hyper: match (fixed_hyper, hierarchical) {
-                (Some((l, sf2, sn2)), _) => HyperMode::Fixed(Hyper {
-                    length_scale: l,
-                    signal_var: sf2,
-                    noise_var: sn2,
-                    kernel,
-                }),
-                (None, true) => hierarchical_mode(
-                    (num_tune, num_draws, num_chains),
-                    max_tree_depth,
-                    keep_draws,
-                    seed,
-                )?,
-                (None, false) => HyperMode::default(),
-            },
-            n_samples: samples,
-            keep_covariance: covariance,
-            seed,
-            shapes,
-            kernel,
-            scale,
-            ..Default::default()
-        };
-        let res = smooth_with_progress(&ds, &opts, rep)?;
-        let stats_opts = if no_stats {
-            ptmcurve::stats::StatsOptions {
-                ref_time,
-                ..ptmcurve::stats::StatsOptions::disabled()
-            }
-        } else {
-            ptmcurve::stats::StatsOptions {
-                enabled: true,
-                n_sim: stats_nsim,
-                seed,
-                ref_time,
-            }
-        };
-        let stats = ptmcurve::stats::compute(&ds, &res, &stats_opts)?;
-        match &stats.status {
-            ptmcurve::stats::StatsStatus::Enabled => tracing::info!(
-                patterns = stats.n_patterns,
-                seconds = stats.runtime_s,
-                "statistics"
-            ),
-            ptmcurve::stats::StatsStatus::Disabled { reason } => {
-                tracing::info!("statistics off: {reason}")
-            }
-        }
-        for d in &stats.diagnostics {
-            if let Some(w) = &d.warning {
-                tracing::warn!(test = d.test, condition = d.condition, "{w}");
-            }
-        }
-        ptmcurve::bundle::write_bundle_with_ids(&out, &ds, &res, Some(&input_prov), &stats, &ids)?;
-        tracing::info!(
-            series = res.series.len(),
-            not_smoothable = res.series.iter().filter(|s| s.not_smoothable).count(),
-            constrained = res.series.iter().filter(|s| s.constrained).count(),
-            hyper = ?res.hyper,
-            "wrote bundle to {}",
-            out.display()
-        );
-        if hierarchical && !no_plot {
-            tracing::info!("no figures for a hierarchical bundle");
-        } else if !no_plot {
-            draw(&out, None, &ptmcurve::plot::PlotOptions::default())?;
-        }
-        Ok(())
-    });
+    let req = pipeline::SmoothRequest {
+        input,
+        out,
+        design,
+        entity_kind,
+        id_map,
+        min_localization_prob,
+        value_type,
+        time_unit,
+        dataset_id,
+        log_warp_offset,
+        mean_model,
+        grid,
+        extrapolate,
+        samples,
+        covariance,
+        shapes,
+        seed,
+        no_stats,
+        ref_time,
+        stats_nsim,
+        kernel,
+        scale,
+        noise,
+        fixed_hyper: fixed_hyper.map(|(l, sf2, sn2)| [l, sf2, sn2]),
+        hierarchical,
+        nuts: pipeline::NutsSettings {
+            num_tune,
+            num_draws,
+            num_chains,
+            max_tree_depth,
+            keep_draws,
+        },
+        figures: !no_plot,
+    };
+    let result = run(py, move || Ok(pipeline::smooth(&req, rep)?));
     if let Some(e) = reporter.take_error() {
         return Err(e);
     }
     result
-}
-
-/// The binary's `draw`: draws `bundle` to `out` (default `<bundle>/figures/curves`), logs what was written and
-/// returns the SVG, PDF and HTML paths.
-fn draw(
-    bundle: &Path,
-    out: Option<&Path>,
-    opts: &ptmcurve::plot::PlotOptions,
-) -> BoxResult<(PathBuf, PathBuf, PathBuf)> {
-    let stem = out.map_or_else(|| bundle.join("figures").join("curves"), Path::to_path_buf);
-    let r = ptmcurve::plot::plot_bundle(bundle, &stem, opts)?;
-    if opts.sites.is_empty() {
-        tracing::info!(
-            eligible = r.eligible,
-            drawn = r.sites.len(),
-            "ranked sites by {:?}",
-            opts.rank
-        );
-    }
-    tracing::info!(
-        max_difference = format!("{:.2e}", r.max_difference),
-        "wrote {}, {} and {}",
-        r.svg.display(),
-        r.pdf.display(),
-        r.html.display()
-    );
-    Ok((r.svg, r.pdf, r.html))
 }
 
 /// `ptmcurve plot BUNDLE [--out OUT] ...`, every option with the binary's default. Returns (svg, pdf, html).
@@ -641,7 +466,10 @@ fn run_plot(
             (None, false) => TimeAxis::Auto,
         },
     };
-    run(py, move || draw(&bundle, out.as_deref(), &opts))
+    run(py, move || {
+        let r = pipeline::draw(&bundle, out.as_deref(), &opts, &pipeline::Quiet)?;
+        Ok((r.svg, r.pdf, r.html))
+    })
 }
 
 /// `ptmcurve inspect FILE [--design D]`: the report the binary prints, as JSON text.
@@ -649,25 +477,10 @@ fn run_plot(
 #[pyo3(signature = (file, design=None))]
 fn run_inspect(py: Python<'_>, file: PathBuf, design: Option<PathBuf>) -> PyResult<String> {
     run(py, move || {
-        let ing = ingest::read(&file)?;
-        let design = design::resolve(&ing.samples, &file, design.as_deref());
-        let n_missing = ing.rows.iter().filter(|r| r.value.is_nan()).count();
-        let report = serde_json::json!({
-            "detected": ing.source,
-            "value_type": ing.value_type,
-            "n_sites": ing.n_sites,
-            "n_samples": ing.samples.len(),
-            "samples": ing.samples,
-            "n_values": ing.rows.len(),
-            "n_missing_values": n_missing,
-            "rows_dropped": ing.dropped,
-            "notes": ing.notes,
-            "design": match &design {
-                Ok(d) => serde_json::to_value(d)?,
-                Err(e) => serde_json::json!({ "error": e.to_string() }),
-            },
-        });
-        Ok(serde_json::to_string(&report)?)
+        Ok(serde_json::to_string(&pipeline::inspect(
+            &file,
+            design.as_deref(),
+        )?)?)
     })
 }
 

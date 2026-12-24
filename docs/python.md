@@ -59,6 +59,7 @@ the same default: `design=`, `entity_kind=`, `min_localization_prob=`,
 `dataset_id=`, `log_warp_offset=`, `mean_model=`, `grid=[...]`,
 `extrapolate=True`, `samples=`, `covariance=True`, `shapes=True`, `seed=`,
 `no_stats=True`, `ref_time=`, `stats_nsim=`, `kernel=`, `scale=`,
+`noise=` (`"pooled"`, the default, or the opt-in `"per_series"`),
 `fixed_hyper=(L, SF2, SN2)`, `hierarchical=True`, `num_tune=`, `num_draws=`,
 `num_chains=`, `max_tree_depth=`, `keep_draws=`, `no_plot=True`. `ptmcurve
 smooth --help` describes them. `progress=` takes a callable that gets

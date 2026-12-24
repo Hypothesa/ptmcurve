@@ -44,9 +44,14 @@ fn label(v: &str) -> String {
         Ok(k) => k.label().to_string(),
         Err(_) => k.to_string(),
     };
-    match s {
+    let (s, noise) = s.split_once(' ').unwrap_or((s, "pooled"));
+    let s = match s {
         "ml" => format!("{k}, ml"),
         _ => format!("{k}, {s} (experimental)"),
+    };
+    match noise {
+        "pooled" => s,
+        n => format!("{s}, noise {n} (opt-in)"),
     }
 }
 
@@ -235,9 +240,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         dataset = j["dataset"].as_str().unwrap_or_default().to_string();
         coverage &= j["coverage_assessable"].as_bool().unwrap_or(false);
         names.push(format!(
-            "{} {}",
+            "{} {} {}",
             j["options"]["kernel"].as_str().unwrap_or("matern52"),
-            j["options"]["scale"].as_str().unwrap_or("ml")
+            j["options"]["scale"].as_str().unwrap_or("ml"),
+            j["options"]["noise"].as_str().unwrap_or("pooled")
         ));
         data.push(read_tsv(&r.with_extension("tsv"))?);
         reports.push(j);
