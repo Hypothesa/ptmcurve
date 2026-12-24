@@ -1,0 +1,135 @@
+name: wheels
+
+# Builds the Python wheels of ptmcurve-py (PyO3, maturin, one abi3-py311 wheel per platform) and
+# smoke-tests the installed wheels on Python 3.11 and 3.14. Runs for pushes to main and pull requests that change
+# what is packaged, and by hand. Nothing is published here: release.yml calls this workflow (workflow_call) and
+# publishes the same artifacts after a release is published. Adapted from bibymaths/ptmlink.
+#   wheels:     one wheel per target: Linux x86_64 and aarch64 (manylinux_2_28, the aarch64 wheel is cross-compiled on
+#               the x86_64 runner), macOS x86_64 (cross-compiled on the arm64 runner) and arm64, Windows x86_64. The
+#               core's dependencies are pure Rust (no C library to link), so the cross builds need nothing extra.
+#   no sdist:   maturin copies the core's Cargo.toml into an sdist, with its bench target `smooth`, but not
+#               benches/smooth.rs (the core's `include` list leaves benches/ out), so a wheel cannot be built from it.
+#               Adding "/benches/smooth.rs" to that list would fix it; that is a change to the core crate's package,
+#               left to the owner.
+#   smoke:      each wheel that the runner can run natively is installed in a fresh venv (no checkout on the path) and
+#               the bindings' pytest suite runs against it. The parity tests need the `ptmcurve` binary and are
+#               skipped here (ci.yml runs them); the Bundle, logging, progress, argument and docs tests run.
+#   dist-check: no test fixture in any distribution, and twine check on every file.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ptmcurve-py/**"
+      - "src/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/wheels.yml"
+  pull_request:
+    paths:
+      - "ptmcurve-py/**"
+      - "src/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/wheels.yml"
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  wheels:
+    name: wheel ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x86_64, os: ubuntu-latest, target: x86_64, manylinux: "2_28" }
+          - { name: linux-aarch64, os: ubuntu-latest, target: aarch64, manylinux: "2_28" }
+          - { name: macos-x86_64, os: macos-latest, target: x86_64, manylinux: "off" }
+          - { name: macos-arm64, os: macos-latest, target: aarch64, manylinux: "off" }
+          - { name: windows-x86_64, os: windows-latest, target: x64, manylinux: "off" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      # PyO3/maturin-action: the major tag, as in ptmlink (no pinned commit chosen yet). Native build for the runner's
+      # own target, cross otherwise. The `plot` feature (figures) needs Rust >= 1.92; maturin-action uses stable.
+      - name: Build the wheel
+        uses: PyO3/maturin-action@v1
+        with:
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux }}
+          args: --release --locked --out dist --manifest-path ptmcurve-py/Cargo.toml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: wheels-${{ matrix.name }}
+          path: dist/
+          if-no-files-found: error
+
+  smoke:
+    name: smoke ${{ matrix.name }} py${{ matrix.python }}
+    needs: wheels
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x86_64, os: ubuntu-latest, artifact: wheels-linux-x86_64, python: "3.11" }
+          - { name: linux-x86_64, os: ubuntu-latest, artifact: wheels-linux-x86_64, python: "3.14" }
+          - { name: macos-arm64, os: macos-latest, artifact: wheels-macos-arm64, python: "3.11" }
+          - { name: macos-arm64, os: macos-latest, artifact: wheels-macos-arm64, python: "3.14" }
+          - { name: windows-x86_64, os: windows-latest, artifact: wheels-windows-x86_64, python: "3.11" }
+          - { name: windows-x86_64, os: windows-latest, artifact: wheels-windows-x86_64, python: "3.14" }
+    steps:
+      # The checkout supplies the tests (ptmcurve-py/tests), the invented fixtures (tests/fixtures) and
+      # docs/python.md; the package under test is the installed wheel, checked below.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with: { enable-cache: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/
+      - name: Fresh environment with the wheel and the test dependencies
+        shell: bash
+        run: |
+          uv venv --python ${{ matrix.python }} "$RUNNER_TEMP/smoke"
+          # uv does not add the .exe suffix to an interpreter path itself, so name it on Windows.
+          if [ "$RUNNER_OS" = "Windows" ]; then bin="$RUNNER_TEMP/smoke/Scripts"; py="$bin/python.exe"; else bin="$RUNNER_TEMP/smoke/bin"; py="$bin/python"; fi
+          echo "$bin" >> "$GITHUB_PATH"
+          uv pip install --python "$py" dist/*.whl "pytest>=8" "pandas>=2"
+      - name: The import comes from the installed wheel, not the checkout
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          python -c "import ptmcurve, sys; print(ptmcurve.__version__, ptmcurve.__file__); assert 'site-packages' in ptmcurve.__file__, ptmcurve.__file__"
+      - name: pytest against the installed wheel
+        shell: bash
+        run: python -m pytest -q ptmcurve-py/tests
+
+  dist-check:
+    name: distributions
+    needs: wheels
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: "wheels-*"
+          merge-multiple: true
+          path: dist/
+      - name: No test fixture in any distribution
+        run: |
+          ! (for f in dist/*.whl; do unzip -l "$f"; done) | grep -E 'tests/fixtures|\.(csv|tsv|parquet|xlsx)$'
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with: { enable-cache: false }
+      - name: twine check
+        run: uvx twine check dist/*

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.1] - 2026-12-24
+
+The crate's code, output and command line are unchanged from 0.5.0.
+
+### 🚀 Features
+
+- Python bindings, `import ptmcurve` (`ptmcurve-py/`, PyO3 and maturin, one abi3 wheel per platform for Python ≥ 3.11). `ptmcurve.convert`, `entities`, `smooth`, `plot` and `inspect` are the commands of the same names, with the same options and defaults, and they write the same files (tested against the binary). `ptmcurve.Bundle(folder)` reads a bundle's tables as pandas DataFrames, its `metadata.json` as a dict and its interactive page as a path. Messages go to the Python logger `ptmcurve`, and errors raise `ptmcurve.PtmcurveError` with the command line's message. See `docs/python.md`.
+- Wheels for Linux (x86_64, aarch64), macOS (x86_64, arm64) and Windows (x86_64), built and smoke-tested by `.github/workflows/wheels.yml` and published to PyPI on a release by `.github/workflows/release.yml`.
+
 ## [0.5.0] - 2026-12-22
 
 ### ⚠️ Breaking changes

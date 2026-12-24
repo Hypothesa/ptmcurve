@@ -14,6 +14,8 @@ on:
       - "benches/**"
       - "examples/**"
       - "ptmcurve-wasm/**"
+      - "ptmcurve-py/**"
+      - "docs/python.md"
       - "docs/*.md"              # rustdoc guide pages (include_str!), packaged
       - "docs/katex-header.html"
       - "Cargo.toml"
@@ -29,6 +31,8 @@ on:
       - "benches/**"
       - "examples/**"
       - "ptmcurve-wasm/**"
+      - "ptmcurve-py/**"
+      - "docs/python.md"
       - "docs/*.md"              # rustdoc guide pages (include_str!), packaged
       - "docs/katex-header.html"
       - "Cargo.toml"
@@ -38,6 +42,8 @@ on:
       - "README.md"              # packaged; checked by the package job
       - ".github/workflows/ci.yml"
   workflow_dispatch:
+  # release.yml runs it again on the tag before building and publishing the Python wheels.
+  workflow_call:
 
 permissions:
   contents: read
@@ -164,3 +170,35 @@ jobs:
         run: cargo package --locked --list
       # --dry-run only: this workflow never publishes.
       - run: cargo publish --locked --dry-run
+
+  python:
+    # Bindings in ptmcurve-py (PyO3, abi3-py311), on the floor and the newest
+    # Python. The parity tests run the `ptmcurve` binary next to the bindings
+    # on the same invented inputs and compare every file both write; the docs
+    # test runs the example of docs/python.md.
+    name: python (${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: python
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: cargo clippy --locked -p ptmcurve-py --all-targets -- -D warnings
+      - run: cargo build --locked --features cli
+      - name: maturin develop and pytest
+        run: |
+          python -m venv .venv
+          . .venv/bin/activate
+          pip install "maturin>=1.7,<2"
+          (cd ptmcurve-py && maturin develop --extras test)
+          PTMCURVE_BIN=target/debug/ptmcurve pytest -q ptmcurve-py/tests

@@ -1,6 +1,6 @@
 [package]
 name = "ptmcurve"
-version = "0.5.0"
+version = "0.5.1"
 edition = "2024"
 rust-version = "1.89"
 license = "BSD-3-Clause"
@@ -26,8 +26,9 @@ include = [
 [workspace]
 # ptmcurve-wasm builds the GP posterior for wasm32; the result is committed as
 # src/plot/posterior.wasm and embedded in the HTML figures. Plain `cargo`
-# commands in the repository root build only the library.
-members = [".", "ptmcurve-wasm"]
+# commands in the repository root build only the library. ptmcurve-py holds
+# the Python bindings (PyO3, maturin; see docs/python.md).
+members = [".", "ptmcurve-wasm", "ptmcurve-py"]
 default-members = ["."]
 
 [features]
